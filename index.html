@@ -5893,7 +5893,7 @@ Object.assign(ACCIONES, {
    ===================================================================== */
 Object.assign(ICONOS, { avisos: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' });
 MODULOS.splice(MODULOS.findIndex(m => m.id === 'interesados'), 0, { id: 'avisos', t: 'Avisos', d: 'Mensajes a los alumnos' });
-const estadoAviso = { para: 'todos', socio: null, clase: '', fecha: hoyISO(), rangos: ['usuario'] };
+const estadoAviso = { para: 'todos', socios: [], clase: '', fecha: hoyISO(), rangos: ['usuario'], planes: [] };
 const RANGOS_AVISO = [['usuario', 'Alumnos (usuarios)'], ['empleado', 'Empleados'], ['jefe', 'Jefes'], ['jefemas', 'Jefes+'], ['dueno', 'Dueños']];
 /** Destinatarios del aviso: { para: 'todos' } o { para: 'lista', socios: [...] } */
 function destinatariosAviso(d, sede = sedeActual) {
@@ -5905,14 +5905,18 @@ function destinatariosAviso(d, sede = sedeActual) {
     obtenerUsuarios().filter(u => u.rango !== 'usuario' && ea.rangos.includes(u.rango) && staffEnSede(u, sede)).forEach(u => m.set(u.dni, u));
     return { para: 'lista', socios: [...m.values()] };
   }
-  if (ea.para === 'socio') { const s = d.socios.find(x => x.id === ea.socio); return { para: 'lista', socios: s ? [s] : [] }; }
+  if (ea.para === 'socio') return { para: 'lista', socios: sede === sedeActual ? d.socios.filter(x => ea.socios.includes(x.id)) : [] };
+  if (ea.para === 'plan') { // por plan (se compara por nombre, así sirve para las dos sedes)
+    const ids = new Set(d.planes.filter(p => ea.planes.includes(p.nombre)).map(p => p.id));
+    return { para: 'lista', socios: d.socios.filter(x => x.situacion !== 'baja' && ids.has(x.planId)) };
+  }
   const ids = new Set(d.reservas.filter(r => r.claseId === ea.clase && r.fecha === ea.fecha && r.estado === 'reservada').map(r => r.socioId));
   return { para: 'lista', socios: d.socios.filter(s => ids.has(s.id)) };
 }
 /** Sedes a las que va el aviso: "Todos" y "Por rango" pueden ir a Morón, Haedo o las dos (solo las sedes propias). */
 function sedesAviso() {
   const ea = estadoAviso, mias = sedesStaff(staffActual());
-  if (!['todos', 'rangos'].includes(ea.para) || !ea.sedes) return [sedeActual];
+  if (!['todos', 'rangos', 'plan'].includes(ea.para) || !ea.sedes) return [sedeActual];
   const l = ea.sedes.filter(x => mias.includes(x)); return l.length ? l : [sedeActual];
 }
 /** Destinatarios sumando todas las sedes elegidas (sin repetir personas). */
@@ -5926,19 +5930,21 @@ Object.assign(VISTAS, {
     html: () => { const d = obtenerDatos(), ea = estadoAviso, dest = destinoTotal(), hoy = hoyISO(), mias = sedesStaff(staffActual()), sel = sedesAviso();
       const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i)), clasesDia = d.clases.filter(c => c.activa !== false && c.dia === diaSemana(ea.fecha)).sort((a, b) => a.hora.localeCompare(b.hora));
       if (ea.para === 'clase' && !clasesDia.some(c => c.id === ea.clase)) ea.clase = clasesDia[0]?.id || '';
-      const s = ea.socio && d.socios.find(x => x.id === ea.socio);
+      const elegidos = d.socios.filter(x => ea.socios.includes(x.id)), nombresPlanes = [...new Set(sel.flatMap(x => obtenerDatos(x).planes.filter(p => p.activo !== false).map(p => p.nombre)))];
       const opc = (v, t) => `<label class="opcion"><input type="radio" name="av-para" value="${v}"${ea.para === v ? ' checked' : ''}><span><b>${t}</b></span></label>`;
       const lista = [...d.avisos].sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 40);
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">${esc(nombreSede())}</p><h1>Avisos</h1></div></div>
         <p class="nota">Llegan al instante a la app del celular de cada alumno: les aparece en la campanita y, si tienen la app abierta o en segundo plano, como notificación del teléfono.</p>
         <form id="f-aviso" class="bloque" novalidate><h2>Nuevo aviso</h2>
-          <div class="campo"><span class="eyebrow">Para</span><div class="roles">${opc('todos', 'Todos los alumnos')}${opc('clase', 'Los anotados en una clase')}${opc('socio', 'Un alumno')}${nivel(staffActual()) >= 2 ? opc('rangos', 'Por rango') : ''}</div></div>
-          ${['todos', 'rangos'].includes(ea.para) && mias.length >= 2 ? `<div class="campo"><span class="eyebrow">Sede</span><div class="roles">${[...SEDES.map(x => [x.id, x.nombre]), ['ambas', 'Las dos sedes']].map(([k, t]) => `<label class="opcion"><input type="radio" name="av-sede" value="${k}"${(k === 'ambas' ? sel.length >= 2 : sel.length === 1 && sel[0] === k) ? ' checked' : ''}><span><b>${esc(t)}</b></span></label>`).join('')}</div></div>` : ''}
+          <div class="campo"><span class="eyebrow">Para</span><div class="roles">${opc('todos', 'Todos los alumnos')}${opc('clase', 'Los anotados en una clase')}${opc('plan', 'Por plan')}${opc('socio', 'Elegir alumnos')}${nivel(staffActual()) >= 2 ? opc('rangos', 'Por rango') : ''}</div></div>
+          ${['todos', 'rangos', 'plan'].includes(ea.para) && mias.length >= 2 ? `<div class="campo"><span class="eyebrow">Sede</span><div class="roles">${[...SEDES.map(x => [x.id, x.nombre]), ['ambas', 'Las dos sedes']].map(([k, t]) => `<label class="opcion"><input type="radio" name="av-sede" value="${k}"${(k === 'ambas' ? sel.length >= 2 : sel.length === 1 && sel[0] === k) ? ' checked' : ''}><span><b>${esc(t)}</b></span></label>`).join('')}</div></div>` : ''}
           ${ea.para === 'rangos' ? `<div class="campo"><span class="eyebrow">Rangos que lo reciben</span><div class="chips">${RANGOS_AVISO.map(([k, t]) => `<label class="chip"><input type="checkbox" name="av-rango" value="${k}"${ea.rangos.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div><span class="ayuda">Los alumnos y el staff de la sede elegida.</span></div>` : ''}
           ${ea.para === 'clase' ? `<div class="grid-2"><div class="campo"><label for="av-fecha">Día</label><select id="av-fecha">${dias.map(f => `<option value="${f}"${f === ea.fecha ? ' selected' : ''}>${DIAS[diaSemana(f)]} ${fFecha(f).slice(0, 5)}</option>`).join('')}</select></div>
             <div class="campo"><label for="av-clase">Clase</label><select id="av-clase">${clasesDia.map(c => `<option value="${c.id}"${c.id === ea.clase ? ' selected' : ''}>${c.hora} · ${esc(c.tipo)}</option>`).join('') || '<option value="">No hay clases ese día</option>'}</select></div></div>` : ''}
-          ${ea.para === 'socio' ? `<div class="campo">${s ? `<div class="cliente-sel"><span><b>${esc(s.nombre)} ${esc(s.apellido)}</b><small class="muted">DNI ${fDNI(s.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-socio">Cambiar</button></div>` : `<button type="button" class="btn btn-sec" data-act="av-socio">${ic('buscar')}Elegir alumno</button>`}</div>` : ''}
+          ${ea.para === 'plan' ? `<div class="campo"><span class="eyebrow">Planes</span><div class="chips">${nombresPlanes.map(n => `<label class="chip"><input type="checkbox" name="av-plan" value="${esc(n)}"${ea.planes.includes(n) ? ' checked' : ''}> ${esc(n)}</label>`).join('') || '<span class="muted">No hay planes cargados.</span>'}</div><span class="ayuda">Les llega a los alumnos que tienen alguno de esos planes.</span></div>` : ''}
+          ${ea.para === 'socio' ? `<div class="campo"><div class="renglones">${elegidos.map(x => `<div class="renglon"><span class="izq"><b>${esc(x.nombre)} ${esc(x.apellido)}</b><small class="muted">DNI ${fDNI(x.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-quitar" data-id="${x.id}">Quitar</button></div>`).join('')}</div>
+            <button type="button" class="btn btn-sec" data-act="av-socio" style="margin-top:8px">${ic('mas')}${elegidos.length ? 'Sumar otro alumno' : 'Elegir alumno'}</button></div>` : ''}
           <p class="muted" style="margin:0">Le llega a <b>${dest.socios.length} ${ea.para === 'rangos' ? (dest.socios.length === 1 ? 'persona' : 'personas') : dest.socios.length === 1 ? 'alumno' : 'alumnos'}</b>.</p>
           <div class="campo"><label for="av-titulo">Título *</label><input id="av-titulo" type="text" maxlength="60" placeholder="Ej: Feriado del lunes"><p class="error" id="av-titulo-error"></p></div>
           <div class="campo"><label for="av-texto">Mensaje *</label><textarea id="av-texto" maxlength="600" placeholder="Ej: El lunes 8 el box abre de 9 a 13. ¡Los esperamos!"></textarea><p class="error" id="av-texto-error"></p></div>
@@ -5950,6 +5956,7 @@ Object.assign(VISTAS, {
       document.getElementById('av-fecha')?.addEventListener('change', e => { estadoAviso.fecha = e.target.value; render(); });
       document.getElementById('av-clase')?.addEventListener('change', e => { estadoAviso.clase = e.target.value; render(); });
       document.querySelectorAll('[name=av-sede]').forEach(r => r.addEventListener('change', () => { estadoAviso.sedes = r.value === 'ambas' ? SEDES.map(x => x.id) : [r.value]; render(); }));
+      document.querySelectorAll('[name=av-plan]').forEach(c => c.addEventListener('change', () => { estadoAviso.planes = [...document.querySelectorAll('[name=av-plan]:checked')].map(x => x.value); render(); }));
       document.querySelectorAll('[name=av-rango]').forEach(c => c.addEventListener('change', () => { estadoAviso.rangos = [...document.querySelectorAll('[name=av-rango]:checked')].map(x => x.value); render(); }));
     }
   }
@@ -5962,9 +5969,9 @@ document.addEventListener('submit', async e => {
   ['av-titulo', 'av-texto'].forEach(k => { document.getElementById(k + '-error').textContent = err[k] || ''; document.getElementById(k).parentElement.classList.toggle('invalido', !!err[k]); });
   if (Object.keys(err).length) return;
   if (estadoAviso.para === 'rangos' && nivel(staffActual()) < 2) return avisar('Mandar por rango es para jefes y rangos superiores.');
-  if (!dest.socios.length) return avisar(estadoAviso.para === 'socio' ? 'Elegí a qué alumno se lo mandás.' : estadoAviso.para === 'rangos' ? 'Elegí al menos un rango con gente.' : 'No hay alumnos para mandarle ese aviso.');
+  if (!dest.socios.length) return avisar(estadoAviso.para === 'socio' ? 'Elegí a qué alumnos se lo mandás.' : estadoAviso.para === 'plan' ? 'Elegí al menos un plan con alumnos.' : estadoAviso.para === 'rangos' ? 'Elegí al menos un rango con gente.' : 'No hay alumnos para mandarle ese aviso.');
   const c = d.clases.find(x => x.id === estadoAviso.clase), yo = staffActual();
-  const detalle = estadoAviso.para === 'clase' && c ? `${c.tipo} ${DIAS[diaSemana(estadoAviso.fecha)]} ${fFecha(estadoAviso.fecha).slice(0, 5)} ${c.hora}` : estadoAviso.para === 'socio' ? `${dest.socios[0].nombre} ${dest.socios[0].apellido}` : estadoAviso.para === 'rangos' ? 'Rangos: ' + RANGOS_AVISO.filter(([k]) => estadoAviso.rangos.includes(k)).map(([, t]) => t).join(', ') : '';
+  const detalle = estadoAviso.para === 'clase' && c ? `${c.tipo} ${DIAS[diaSemana(estadoAviso.fecha)]} ${fFecha(estadoAviso.fecha).slice(0, 5)} ${c.hora}` : estadoAviso.para === 'socio' ? (dest.socios.length === 1 ? `${dest.socios[0].nombre} ${dest.socios[0].apellido}` : `${dest.socios.length} alumnos elegidos`) : estadoAviso.para === 'plan' ? 'Planes: ' + estadoAviso.planes.join(', ') : estadoAviso.para === 'rangos' ? 'Rangos: ' + RANGOS_AVISO.filter(([k]) => estadoAviso.rangos.includes(k)).map(([, t]) => t).join(', ') : '';
   if (!await confirmar({ titulo: 'Mandar aviso', texto: `<b>${esc(titulo)}</b><br>${esc(texto)}<br><br>Le llega a ${dest.socios.length} ${estadoAviso.para === 'rangos' ? (dest.socios.length === 1 ? 'persona' : 'personas') : dest.socios.length === 1 ? 'alumno' : 'alumnos'} en la app.`, ok: 'Mandar' })) return;
   const varias = dest.porSede.length > 1;
   dest.porSede.forEach(({ sede, d: ds, dest: x }) => { if (!x.socios.length) return;
@@ -5981,7 +5988,8 @@ document.addEventListener('submit', async e => {
     <div class="botones"><button class="btn btn-pri" data-x="cerrar">Listo</button></div>`, () => {});
 });
 Object.assign(ACCIONES, {
-  'av-socio': () => elegirSocio({ titulo: '¿A qué alumno le mandás el aviso?', alElegir: s => { estadoAviso.socio = s.id; render(); } })
+  'av-socio': () => elegirSocio({ titulo: '¿A qué alumno le mandás el aviso?', filtro: s => !estadoAviso.socios.includes(s.id), alElegir: s => { estadoAviso.socios = [...estadoAviso.socios, s.id]; render(); } }),
+  'av-quitar': b => { estadoAviso.socios = estadoAviso.socios.filter(x => x !== b.dataset.id); render(); }
 });
 
 
