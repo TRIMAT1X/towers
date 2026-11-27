@@ -54,7 +54,10 @@ service cloud.firestore {
     match /sedes/{sede} {
       // Reglas de la sede (por vencer, gracia, etc.)
       allow read: if true;
-      allow write: if miNivel() >= 2;
+      allow create: if miNivel() >= 2;
+      // Los días de tolerancia y de aviso solo los cambia un dueño
+      allow update: if miNivel() >= 4 || (miNivel() >= 2 && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['diasGracia', 'diasPorVencer']));
+      allow delete: if miNivel() >= 4;
 
       match /{col}/{id} {
         // Lo público (grilla, WOD, planes) lo ve cualquiera; el staff ve todo;

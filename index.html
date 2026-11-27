@@ -3948,7 +3948,7 @@ function render() {
   if (!nube.listo || nube.error) { app.innerHTML = `<main>${pantallaCarga()}</main>`; return; }
   if (!nube.estado && !nube.yo) { app.innerHTML = `<main>${vPrimerDueno()}</main>`; return; }
   const banda = _sinGuardar ? '<div class="banda-aviso">Este navegador no permite guardar: los cambios se pierden al cerrar la página.</div>' : '';
-  setTimeout(autoPrueba, 0);
+  setTimeout(autoPrueba, 0); setTimeout(bajasPorFaltaDePago, 50);
   if (!sesionActiva()) {
     if (!PUBLICAS.includes(vista.n)) vista = { n: bloqueo ? 'staff' : 'hub' };
     const v = VISTAS[vista.n]; app.innerHTML = banda + `<main>${v.html(vista)}</main>`; v.luego?.(vista); return;
@@ -4032,7 +4032,7 @@ const VISTAS = {
       if (aptoVencido(s)) alertas.push(`<div class="alerta">${ic('alerta')}<span>Apto médico vencido el ${fFecha(s.aptoVence)}.</span></div>`);
       else if (!s.aptoVence) alertas.push(`<div class="alerta aviso">${ic('info')}<span>No tiene cargado el apto médico.</span></div>`);
       if (s.situacion === 'pausado') alertas.push(`<div class="alerta info">${ic('pausa')}<span>Cuota pausada${s.pausaDesde ? ' desde el ' + fFecha(s.pausaDesde) : ''}. No cuenta como activo ni como deudor; las fechas no cambian.</span></div>`);
-      if (s.situacion === 'baja') alertas.push(`<div class="alerta info">${ic('cruz')}<span>Dado de baja${s.bajaFecha ? ' el ' + fFecha(s.bajaFecha) : ''}.</span></div>`);
+      if (s.situacion === 'baja') alertas.push(`<div class="alerta info">${ic('cruz')}<span>Dado de baja${s.bajaFecha ? ' el ' + fFecha(s.bajaFecha) : ''}${s.bajaMotivo ? '. Motivo: <b>' + esc(s.bajaMotivo) + '</b>' : ''}.</span></div>`);
       const tabs = [['datos', 'Datos'], ['pagos', 'Pagos'], ['asistencia', 'Asistencia']];
       return `<section class="wrap">${volver('socios', 'Socios')}
         <div class="ficha-cab"><div><p class="eyebrow">Socio · DNI ${fDNI(s.dni)}</p><div class="ficha-tit"><h1>${esc(s.nombre)} ${esc(s.apellido)}</h1>${insignia(e.clave)}</div></div>
@@ -4086,13 +4086,13 @@ const VISTAS = {
       <div class="bloque"><h2>Acceso <span class="tag">Las dos sedes</span></h2><p class="muted">Ya no hay una contraseña única: cada persona entra con su DNI y su contraseña (la misma de la app del celular). Quién entra a la gestión depende de su rango.</p>
         <div class="form-acciones"><button class="btn btn-pri" data-ir="usuarios">${ic('usuarios')}Ir a Usuarios</button></div></div>
       <p class="nota">De acá para abajo, todo vale solo para <b>${esc(nombreSede())}</b>.</p>
-      <div class="bloque"><h2>Reglas de vencimiento</h2>
-        <div class="grid-2"><div class="campo"><label for="cfg-pv">Días para "Por vencer"</label><input id="cfg-pv" type="number" min="0" max="30" inputmode="numeric" value="${c.diasPorVencer}"><span class="ayuda">Se marca "Por vencer" cuando faltan estos días o menos.</span><p class="error" id="cfg-pv-error"></p></div>
-        <div class="campo"><label for="cfg-gracia">Días de gracia</label><input id="cfg-gracia" type="number" min="0" max="30" inputmode="numeric" value="${c.diasGracia}"><span class="ayuda">Días después del vencimiento antes de pasar a "Vencido".</span><p class="error" id="cfg-gracia-error"></p></div></div>
+      ${nivel(staffActual()) < 4 ? '<div class="bloque"><h2>Reglas de vencimiento <span class="tag">Solo dueños</span></h2><p class="muted" style="margin:0">Los días de tolerancia y de aviso los configura un dueño.</p></div>' : `<div class="bloque"><h2>Reglas de vencimiento <span class="tag">Solo dueños</span></h2>
+        <div class="grid-2"><div class="campo"><label for="cfg-pv">Días de aviso antes del vencimiento</label><input id="cfg-pv" type="number" min="0" max="30" inputmode="numeric" value="${c.diasPorVencer}"><span class="ayuda">Cuántos días antes de que venza la cuota se lo marca "Por vencer" y se le avisa.</span><p class="error" id="cfg-pv-error"></p></div>
+        <div class="campo"><label for="cfg-gracia">Días de tolerancia</label><input id="cfg-gracia" type="number" min="0" max="30" inputmode="numeric" value="${c.diasGracia}"><span class="ayuda">Días después del vencimiento para pagar. Pasados, se da de baja solo, con motivo "Falta de pago".</span><p class="error" id="cfg-gracia-error"></p></div></div>
         <div class="campo"><span class="eyebrow" style="margin-bottom:6px">Renovación</span>
           <label class="opcion"><input type="radio" name="cfg-ren" value="A"${c.renovacion === 'A' ? ' checked' : ''}><span><b>A · Desde la fecha de pago</b><br><span class="muted">Los días del plan cuentan desde el día en que paga.</span></span></label>
           <label class="opcion" style="margin-top:8px"><input type="radio" name="cfg-ren" value="B"${c.renovacion === 'B' ? ' checked' : ''}><span><b>B · Sin perder días</b><br><span class="muted">Si paga antes de vencer, se suma al vencimiento actual. Si ya venció, cuenta desde el pago.</span></span></label></div>
-        <div class="form-acciones"><button class="btn btn-pri" data-act="guardar-reglas">Guardar reglas</button></div></div>
+        <div class="form-acciones"><button class="btn btn-pri" data-act="guardar-reglas">Guardar reglas</button></div></div>`}
 
       <div class="bloque"><h2>Reglas de reservas</h2>
         <div class="grid-2"><div class="campo"><label for="cfg-hc">Horas antes para cancelar una reserva</label><input id="cfg-hc" type="number" min="0" max="48" inputmode="numeric" value="${c.horasCancelar}"><span class="ayuda">Pasado ese límite, la reserva ya no se puede cancelar.</span><p class="error" id="cfg-hc-error"></p></div>
@@ -4497,7 +4497,7 @@ const ACCIONES_F2 = {
     const pago = { id: nuevoId(), creado: Date.now(), socioId: s.id, ...p, nota, anulado: false, comprobante: p.tipo === 'pago' && p.medio === 'transferencia' ? comprobantePendiente : null };
     d.pagos.push(pago);
     if (p.tipo === 'pago') s.planId = p.planId; // el plan actual se actualiza con el pago
-    if (s.situacion !== 'activo') { s.situacion = 'activo'; s.pausaDesde = null; s.bajaFecha = null; }
+    if (s.situacion !== 'activo') { s.situacion = 'activo'; s.pausaDesde = null; s.bajaFecha = null; s.bajaMotivo = null; }
     if (!guardarDatos(d)) { _caches[sedeActual] = JSON.parse(copia); _sinGuardar = false; return avisar('No hay espacio en el navegador para guardar el pago. Probá con un comprobante más liviano.'); }
     comprobantePendiente = null;
     avisar(`${p.tipo === 'ajuste' ? 'Ajuste registrado' : 'Pago registrado'}. Vence el ${fFecha(calcularVencimiento(s.id))}.`);
@@ -5749,7 +5749,7 @@ const ACCIONES = {
       { guardarRegistro('socios', { id: s.id, situacion: 'pausado', pausaDesde: hoyISO() }); avisar('Cuota pausada.'); render(); } },
   reactivar: async () => { const s = socioVista();
     if (await confirmar({ titulo: 'Reactivar socio', texto: `${esc(s.nombre)} ${esc(s.apellido)} vuelve a estar activo. Su estado se calcula con los pagos que ya tiene.`, ok: 'Reactivar' }))
-      { guardarRegistro('socios', { id: s.id, situacion: 'activo', pausaDesde: null, bajaFecha: null }); avisar('Socio reactivado.'); render(); } },
+      { guardarRegistro('socios', { id: s.id, situacion: 'activo', pausaDesde: null, bajaFecha: null, bajaMotivo: null }); avisar('Socio reactivado.'); render(); } },
   baja: async () => { const s = socioVista();
     if (await confirmar({ titulo: 'Dar de baja', texto: `¿Dar de baja a ${esc(s.nombre)} ${esc(s.apellido)}? Se conservan sus datos, pagos y asistencia, y podés reactivarlo después.`, ok: 'Dar de baja', peligro: true }))
       { guardarRegistro('socios', { id: s.id, situacion: 'baja', bajaFecha: hoyISO() }); avisar('Socio dado de baja.'); render(); } },
@@ -5772,6 +5772,7 @@ const ACCIONES = {
     if (e1 || e2) return; guardarConfig({ clave: a }); render(); avisar('Contraseña cambiada.');
   },
   'guardar-reglas': () => {
+    if (nivel(staffActual()) < 4) return avisar('Solo un dueño puede cambiar estas reglas.');
     const pv = document.getElementById('cfg-pv'), gr = document.getElementById('cfg-gracia'), ok = x => /^\d+$/.test(x.value) && +x.value <= 30;
     document.getElementById('cfg-pv-error').textContent = ok(pv) ? '' : 'Un número de 0 a 30.';
     document.getElementById('cfg-gracia-error').textContent = ok(gr) ? '' : 'Un número de 0 a 30.';
@@ -5987,6 +5988,20 @@ Object.assign(ACCIONES, {
     catch (e) { console.error(e); avisar('No se pudo quitar el veto.'); }
   }
 });
+
+
+/* Falta de pago: el socio activo que pasó los días de tolerancia sin pagar se da de baja solo,
+   con motivo "Falta de pago" (fecha: el día siguiente al fin de la tolerancia). Si paga, vuelve a activo. */
+let _ultBarrido = 0;
+function bajasPorFaltaDePago() {
+  if (!nube.listo || nivel(staffActual()) < 1 || Date.now() - _ultBarrido < 10 * 60000) return; _ultBarrido = Date.now();
+  const hoy = hoyISO(); let total = 0;
+  SEDES.forEach(x => { const d = obtenerDatos(x.id); let n = 0;
+    d.socios.forEach(s => { if (s.situacion && s.situacion !== 'activo') return; const e = estadoSocio(s, d, hoy); if (e.clave !== 'vencido') return;
+      const f = sumarDias(e.vence, (+d.config.diasGracia || 0) + 1); s.situacion = 'baja'; s.bajaFecha = f < hoy ? f : hoy; s.bajaMotivo = 'Falta de pago'; n++; });
+    if (n) { guardarDatos(d); total += n; } });
+  if (total) { render(); avisar(`${total} ${total === 1 ? 'socio pasó' : 'socios pasaron'} la tolerancia sin pagar: ${total === 1 ? 'quedó' : 'quedaron'} de baja por falta de pago.`); }
+}
 
 /* ---------- Primera puesta en marcha: el perfil del primer dueño ---------- */
 function vPrimerDueno() {
