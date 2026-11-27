@@ -5505,13 +5505,14 @@ Object.assign(VISTAS, {
     html: () => {
       const d = obtenerDatos(), hoy = hoyISO(), E = estadoKiosco, tHoy = totalesKiosco(hoy, hoy, d), tMes = totalesKiosco(inicioMes(), hoy, d);
       const ventasHoy = d.ventas.filter(v => v.fecha === hoy).sort((a, b) => b.hora.localeCompare(a.hora));
-      const tabs = [['vender', 'Vender'], ['hoy', `Ventas de hoy (${ventasHoy.filter(v => !v.anulada).length})`], ['productos', 'Productos']];
+      const tabs = [['vender', 'Vender'], ['hoy', `Ventas de hoy (${ventasHoy.filter(v => !v.anulada).length})`], ...(nivel(staffActual()) >= 2 ? [['productos', 'Productos y stock']] : [])];
+      if (E.tab === 'productos' && nivel(staffActual()) < 2) E.tab = 'vender';
       let cuerpo = '';
       if (E.tab === 'vender') {
         const activos = d.productos.filter(p => p.activo), total = totalTicket(d);
         cuerpo = `<div class="kiosco"><div><p class="muted" style="margin:0 0 10px">Tocá un producto para sumarlo. Cuando esté todo, elegí cómo paga y tocá Cobrar.</p>
           <div class="prod-grid">${activos.map(p => { const n = ticket.find(x => x.productoId === p.id)?.cant || 0, sin = p.stock != null && p.stock - n <= 0;
-            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Cargalos en la pestaña Productos.</p>'}</div></div>
+            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Los carga un jefe en Productos y stock.</p>'}</div></div>
           <aside class="ticket" aria-live="polite"><h2>Esta venta</h2>${ticket.length ? `<div class="ticket-items">${ticket.map(x => { const p = d.productos.find(y => y.id === x.productoId); return p ? `<div class="ticket-it"><span><b>${esc(p.nombre)}</b><small class="muted">${fPesos(p.precio)} c/u</small></span><span class="cant"><button class="btn btn-sec btn-chico" data-act="k-menos" data-id="${p.id}" aria-label="Uno menos">${ic('menos')}</button><b class="num">${x.cant}</b><button class="btn btn-sec btn-chico" data-act="k-sumar" data-id="${p.id}" aria-label="Uno más">${ic('mas')}</button></span></div>` : ''; }).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no sumaste nada.</p>'}
             <div class="ticket-total"><span>Total</span><b>${fPesos(total)}</b></div>
             <div class="a-nombre"><span class="eyebrow">Vende</span><b>${esc(staffActual() ? nombreUsuario(staffActual()) : '')}</b></div>
@@ -5665,7 +5666,7 @@ const ACCIONES_SEDES = {
   /* Kiosco */
   'k-tab': b => { estadoKiosco.tab = b.dataset.t; render(); animarEntrada(app.querySelector('.cl-cuerpo')); },
   'k-sumar': b => { const p = obtenerDatos().productos.find(x => x.id === b.dataset.id); if (!p) return; const it = ticket.find(x => x.productoId === p.id), n = it?.cant || 0;
-    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. Actualizalo en Productos.`);
+    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. Un jefe lo actualiza en Productos y stock.`);
     if (it) it.cant++; else ticket.push({ productoId: p.id, cant: 1 }); render(); },
   'k-menos': b => { const it = ticket.find(x => x.productoId === b.dataset.id); if (!it) return; it.cant--; if (!it.cant) ticket = ticket.filter(x => x !== it); render(); },
   'k-vaciar': () => { ticket = []; render(); },
@@ -5680,7 +5681,7 @@ const ACCIONES_SEDES = {
   'k-anular': async b => { const d = obtenerDatos(), v = d.ventas.find(x => x.id === b.dataset.id);
     if (await confirmar({ titulo: 'Anular venta', texto: `¿Anular la venta de las ${v.hora} (${fPesos(v.total)})? Vuelve el stock y deja de contar en la caja.`, ok: 'Anular', peligro: true }))
       { v.anulada = true; v.items.forEach(i => { const p = d.productos.find(y => y.id === i.productoId); if (p && p.stock != null) p.stock += i.cant; }); guardarDatos(d); render(); avisar('Venta anulada.'); } },
-  'k-producto': b => formProducto(b.dataset.id),
+  'k-producto': b => nivel(staffActual()) >= 2 ? formProducto(b.dataset.id) : avisar('Los productos y el stock los manejan los jefes.'),
   /* Caja */
   'caja-mes': b => { const m = mesDesplazado(estadoCaja.mes, +b.dataset.n); if (m > inicioMes()) return; estadoCaja.mes = m; render(); animarEntrada(app.querySelector('main')); },
   'caja-filtro': b => { estadoCaja.filtro = b.dataset.f; render(); },

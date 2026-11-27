@@ -57,7 +57,9 @@ service cloud.firestore {
                     || (logueado() && col == 'reservas')
                     || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni())
                     || (logueado() && col == 'avisos' && (resource.data.para == 'todos' || miDni() in resource.data.dnis));
-        allow write: if staff();
+        // Productos del kiosco: los crean, editan y borran los jefes; un empleado solo mueve el stock al vender
+        allow create, delete: if staff() && (col != 'productos' || miNivel() >= 2);
+        allow update: if staff() && (col != 'productos' || miNivel() >= 2 || soloCambian(['stock']));
         // La página pública: "Quiero entrenar"
         allow create: if col == 'interesados' && request.resource.data.estado == 'nuevo';
         // El alumno crea su ficha al registrarse y edita sus datos de contacto
