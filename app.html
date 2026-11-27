@@ -3761,10 +3761,10 @@ function datosEjemplo(config, sede = 'moron') {
   const ent = (a, b) => a + Math.floor(rnd() * (b - a + 1)), elegir = a => a[Math.floor(rnd() * a.length)];
   const hoy = hoyISO(), ahora = ahoraHHMM(), creado = Date.now() - 1e9;
   const planes = [
-    { id: 'pl2', nombre: '2 veces por semana', precio: S.precios[0], duracion: 30, clasesSemana: 2, activo: true },
-    { id: 'pl3', nombre: '3 veces por semana', precio: S.precios[1], duracion: 30, clasesSemana: 3, activo: true },
-    { id: 'pll', nombre: 'Libre', precio: S.precios[2], duracion: 30, clasesSemana: null, activo: true },
-    { id: 'pld', nombre: 'Pase diario', precio: S.precios[3], duracion: 1, clasesSemana: null, activo: true }
+    { id: 'pl2', nombre: '2 veces por semana', precio: S.precios[0], duracion: 30, clasesMes: 8, activo: true },
+    { id: 'pl3', nombre: '3 veces por semana', precio: S.precios[1], duracion: 30, clasesMes: 12, activo: true },
+    { id: 'pll', nombre: 'Libre', precio: S.precios[2], duracion: 30, clasesMes: 26, activo: true },
+    { id: 'pld', nombre: 'Pase diario', precio: S.precios[3], duracion: 1, clasesMes: 1, activo: true }
   ];
   const profes = S.profes.map(([nombre, rol], i) => ({ id: 'pf' + (i + 1), nombre, telefono: `11 0000-${4101 + i + (sede === 'haedo' ? 50 : 0)}`, rol, activo: true }));
   const T = config.tiposClase;
@@ -3924,6 +3924,17 @@ const sesionesDelDia = (fecha, d = obtenerDatos()) => d.clases.filter(c => c.act
 /** Clases que el socio tiene reservadas en la semana (lunes a domingo) de esa fecha, sin contar canceladas. */
 const reservasDeLaSemana = (socioId, fecha, d = obtenerDatos()) => { const l = lunesDe(fecha), dom = sumarDias(l, 6); return d.reservas.filter(r => r.socioId === socioId && r.estado !== 'cancelada' && r.fecha >= l && r.fecha <= dom).length; };
 
+const MAX_CLASES_DIA = 2;
+/** Clases que incluye un plan por período (no se acumulan). Planes viejos: las veces por semana × 4. */
+const clasesDelPlan = p => !p ? 0 : p.clasesMes != null && p.clasesMes !== '' ? +p.clasesMes : p.clasesSemana ? p.clasesSemana * 4 : p.duracion === 1 ? 1 : /libre/i.test(p.nombre) ? 26 : 0;
+/** Clases del plan usadas en el período de la cuota actual: { total, usadas, quedan, desde, hasta } o null. */
+function creditosPlan(s, d = obtenerDatos()) {
+  const p = d.planes.find(x => x.id === s.planId), total = clasesDelPlan(p), e = estadoSocio(s, d);
+  if (!p || !total || !e.vence) return null;
+  const desde = sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const usadas = d.reservas.filter(r => r.socioId === s.id && r.estado !== 'cancelada' && r.fecha > desde && r.fecha <= hasta).length;
+  return { total, usadas, quedan: Math.max(0, total - usadas), desde, hasta };
+}
 /** Regla 5 · VALIDAR UNA RESERVA. Devuelve { bloqueos, avisos }:
  *  - Bloquea: clase cancelada ese día, clase terminada, cupo lleno, socio ya anotado, socio dado de baja,
  *    y cuota vencida / sin pagos si la configuración dice "bloquear".
@@ -3936,12 +3947,15 @@ function validarReserva(socio, ses, d = obtenerDatos()) {
   if (ses.llena) bloqueos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}).`);
   if (ses.reservas.some(r => r.socioId === socio.id)) bloqueos.push('Ya está anotado en esta clase.');
   if (socio.situacion === 'baja') bloqueos.push('Está dado de baja.');
-  if (e.clave === 'vencido' || e.clave === 'sinpagos') {
-    const txt = e.clave === 'vencido' ? `Tiene la cuota vencida hace ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'}.` : 'Todavía no registró ningún pago.';
-    (d.config.vencidosAlReservar === 'bloquear' ? bloqueos : avisos).push(txt);
+  if (e.clave === 'vencido' || e.clave === 'sinpagos') bloqueos.push(e.clave === 'vencido' ? `Cuota no al día: venció hace ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'}. Tiene que pagar para reservar.` : 'Cuota no al día: todavía no registró ningún pago. Tiene que pagar para reservar.');
+  if (socio.situacion === 'pausado') bloqueos.push('Tiene la cuota pausada.');
+  const delDia = d.reservas.filter(r => r.socioId === socio.id && r.fecha === ses.fecha && r.estado !== 'cancelada' && r.claseId !== ses.clase.id).length;
+  if (delDia >= MAX_CLASES_DIA) bloqueos.push(`Ya tiene ${delDia} clases ese día: el máximo es ${MAX_CLASES_DIA} por día.`);
+  const cr = creditosPlan(socio, d);
+  if (cr && e.activo) {
+    if (ses.fecha > sumarDias(e.vence, d.config.diasGracia)) bloqueos.push(`Su cuota cubre hasta el ${fFecha(e.vence)}. Para esa fecha tiene que renovar.`);
+    else if (cr.usadas >= cr.total) bloqueos.push(`Ya usó las ${cr.total} clases de su plan. Se renuevan cuando pague la próxima cuota.`);
   }
-  if (socio.situacion === 'pausado') avisos.push('Tiene la cuota pausada.');
-  if (plan?.clasesSemana) { const n = reservasDeLaSemana(socio.id, ses.fecha, d); if (n >= plan.clasesSemana) avisos.push(`Ya tiene ${n} ${n === 1 ? 'clase' : 'clases'} esta semana y su plan incluye ${plan.clasesSemana}.`); }
   return { bloqueos, avisos };
 }
 /** Regla 6 · CANCELAR UNA RESERVA: se puede hasta X horas antes del inicio (configurable, 2 por defecto). */
@@ -4219,6 +4233,8 @@ const tituloSesion = ses => `${ses.clase.tipo} · ${DIAS[diaSemana(ses.fecha)]} 
 /* Los avisos de las reglas están escritos para recepción ("tiene..."); en la app se le habla al alumno */
 const aVos = t => t.replace('Ya está anotado', 'Ya estás anotado').replace('Está dado de baja.', 'Figurás dado de baja en esta sede. Consultá en recepción.')
   .replace('Tiene la cuota vencida', 'Tu cuota está vencida').replace('Todavía no registró ningún pago.', 'Todavía no tenés pagos registrados.')
+  .replace(/^Cuota no al día: venció hace/, 'Tu cuota no está al día: venció hace').replace(/^Cuota no al día: todavía no registró ningún pago\. Tiene que pagar/, 'Tu cuota no está al día: todavía no tenés pagos. Pagá en recepción').replace('Tiene que pagar para reservar.', 'Pagá en recepción para reservar.')
+  .replace(/^Ya tiene (\d+) clases ese día/, 'Ya tenés $1 clases ese día').replace(/^Su cuota cubre hasta/, 'Tu cuota cubre hasta').replace('tiene que renovar.', 'tenés que renovar.').replace(/^Ya usó las (\d+) clases de su plan\. Se renuevan cuando pague/, 'Ya usaste las $1 clases de tu plan. Se renuevan cuando pagues')
   .replace('Tiene la cuota pausada.', 'Tu cuota está pausada.').replace(/^Ya tiene (\d+) (clases?) esta semana y su plan incluye/, 'Ya tenés $1 $2 esta semana y tu plan incluye');
 
 function aplicarMarcaApp() {
@@ -4487,7 +4503,7 @@ function misReservas(s, d, prox) {
   const hist = d.reservas.filter(r => r.socioId === s.id && r.fecha >= sumarDias(hoy, -60) && (r.estado !== 'reservada' || r.fecha < hoy)).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 12);
   const mes = d.reservas.filter(r => r.socioId === s.id && r.estado === 'asistio' && r.fecha >= inicioMes()).length;
   const ER = { asistio: ['Fuiste', 'e-aldia', 'ok'], ausente: ['Faltaste', 'e-vencido', 'cruz'], cancelada: ['Cancelada', 'e-baja', 'cruz'], reservada: ['Sin registrar', 'e-pausado', 'reloj'] };
-  return `<div class="mini-datos"><div><span class="eyebrow">Esta semana</span><b class="num">${semana}${plan?.clasesSemana ? ` de ${plan.clasesSemana}` : ''}</b><small class="muted">${plan?.clasesSemana ? 'clases de tu plan' : 'clases reservadas'}</small></div><div><span class="eyebrow">Fuiste en ${MESES[deISO(hoy).getMonth()]}</span><b class="num">${mes}</b><small class="muted">${mes === 1 ? 'vez' : 'veces'}</small></div></div>
+  return `<div class="mini-datos">${(cr => cr ? `<div><span class="eyebrow">Clases de tu plan</span><b class="num">${cr.quedan} de ${cr.total}</b><small class="muted">disponibles hasta el ${fFecha(cr.hasta).slice(0, 5)}</small></div>` : `<div><span class="eyebrow">Esta semana</span><b class="num">${semana}</b><small class="muted">clases reservadas</small></div>`)(estadoSocio(s, d).activo && creditosPlan(s, d))}<div><span class="eyebrow">Fuiste en ${MESES[deISO(hoy).getMonth()]}</span><b class="num">${mes}</b><small class="muted">${mes === 1 ? 'vez' : 'veces'}</small></div></div>
     <h2 class="sub">Próximas</h2><div class="cl-lista">${prox.map(x => tarjetaClase(x, s, d).replace('<div class="cl-hora">', `<div class="cl-hora"><small class="dia-txt">${x.fecha === hoy ? 'Hoy' : DIAS_CORTO[diaSemana(x.fecha)] + ' ' + fFecha(x.fecha).slice(0, 5)}</small>`)).join('') || '<p class="vacio">No tenés clases reservadas. <button class="link" data-act="tab-clases" data-t="reservar">Reservar una</button></p>'}</div>
     <h2 class="sub">Últimas clases</h2><div class="renglones">${hist.map(r => { const c = d.clases.find(x => x.id === r.claseId), [t, cl, i] = ER[r.estado] || ER.reservada;
       return `<div class="renglon"><span class="izq"><b class="num">${DIAS_CORTO[diaSemana(r.fecha)]} ${fFecha(r.fecha)}</b><small class="muted">${c ? `${c.hora} · ${esc(c.tipo)}` : 'Clase eliminada'}</small></span><span class="estado ${cl}">${ic(i)}${t}</span></div>`; }).join('') || '<p class="vacio">Sin clases en los últimos 60 días.</p>'}</div>`;

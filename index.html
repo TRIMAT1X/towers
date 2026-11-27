@@ -3744,10 +3744,10 @@ function datosEjemplo(config, sede = 'moron') {
   const ent = (a, b) => a + Math.floor(rnd() * (b - a + 1)), elegir = a => a[Math.floor(rnd() * a.length)];
   const hoy = hoyISO(), ahora = ahoraHHMM(), creado = Date.now() - 1e9;
   const planes = [
-    { id: 'pl2', nombre: '2 veces por semana', precio: S.precios[0], duracion: 30, clasesSemana: 2, activo: true },
-    { id: 'pl3', nombre: '3 veces por semana', precio: S.precios[1], duracion: 30, clasesSemana: 3, activo: true },
-    { id: 'pll', nombre: 'Libre', precio: S.precios[2], duracion: 30, clasesSemana: null, activo: true },
-    { id: 'pld', nombre: 'Pase diario', precio: S.precios[3], duracion: 1, clasesSemana: null, activo: true }
+    { id: 'pl2', nombre: '2 veces por semana', precio: S.precios[0], duracion: 30, clasesMes: 8, activo: true },
+    { id: 'pl3', nombre: '3 veces por semana', precio: S.precios[1], duracion: 30, clasesMes: 12, activo: true },
+    { id: 'pll', nombre: 'Libre', precio: S.precios[2], duracion: 30, clasesMes: 26, activo: true },
+    { id: 'pld', nombre: 'Pase diario', precio: S.precios[3], duracion: 1, clasesMes: 1, activo: true }
   ];
   const profes = S.profes.map(([nombre, rol], i) => ({ id: 'pf' + (i + 1), nombre, telefono: `11 0000-${4101 + i + (sede === 'haedo' ? 50 : 0)}`, rol, activo: true }));
   const T = config.tiposClase;
@@ -4083,9 +4083,7 @@ const VISTAS = {
 
       <div class="bloque"><h2>Reglas de reservas</h2>
         <div class="grid-2"><div class="campo"><label for="cfg-hc">Horas antes para cancelar una reserva</label><input id="cfg-hc" type="number" min="0" max="48" inputmode="numeric" value="${c.horasCancelar}"><span class="ayuda">Pasado ese límite, la reserva ya no se puede cancelar.</span><p class="error" id="cfg-hc-error"></p></div>
-        <div class="campo"><span class="eyebrow" style="margin-bottom:6px">Si el socio tiene la cuota vencida o sin pagos</span>
-          <label class="opcion"><input type="radio" name="cfg-venc" value="avisar"${c.vencidosAlReservar === 'avisar' ? ' checked' : ''}><span><b>Avisar</b> y pedir confirmación</span></label>
-          <label class="opcion" style="margin-top:8px"><input type="radio" name="cfg-venc" value="bloquear"${c.vencidosAlReservar === 'bloquear' ? ' checked' : ''}><span><b>Bloquear</b> la reserva</span></label></div></div>
+        <p class="nota">Con la cuota no al día (vencida o sin pagos) no se puede reservar. Cada alumno puede anotarse a 2 clases por día como máximo, y usa las clases que incluye su plan.</p></div>
         <div class="form-acciones"><button class="btn btn-pri" data-act="guardar-reglas-res">Guardar reglas de reservas</button></div></div>
       <div class="bloque"><h2>Tipos de clase</h2><p class="muted">Cada tipo tiene su color en la grilla. Si renombrás uno, se actualizan sus clases.</p>
         <div class="renglones">${c.tiposClase.map(t => `<div class="renglon"><span class="izq" style="flex-direction:row;align-items:center;gap:10px"><i class="punto" style="background:${colorTipo(t)}"></i><b>${esc(t)}</b><small class="muted">${obtenerDatos().clases.filter(x => x.tipo === t).length} clases</small></span>
@@ -4419,14 +4417,14 @@ Object.assign(VISTAS, {
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Los precios viven acá. Cada pago guarda el monto que se cobró.</p><h1>Planes</h1></div><button class="btn btn-pri" data-act="nuevo-plan">${ic('mas')}Nuevo plan</button></div>
         <div class="lista">${d.planes.length ? [...d.planes].sort((a, b) => (b.activo - a.activo) || a.precio - b.precio).map(p => `<button class="plan-card${p.activo ? '' : ' inactivo'}" data-act="editar-plan" data-id="${p.id}">
-          <span><b style="font-size:1.1rem">${esc(p.nombre)}</b>${p.activo ? '' : '<span class="tag">Inactivo</span>'}<br><small class="muted">${p.duracion} ${p.duracion === 1 ? 'día' : 'días'} · ${p.clasesSemana ? p.clasesSemana + ' clases por semana' : 'clases libres'} · ${cuenta(p.id)} socios activos</small></span>
+          <span><b style="font-size:1.1rem">${esc(p.nombre)}</b>${p.activo ? '' : '<span class="tag">Inactivo</span>'}<br><small class="muted">${p.duracion} ${p.duracion === 1 ? 'día' : 'días'} · ${clasesDelPlan(p) ? clasesDelPlan(p) + ' clases por período (no se acumulan)' : 'sin límite de clases'} · ${cuenta(p.id)} socios activos</small></span>
           <span class="monto">${fPesos(p.precio)}</span></button>`).join('') : '<p class="vacio">Todavía no hay planes. Cargá el primero con “Nuevo plan”.</p>'}</div></section>`; }
   },
   planForm: {
     html: ({ id }) => {
       const p = id ? buscarPorId('planes', id) : { duracion: 30, clasesSemana: '', activo: true };
       return `<section class="wrap">${volver('planes', 'Planes')}<h1>${id ? 'Editar plan' : 'Nuevo plan'}</h1>
-        ${vFormulario('f-plan', CAMPOS_PLAN, { ...p, precio: fMiles(p.precio), clasesSemana: p.clasesSemana ?? '', activo: p.activo ? 'si' : 'no' })}
+        ${vFormulario('f-plan', CAMPOS_PLAN, { ...p, precio: fMiles(p.precio), clasesMes: clasesDelPlan(p) || '', activo: p.activo ? 'si' : 'no' })}
         ${id ? '<p class="nota">Cambiar el precio no modifica los pagos ya registrados. Cambiar la duración se aplica a los pagos nuevos.</p>' : ''}
         <div class="form-acciones">${id ? `<button class="btn btn-peligro" data-act="borrar-plan">${ic('cruz')}Eliminar</button>` : ''}<button class="btn btn-sec" data-ir="planes">Cancelar</button><button class="btn btn-pri" data-act="guardar-plan">${ic('ok')}Guardar</button></div></section>`;
     },
@@ -4437,7 +4435,7 @@ const CAMPOS_PLAN = [
   { k: 'nombre', l: 'Nombre', req: 1, completo: 1, attrs: 'maxlength="40"' },
   { k: 'precio', l: 'Precio por período ($)', req: 1, attrs: 'inputmode="numeric"' },
   { k: 'duracion', l: 'Duración (días)', req: 1, tipo: 'number', ayuda: 'Una mensualidad son 30 días. Un pase diario, 1.', attrs: 'inputmode="numeric" min="1" max="365"' },
-  { k: 'clasesSemana', l: 'Clases por semana', tipo: 'select', opts: () => [['', 'Libre'], ...[1, 2, 3, 4, 5, 6].map(n => [n, n + (n === 1 ? ' vez' : ' veces')])] },
+  { k: 'clasesMes', l: 'Clases que incluye', tipo: 'number', attrs: 'min="1" max="62" inputmode="numeric"', ayuda: 'Para usar cuando quiera durante el período. No se acumulan: vencen con la cuota. Ej: Libre 26 · 3 por semana 12 · 2 por semana 8.' },
   { k: 'activo', l: 'Estado', tipo: 'select', ayuda: 'Un plan inactivo no aparece para cobrar ni para socios nuevos.', opts: () => [['si', 'Activo'], ['no', 'Inactivo']] }
 ];
 function vDeudores(lista, d) {
@@ -4501,7 +4499,7 @@ const ACCIONES_F2 = {
     if (v.duracion && !(dur >= 1 && dur <= 365)) extra.duracion = 'Entre 1 y 365 días.';
     if (v.nombre && d.planes.some(p => p.nombre.toLowerCase() === v.nombre.toLowerCase() && p.id !== vista.id)) extra.nombre = 'Ya hay un plan con ese nombre.';
     if (!validarFormulario(form, CAMPOS_PLAN, v, extra)) return;
-    guardarRegistro('planes', { ...(vista.id ? { id: vista.id } : { id: nuevoId() }), nombre: v.nombre, precio, duracion: dur, clasesSemana: v.clasesSemana ? +v.clasesSemana : null, activo: v.activo === 'si' });
+    guardarRegistro('planes', { ...(vista.id ? { id: vista.id } : { id: nuevoId() }), nombre: v.nombre, precio, duracion: dur, clasesMes: +v.clasesMes > 0 ? +v.clasesMes : null, clasesSemana: null, activo: v.activo === 'si' });
     avisar(vista.id ? 'Plan actualizado.' : 'Plan creado.'); ir('planes');
   },
   'borrar-plan': async () => {
@@ -4544,6 +4542,17 @@ const sesionesDelDia = (fecha, d = obtenerDatos()) => d.clases.filter(c => c.act
 /** Clases que el socio tiene reservadas en la semana (lunes a domingo) de esa fecha, sin contar canceladas. */
 const reservasDeLaSemana = (socioId, fecha, d = obtenerDatos()) => { const l = lunesDe(fecha), dom = sumarDias(l, 6); return d.reservas.filter(r => r.socioId === socioId && r.estado !== 'cancelada' && r.fecha >= l && r.fecha <= dom).length; };
 
+const MAX_CLASES_DIA = 2;
+/** Clases que incluye un plan por período (no se acumulan). Planes viejos: las veces por semana × 4. */
+const clasesDelPlan = p => !p ? 0 : p.clasesMes != null && p.clasesMes !== '' ? +p.clasesMes : p.clasesSemana ? p.clasesSemana * 4 : p.duracion === 1 ? 1 : /libre/i.test(p.nombre) ? 26 : 0;
+/** Clases del plan usadas en el período de la cuota actual: { total, usadas, quedan, desde, hasta } o null. */
+function creditosPlan(s, d = obtenerDatos()) {
+  const p = d.planes.find(x => x.id === s.planId), total = clasesDelPlan(p), e = estadoSocio(s, d);
+  if (!p || !total || !e.vence) return null;
+  const desde = sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const usadas = d.reservas.filter(r => r.socioId === s.id && r.estado !== 'cancelada' && r.fecha > desde && r.fecha <= hasta).length;
+  return { total, usadas, quedan: Math.max(0, total - usadas), desde, hasta };
+}
 /** Regla 5 · VALIDAR UNA RESERVA. Devuelve { bloqueos, avisos }:
  *  - Bloquea: clase cancelada ese día, clase terminada, cupo lleno, socio ya anotado, socio dado de baja,
  *    y cuota vencida / sin pagos si la configuración dice "bloquear".
@@ -4556,12 +4565,15 @@ function validarReserva(socio, ses, d = obtenerDatos()) {
   if (ses.llena) bloqueos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}).`);
   if (ses.reservas.some(r => r.socioId === socio.id)) bloqueos.push('Ya está anotado en esta clase.');
   if (socio.situacion === 'baja') bloqueos.push('Está dado de baja.');
-  if (e.clave === 'vencido' || e.clave === 'sinpagos') {
-    const txt = e.clave === 'vencido' ? `Tiene la cuota vencida hace ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'}.` : 'Todavía no registró ningún pago.';
-    (d.config.vencidosAlReservar === 'bloquear' ? bloqueos : avisos).push(txt);
+  if (e.clave === 'vencido' || e.clave === 'sinpagos') bloqueos.push(e.clave === 'vencido' ? `Cuota no al día: venció hace ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'}. Tiene que pagar para reservar.` : 'Cuota no al día: todavía no registró ningún pago. Tiene que pagar para reservar.');
+  if (socio.situacion === 'pausado') bloqueos.push('Tiene la cuota pausada.');
+  const delDia = d.reservas.filter(r => r.socioId === socio.id && r.fecha === ses.fecha && r.estado !== 'cancelada' && r.claseId !== ses.clase.id).length;
+  if (delDia >= MAX_CLASES_DIA) bloqueos.push(`Ya tiene ${delDia} clases ese día: el máximo es ${MAX_CLASES_DIA} por día.`);
+  const cr = creditosPlan(socio, d);
+  if (cr && e.activo) {
+    if (ses.fecha > sumarDias(e.vence, d.config.diasGracia)) bloqueos.push(`Su cuota cubre hasta el ${fFecha(e.vence)}. Para esa fecha tiene que renovar.`);
+    else if (cr.usadas >= cr.total) bloqueos.push(`Ya usó las ${cr.total} clases de su plan. Se renuevan cuando pague la próxima cuota.`);
   }
-  if (socio.situacion === 'pausado') avisos.push('Tiene la cuota pausada.');
-  if (plan?.clasesSemana) { const n = reservasDeLaSemana(socio.id, ses.fecha, d); if (n >= plan.clasesSemana) avisos.push(`Ya tiene ${n} ${n === 1 ? 'clase' : 'clases'} esta semana y su plan incluye ${plan.clasesSemana}.`); }
   return { bloqueos, avisos };
 }
 /** Regla 6 · CANCELAR UNA RESERVA: se puede hasta X horas antes del inicio (configurable, 2 por defecto). */
@@ -4591,8 +4603,9 @@ function tarjetaSesion(ses, d, compacta) {
 const leyendaTipos = () => `<div class="leyenda">${obtenerDatos().config.tiposClase.map(t => `<span><i style="background:${colorTipo(t)}"></i>${esc(t)}</span>`).join('')}</div>`;
 function alertasSocio(s, d) { // insignias de alerta para check-in y reservas
   const e = estadoSocio(s, d), a = [];
-  if (e.clave === 'vencido') a.push(`<span class="estado e-vencido">${ic('alerta')}Cuota vencida · ${-e.dias} d</span>`);
-  if (e.clave === 'sinpagos') a.push(`<span class="estado e-vencido">${ic('alerta')}Sin pagos</span>`);
+  if (e.clave === 'vencido') a.push(`<span class="estado e-vencido">${ic('alerta')}Cuota no al día · vencida hace ${-e.dias} d</span>`);
+  if (e.clave === 'sinpagos') a.push(`<span class="estado e-vencido">${ic('alerta')}Cuota no al día · sin pagos</span>`);
+  const cr = e.activo && creditosPlan(s, d); if (cr && !cr.quedan) a.push(`<span class="estado e-porvencer">${ic('info')}Sin clases del plan</span>`);
   if (e.clave === 'pausado') a.push(insignia('pausado'));
   if (aptoVencido(s)) a.push(`<span class="estado e-vencido">${ic('alerta')}Apto vencido</span>`);
   else if (!s.aptoVence) a.push(`<span class="estado e-porvencer">${ic('info')}Sin apto</span>`);
@@ -4860,8 +4873,7 @@ const ACCIONES_F3 = {
       const avisos = [];
       if (ses.llena) avisos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}). Va a quedar 1 por encima del cupo.`);
       const e = estadoSocio(s);
-      if ((e.clave === 'vencido' || e.clave === 'sinpagos') && obtenerDatos().config.vencidosAlReservar === 'bloquear')
-        avisos.push('La configuración bloquea las reservas de cuotas vencidas, pero ya está en el box: se registra igual.');
+      if (e.clave === 'vencido' || e.clave === 'sinpagos') avisos.push('Cuota no al día. Ya está en el box: se registra igual, pero conviene cobrarle.');
       if (avisos.length && !(await confirmarLista({ titulo: 'Revisá antes de sumar', intro: `${esc(s.nombre)} ${esc(s.apellido)}`, items: avisos, ok: 'Sumar igual' }))) return;
       hacerReserva(s, ses, 'asistio'); vista = { ...vista, claseId: ses.clase.id }; render(); alertaCheckin(s); if (!document.querySelector('.alerta-grande')) avisar(`${s.nombre} sumado y marcado como que vino.`);
     } });
@@ -4869,7 +4881,7 @@ const ACCIONES_F3 = {
   'guardar-reglas-res': () => {
     const hc = document.getElementById('cfg-hc'), ok = /^\d+$/.test(hc.value) && +hc.value <= 48;
     document.getElementById('cfg-hc-error').textContent = ok ? '' : 'Un número de 0 a 48.'; if (!ok) return;
-    guardarConfig({ horasCancelar: +hc.value, vencidosAlReservar: document.querySelector('[name=cfg-venc]:checked').value }); avisar('Reglas de reservas guardadas.');
+    guardarConfig({ horasCancelar: +hc.value, vencidosAlReservar: 'bloquear' }); avisar('Reglas de reservas guardadas.');
   }
 };
 
@@ -5724,7 +5736,7 @@ const ACCIONES = {
   'cargar-prueba': async () => {
     if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan en Morón y Haedo profes, clases y planes ficticios, y alumnos de prueba con sus cuotas y reservas de <b>la semana pasada, hoy y esta semana</b> (con asistencia). Todo queda marcado como <b>de prueba</b>; lo real no se toca.', ok: 'Cargar' })) return;
     const desde = sumarDias(lunesDe(hoyISO()), -7), hasta = sumarDias(lunesDe(hoyISO()), 6), P = id => id ? 'prueba-' + id : id;
-    SEDES.forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), socios = new Set(e.socios.slice(0, 16).map(so => so.id));
+    SEDES.forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), debe = so => ['vencido', 'sinpagos'].includes(estadoSocio(so, e).clave), socios = new Set([...e.socios.filter(so => !debe(so)).slice(0, 12), ...e.socios.filter(debe).slice(0, 4)].map(so => so.id)); // 12 al día y 4 que deben
       const meter = (col, filtro = () => true) => e[col].filter(filtro).forEach(r => { const id = P(r.id); if (d[col].some(y => y.id === id)) return;
         d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: P(r.profeId) } : {}), ...(r.claseId ? { claseId: P(r.claseId) } : {}), ...(r.socioId ? { socioId: P(r.socioId) } : {}), ...(r.planId ? { planId: P(r.planId) } : {}) }); });
       meter('profes'); meter('clases'); meter('planes'); meter('socios', so => socios.has(so.id));
