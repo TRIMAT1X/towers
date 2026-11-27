@@ -1,0 +1,75 @@
+rules_version = '2';
+// Reglas de Towers. Login: DNI + contraseña (Firebase Auth con el correo interno <dni>@towers-box.app).
+// Rangos: usuario(0) < empleado(1) < jefe(2) < jefemas(3) < dueno(4). Los dueños son intocables.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logueado() { return request.auth != null; }
+    function miDni() { return request.auth.token.email.split('@')[0]; }
+    function rutaYo() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+    function existeYo() { return logueado() && exists(rutaYo()); }
+    function nivelDe(r) { return r == 'dueno' ? 4 : r == 'jefemas' ? 3 : r == 'jefe' ? 2 : r == 'empleado' ? 1 : 0; }
+    function miNivel() { return existeYo() ? nivelDe(get(rutaYo()).data.rango) : -1; }
+    function staff() { return miNivel() >= 1; }
+    function rutaEstado() { return /databases/$(database)/documents/general/estado; }
+    function soloCambian(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+
+    // Marca (nombre, logo, color) y estado general: los lee cualquiera (la página pública los usa)
+    match /general/{doc} {
+      allow read: if true;
+      // Primera puesta en marcha: el primer dueño se crea a sí mismo
+      allow create: if doc == 'estado' && logueado() && !exists(rutaEstado())
+                    && request.resource.data.duenos == [request.auth.uid];
+      // Sumar al segundo (y último) dueño
+      allow update: if doc == 'estado' && miNivel() == 4 && soloCambian(['duenos'])
+                    && resource.data.duenos.size() == 1 && request.resource.data.duenos.size() == 2;
+      allow write: if doc != 'estado' && miNivel() >= 2;
+    }
+
+    // Perfiles: cada uno ve el suyo; el staff ve todos
+    match /usuarios/{uid} {
+      allow read: if logueado() && (request.auth.uid == uid || staff());
+      allow create: if logueado() && request.auth.uid == uid && request.resource.data.dni == miDni() && (
+          (request.resource.data.rango == 'usuario' && request.resource.data.intocable == false)
+          || (request.resource.data.rango == 'dueno' && request.resource.data.intocable == true
+              && !exists(rutaEstado()) && getAfter(rutaEstado()).data.duenos == [uid]));
+      allow update: if logueado() && (
+          // sus propios datos (nunca el rango ni el DNI)
+          (request.auth.uid == uid && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel', 'sede', 'notif']))
+          // rango, según la jerarquía
+          || (request.auth.uid != uid && resource.data.intocable != true
+              && soloCambian(['rango', 'rangoPor', 'rangoFecha', 'intocable']) && (
+                (miNivel() >= 3 && request.resource.data.rango in ['usuario', 'empleado', 'jefe', 'jefemas'] && request.resource.data.intocable == false)
+                || (miNivel() == 2 && nivelDe(resource.data.rango) < 2 && request.resource.data.rango in ['usuario', 'empleado'] && request.resource.data.intocable == false)
+                || (miNivel() == 4 && request.resource.data.rango == 'dueno' && request.resource.data.intocable == true
+                    && get(rutaEstado()).data.duenos.size() == 1 && getAfter(rutaEstado()).data.duenos.hasAll([uid])))));
+    }
+
+    match /sedes/{sede} {
+      // Reglas de la sede (por vencer, gracia, etc.)
+      allow read: if true;
+      allow write: if miNivel() >= 2;
+
+      match /{col}/{id} {
+        // Lo público (grilla, WOD, planes) lo ve cualquiera; el staff ve todo;
+        // cada alumno ve sus datos (los registros llevan su DNI) y las reservas (para ver los cupos).
+        allow read: if col in ['planes', 'clases', 'excepciones', 'profes', 'wods', 'productos']
+                    || staff()
+                    || (logueado() && col == 'reservas')
+                    || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni());
+        allow write: if staff();
+        // La página pública: "Quiero entrenar"
+        allow create: if col == 'interesados' && request.resource.data.estado == 'nuevo';
+        // El alumno crea su ficha al registrarse y edita sus datos de contacto
+        allow create: if logueado() && col == 'socios' && request.resource.data.dni == miDni()
+                      && request.resource.data.situacion == 'activo' && request.resource.data.planId == '';
+        allow update: if logueado() && col == 'socios' && resource.data.dni == miDni()
+                      && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel']);
+        // El alumno reserva y cancela sus propias clases
+        allow create, update: if logueado() && col == 'reservas'
+                      && request.resource.data.estado in ['reservada', 'cancelada']
+                      && (resource == null || resource.data.socioId == request.resource.data.socioId)
+                      && get(/databases/$(database)/documents/sedes/$(sede)/socios/$(request.resource.data.socioId)).data.dni == miDni();
+      }
+    }
+  }
+}
