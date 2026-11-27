@@ -3558,7 +3558,7 @@ async function suscribir() {
     esp.push(escuchar(ref('sedes', s.id), snap => { const d = cacheSede(s.id); d._cfg = snap.exists() ? snap.data() : {}; (nube.sync[s.id] || (nube.sync[s.id] = {})).__cfg = snap.exists() ? canon(snap.data()) : undefined; }));
     COLS.forEach(col => {
       let q = FB.collection(fbDb, 'sedes', s.id, col);
-      if (n >= 1 || COLS_PUBLICAS.includes(col)) { /* todo */ }
+      if ((n >= 1 && staffEnSede(yo, s.id)) || COLS_PUBLICAS.includes(col)) { /* todo (el staff, solo en su sede) */ }
       else if (yo && col === 'reservas') { /* todas: para ver los cupos */ }
       else if (yo && ['socios', 'pagos', 'ventas'].includes(col)) q = FB.query(q, FB.where('dni', '==', yo.dni));
       else if (yo && col === 'avisos') { // los avisos para todos + los que llevan su DNI
@@ -4145,8 +4145,14 @@ const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, a
  *  - Jefe solo modifica a Usuarios y Empleados: no tiene poder sobre otro jefe (ni sobre un Jefe+).
  *  - Usuario y Empleado no modifican a nadie.
  *  Firestore aplica estas mismas reglas del lado del servidor (firestore.rules). */
+/** SEDE DEL STAFF: cada empleado, jefe o jefe+ trabaja en Morón, en Haedo o (raro) en las dos.
+ *  Solo entra a la gestión de su sede. Los dueños entran a las dos. */
+const sedesStaff = u => nivel(u) >= 4 ? SEDES.map(x => x.id) : nivel(u) >= 1 ? (u.sedesStaff || []).filter(x => SEDES.some(y => y.id === x)) : [];
+const staffEnSede = (u, sede) => sedesStaff(u).includes(sede);
+const textoSedes = l => l.length >= SEDES.length ? 'Las dos sedes' : l.length ? l.map(x => SEDES.find(y => y.id === x)?.corto || x).join(' y ') : 'Sin sede';
 function puedeModificar(actor, obj) {
   if (!actor || !obj || actor.id === obj.id || obj.intocable) return false;
+  if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return false; // staff de otra sede
   if (nivel(actor) >= RANGOS.jefemas.n) return true;
   if (actor.rango === 'jefe') return nivel(obj) < RANGOS.jefe.n;
   return false;
@@ -4163,14 +4169,17 @@ const veUsuarios = u => nivel(u) >= RANGOS.jefe.n;
 function motivoNoModificable(actor, obj) {
   if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia otro jefe.';
   if (obj.intocable) return 'Perfil de dueño: no se puede modificar.';
+  if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return 'Es staff de otra sede.';
   if (actor?.rango === 'jefe') return 'Un jefe no puede modificar a otro jefe.';
   return 'Tu rango no permite modificarlo.';
 }
-async function cambiarRango(actor, objId, rango) {
+async function cambiarRango(actor, objId, rango, sedes) {
   const obj = usuarioPorId(objId);
   if (!puedeModificar(actor, obj) || !rangosQuePuedeDar(actor).includes(rango)) return false;
   if (rango === 'dueno') return hacerDueno(actor, objId);
-  try { await FB.setDoc(ref('usuarios', objId), { rango, rangoPor: actor.id, rangoFecha: hoyISO(), intocable: false }, { merge: true }); return true; }
+  sedes = RANGOS[rango].n >= 1 ? (sedes || (sedesStaff(obj).length ? sedesStaff(obj) : [obj.sede || 'moron'])).filter(x => staffEnSede(actor, x)) : [];
+  if (RANGOS[rango].n >= 1 && !sedes.length) return false;
+  try { await FB.setDoc(ref('usuarios', objId), { rango, sedesStaff: sedes, rangoPor: actor.id, rangoFecha: hoyISO(), intocable: false }, { merge: true }); return true; }
   catch (e) { console.error(e); return false; }
 }
 /** Ficha de socio del usuario en una sede (por DNI). Con `crear`, si no existe se da de alta

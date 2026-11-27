@@ -10,6 +10,10 @@ service cloud.firestore {
     function nivelDe(r) { return r == 'dueno' ? 4 : r == 'jefemas' ? 3 : r == 'jefe' ? 2 : r == 'empleado' ? 1 : 0; }
     function miNivel() { return existeYo() ? nivelDe(get(rutaYo()).data.rango) : -1; }
     function staff() { return miNivel() >= 1; }
+    // Sede del staff: cada empleado/jefe trabaja en Morón, Haedo o las dos; los dueños, en las dos
+    function sedesYo() { return existeYo() ? get(rutaYo()).data.get('sedesStaff', []) : []; }
+    function staffEn(sede) { return miNivel() == 4 || (miNivel() >= 1 && sede in sedesYo()); }
+    function sedesPropias() { return miNivel() == 4 || (request.resource.data.get('sedesStaff', []).hasOnly(sedesYo()) && resource.data.get('sedesStaff', []).hasOnly(sedesYo())); }
     function rutaEstado() { return /databases/$(database)/documents/general/estado; }
     function soloCambian(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
 
@@ -37,9 +41,9 @@ service cloud.firestore {
           (request.auth.uid == uid && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel', 'sede', 'notif', 'avisosVistos']))
           // rango, según la jerarquía
           || (request.auth.uid != uid && resource.data.intocable != true
-              && soloCambian(['rango', 'rangoPor', 'rangoFecha', 'intocable']) && (
-                (miNivel() >= 3 && request.resource.data.rango in ['usuario', 'empleado', 'jefe', 'jefemas'] && request.resource.data.intocable == false)
-                || (miNivel() == 2 && nivelDe(resource.data.rango) < 2 && request.resource.data.rango in ['usuario', 'empleado'] && request.resource.data.intocable == false)
+              && soloCambian(['rango', 'sedesStaff', 'rangoPor', 'rangoFecha', 'intocable']) && (
+                (miNivel() >= 3 && request.resource.data.rango in ['usuario', 'empleado', 'jefe', 'jefemas'] && request.resource.data.intocable == false && sedesPropias())
+                || (miNivel() == 2 && nivelDe(resource.data.rango) < 2 && request.resource.data.rango in ['usuario', 'empleado'] && request.resource.data.intocable == false && sedesPropias())
                 || (miNivel() == 4 && request.resource.data.rango == 'dueno' && request.resource.data.intocable == true
                     && get(rutaEstado()).data.duenos.size() == 1 && getAfter(rutaEstado()).data.duenos.hasAll([uid])))));
     }
@@ -54,22 +58,22 @@ service cloud.firestore {
     match /sedes/{sede} {
       // Reglas de la sede (por vencer, gracia, etc.)
       allow read: if true;
-      allow create: if miNivel() >= 2;
+      allow create: if miNivel() >= 2 && staffEn(sede);
       // Los días de tolerancia y de aviso solo los cambia un dueño
-      allow update: if miNivel() >= 4 || (miNivel() >= 2 && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['diasGracia', 'diasPorVencer']));
+      allow update: if miNivel() >= 4 || (miNivel() >= 2 && staffEn(sede) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['diasGracia', 'diasPorVencer']));
       allow delete: if miNivel() >= 4;
 
       match /{col}/{id} {
         // Lo público (grilla, WOD, planes) lo ve cualquiera; el staff ve todo;
         // cada alumno ve sus datos (los registros llevan su DNI) y las reservas (para ver los cupos).
         allow read: if col in ['planes', 'clases', 'excepciones', 'profes', 'wods', 'productos']
-                    || staff()
+                    || staffEn(sede)
                     || (logueado() && col == 'reservas')
                     || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni())
                     || (logueado() && col == 'avisos' && (resource.data.para == 'todos' || miDni() in resource.data.dnis));
         // Productos del kiosco: los crean, editan y borran los jefes; un empleado solo mueve el stock al vender
-        allow create, delete: if staff() && (col != 'productos' || miNivel() >= 2);
-        allow update: if staff() && (col != 'productos' || miNivel() >= 2 || soloCambian(['stock']));
+        allow create, delete: if staffEn(sede) && (col != 'productos' || miNivel() >= 2);
+        allow update: if staffEn(sede) && (col != 'productos' || miNivel() >= 2 || soloCambian(['stock']));
         // La página pública: "Quiero entrenar"
         allow create: if col == 'interesados' && request.resource.data.estado == 'nuevo';
         // El alumno crea su ficha al registrarse y edita sus datos de contacto

@@ -3449,7 +3449,7 @@ async function suscribir() {
     esp.push(escuchar(ref('sedes', s.id), snap => { const d = cacheSede(s.id); d._cfg = snap.exists() ? snap.data() : {}; (nube.sync[s.id] || (nube.sync[s.id] = {})).__cfg = snap.exists() ? canon(snap.data()) : undefined; }));
     COLS.forEach(col => {
       let q = FB.collection(fbDb, 'sedes', s.id, col);
-      if (n >= 1 || COLS_PUBLICAS.includes(col)) { /* todo */ }
+      if ((n >= 1 && staffEnSede(yo, s.id)) || COLS_PUBLICAS.includes(col)) { /* todo (el staff, solo en su sede) */ }
       else if (yo && col === 'reservas') { /* todas: para ver los cupos */ }
       else if (yo && ['socios', 'pagos', 'ventas'].includes(col)) q = FB.query(q, FB.where('dni', '==', yo.dni));
       else if (yo && col === 'avisos') { // los avisos para todos + los que llevan su DNI
@@ -3585,8 +3585,14 @@ const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, a
  *  - Jefe solo modifica a Usuarios y Empleados: no tiene poder sobre otro jefe (ni sobre un Jefe+).
  *  - Usuario y Empleado no modifican a nadie.
  *  Firestore aplica estas mismas reglas del lado del servidor (firestore.rules). */
+/** SEDE DEL STAFF: cada empleado, jefe o jefe+ trabaja en Morón, en Haedo o (raro) en las dos.
+ *  Solo entra a la gestión de su sede. Los dueños entran a las dos. */
+const sedesStaff = u => nivel(u) >= 4 ? SEDES.map(x => x.id) : nivel(u) >= 1 ? (u.sedesStaff || []).filter(x => SEDES.some(y => y.id === x)) : [];
+const staffEnSede = (u, sede) => sedesStaff(u).includes(sede);
+const textoSedes = l => l.length >= SEDES.length ? 'Las dos sedes' : l.length ? l.map(x => SEDES.find(y => y.id === x)?.corto || x).join(' y ') : 'Sin sede';
 function puedeModificar(actor, obj) {
   if (!actor || !obj || actor.id === obj.id || obj.intocable) return false;
+  if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return false; // staff de otra sede
   if (nivel(actor) >= RANGOS.jefemas.n) return true;
   if (actor.rango === 'jefe') return nivel(obj) < RANGOS.jefe.n;
   return false;
@@ -3603,14 +3609,17 @@ const veUsuarios = u => nivel(u) >= RANGOS.jefe.n;
 function motivoNoModificable(actor, obj) {
   if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia otro jefe.';
   if (obj.intocable) return 'Perfil de dueño: no se puede modificar.';
+  if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return 'Es staff de otra sede.';
   if (actor?.rango === 'jefe') return 'Un jefe no puede modificar a otro jefe.';
   return 'Tu rango no permite modificarlo.';
 }
-async function cambiarRango(actor, objId, rango) {
+async function cambiarRango(actor, objId, rango, sedes) {
   const obj = usuarioPorId(objId);
   if (!puedeModificar(actor, obj) || !rangosQuePuedeDar(actor).includes(rango)) return false;
   if (rango === 'dueno') return hacerDueno(actor, objId);
-  try { await FB.setDoc(ref('usuarios', objId), { rango, rangoPor: actor.id, rangoFecha: hoyISO(), intocable: false }, { merge: true }); return true; }
+  sedes = RANGOS[rango].n >= 1 ? (sedes || (sedesStaff(obj).length ? sedesStaff(obj) : [obj.sede || 'moron'])).filter(x => staffEnSede(actor, x)) : [];
+  if (RANGOS[rango].n >= 1 && !sedes.length) return false;
+  try { await FB.setDoc(ref('usuarios', objId), { rango, sedesStaff: sedes, rangoPor: actor.id, rangoFecha: hoyISO(), intocable: false }, { merge: true }); return true; }
   catch (e) { console.error(e); return false; }
 }
 /** Ficha de socio del usuario en una sede (por DNI). Con `crear`, si no existe se da de alta
@@ -3954,6 +3963,8 @@ function render() {
     const v = VISTAS[vista.n]; app.innerHTML = banda + `<main>${v.html(vista)}</main>`; v.luego?.(vista); return;
   }
   if (PUBLICAS.includes(vista.n)) vista = { n: 'sedes' };
+  if (sedeActual && !staffEnSede(staffActual(), sedeActual)) { fijarSede(null); vista = { n: 'sedes' }; }
+  if (vista.n === 'combinado' && sedesStaff(staffActual()).length < SEDES.length) vista = { n: 'sedes' };
   if ((vista.n === 'usuarios' || vista.n === 'config') && !veUsuarios(staffActual())) vista = { n: 'sedes' }; // solo Jefe, Jefe+ y Dueño
   if (!SIN_SEDE.includes(vista.n) && !sedeActual) vista = { n: 'sedes' };
   if (SIN_SEDE.includes(vista.n) && sedeActual) fijarSede(null);
@@ -5031,7 +5042,7 @@ Object.assign(VISTAS, {
         .filter(x => x.hace === null || x.hace > N).sort((a, b) => (b.hace ?? 1e4) - (a.hace ?? 1e4));
       const mini = (arr, txt) => arr.length ? `<div class="mini-lista">${arr.slice(0, 6).map(x => `<button class="mini" data-socio="${x.s.id}"><span>${esc(x.s.apellido)}, ${esc(x.s.nombre)}</span><span class="muted">${txt(x)}</span></button>`).join('')}${arr.length > 6 ? `<span class="muted mas">y ${arr.length - 6} más</span>` : ''}</div>` : '<p class="muted" style="margin:0">Nadie por ahora.</p>';
       return `<section class="wrap">${volver('menu', 'Inicio')}
-        <div class="cab"><div><p class="eyebrow">${esc(nombreSede())} · ${DIAS[diaSemana(hoy)]} ${fFecha(hoy)} · se calcula al momento</p><h1>Panel</h1></div><button class="btn btn-sec" data-ir="combinado">${ic('comparar')}Comparar con la otra sede</button></div>
+        <div class="cab"><div><p class="eyebrow">${esc(nombreSede())} · ${DIAS[diaSemana(hoy)]} ${fFecha(hoy)} · se calcula al momento</p><h1>Panel</h1></div><button class="btn btn-sec" data-ir="combinado"${sedesStaff(staffActual()).length < SEDES.length ? ' hidden' : ''}>${ic('comparar')}Comparar con la otra sede</button></div>
         <div class="kpis">
           <div class="kpi"><p class="eyebrow">Socios activos</p><span class="grande">${activos.length}</span><span class="muted">Al día + por vencer, de ${d.socios.filter(s => s.situacion !== 'baja').length} socios</span></div>
           <div class="kpi k-pv"><p class="eyebrow">Por vencer · 7 días</p><span class="grande">${porVencer7.length}</span><span class="muted">Hay que avisarles</span></div>
@@ -5353,13 +5364,14 @@ Object.assign(VISTAS, {
 
   /* ---------- ELEGIR SEDE (staff) ---------- */
   sedes: { html: () => {
-    const ini = inicioMes(), tot = SEDES.map(s => estadisticasSede(s.id, ini));
+    const yoS = staffActual(), MIAS = SEDES.filter(x => staffEnSede(yoS, x.id)), ini = inicioMes(), tot = MIAS.map(s => estadisticasSede(s.id, ini));
     const tarjeta = (s, e) => `<button class="sede-card staff" style="--sede:${s.color}" data-act="entrar-sede" data-sede="${s.id}"><div class="sede-cab"><p class="eyebrow">Entrar a</p><h3>${esc(s.nombre)}</h3></div>
       <div class="mini-kpis"><span><b>${e.activos}</b>activos</span><span class="${e.vencidos ? 't-vencido' : ''}"><b>${e.vencidos}</b>vencidos</span><span><b>${fPesos(e.entro)}</b>entró en ${MESES[deISO(ini).getMonth()]}</span>${e.nuevos ? `<span class="t-porvencer"><b>${e.nuevos}</b>interesados nuevos</span>` : ''}</div>
       <span class="sede-ir">Gestionar ${esc(s.corto)} ${ic('flecha')}</span></button>`;
     return `<section class="wrap"><div><p class="eyebrow">Staff · ${esc(general().nombre)}</p><h1>¿Dónde entrás?</h1><p class="muted" style="margin:6px 0 0">Cada sede tiene sus propios socios, planes, clases, caja y kiosco. Lo único compartido es la marca y la clave.</p></div>
-      <div class="sedes-grid">${SEDES.map((s, i) => tarjeta(s, tot[i])).join('')}</div>
-      <button class="combo-card" data-ir="combinado"><span class="combo-ic">${ic('comparar')}</span><span><p class="eyebrow">Solo mirar</p><b>Estadísticas de las dos sedes</b><span class="muted">${tot.reduce((a, e) => a + e.activos, 0)} activos en total · ${fPesos(tot.reduce((a, e) => a + e.entro, 0))} entraron este mes</span></span>${ic('flecha')}</button>
+      ${MIAS.length ? '' : `<div class="alerta aviso">${ic('info')}<span>Todavía no tenés una sede asignada. Pedile a un jefe que te asigne Morón o Haedo desde Usuarios.</span></div>`}
+      <div class="sedes-grid">${MIAS.map((s, i) => tarjeta(s, tot[i])).join('')}</div>
+      ${MIAS.length < SEDES.length ? '' : `<button class="combo-card" data-ir="combinado"><span class="combo-ic">${ic('comparar')}</span><span><p class="eyebrow">Solo mirar</p><b>Estadísticas de las dos sedes</b><span class="muted">${tot.reduce((a, e) => a + e.activos, 0)} activos en total · ${fPesos(tot.reduce((a, e) => a + e.entro, 0))} entraron este mes</span></span>${ic('flecha')}</button>`}
       ${(yo => veUsuarios(yo) ? `<button class="combo-card" data-ir="usuarios"><span class="combo-ic">${ic('usuarios')}</span><span><p class="eyebrow">Entrás como ${RANGOS[yo.rango].t}</p><b>Usuarios y rangos</b><span class="muted">${obtenerUsuarios().length} perfiles · ${obtenerUsuarios().filter(u => entraAGestion(u)).length} con acceso a la gestión</span></span>${ic('flecha')}</button>` : '')(staffActual())}</section>`; } },
 
   /* ---------- LAS DOS SEDES JUNTAS ---------- */
@@ -5655,7 +5667,10 @@ Object.assign(VISTAS, {
 
 const ACCIONES_SEDES = {
   'hub-registro': b => { estadoHub.sede = b.dataset.sede || estadoHub.sede; ir('registro', {}); },
-  'entrar-sede': b => { fijarSede(b.dataset.sede); ticket = []; estadoKiosco.cliente = null; estadoCaja.mes = ''; ir('menu'); },
+  'usr-sede': async b => { const u = usuarioPorId(b.dataset.id), yo = staffActual(); if (!puedeModificar(yo, u)) return;
+    const sedes = await elegirSedesStaff(u); if (!sedes) return;
+    if (await cambiarRango(yo, u.id, u.rango, sedes)) avisar(`${u.nombre} ahora trabaja en ${textoSedes(sedes)}.`); else avisar('No se pudo cambiar la sede.'); render(); },
+  'entrar-sede': b => { if (!staffEnSede(staffActual(), b.dataset.sede)) return avisar('No tenés acceso a esa sede.'); fijarSede(b.dataset.sede); ticket = []; estadoKiosco.cliente = null; estadoCaja.mes = ''; ir('menu'); },
   'comb-mes': b => { const n = +b.dataset.n, m = mesDesplazado(estadoComb.mes, n); if (m > inicioMes()) return; estadoComb.mes = m; render(); animarEntrada(app.querySelector('main')); },
   'al-ejemplo': () => { const sede = document.getElementById('al-sede').value, d = obtenerDatos(sede), s = d.socios.find(x => estadoSocio(x, d).activo) || d.socios[0]; if (!s) return avisar('Esa sede no tiene socios cargados.'); estadoHub.sede = sede; vista = { n: 'alumno', dni: s.dni, sede }; render(); },
   'pronto-alumno': () => avisar('Las reservas desde el celu llegan con la app de alumnos.'),
@@ -5781,12 +5796,12 @@ const ACCIONES = {
   },
   'cargar-prueba': async () => {
     if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan en Morón y Haedo profes, clases y planes ficticios, y alumnos de prueba con sus cuotas y reservas de <b>la semana pasada, hoy y esta semana</b> (con asistencia). Todo queda marcado como <b>de prueba</b>; lo real no se toca.', ok: 'Cargar' })) return;
-    cargarPrueba(SEDES.map(x => x.id));
+    cargarPrueba(sedesStaff(staffActual()));
     render(); avisar('Clases de prueba cargadas en las dos sedes.'); },
   'borrar-prueba': async () => {
     if (!cuentaPrueba()) return avisar('No hay nada de prueba cargado.');
     if (!await confirmar({ titulo: 'Borrar lo de prueba', texto: `Se borran ${cuentaPrueba()} registros de prueba (profes, clases, planes, alumnos de prueba y las reservas y pagos hechos sobre ellos) de las dos sedes. Lo real no se toca.`, ok: 'Borrar', peligro: true })) return;
-    SEDES.forEach(x => { const d = obtenerDatos(x.id), clases = new Set(d.clases.filter(c => c.prueba).map(c => c.id)), planes = new Set(d.planes.filter(p => p.prueba).map(p => p.id));
+    SEDES.filter(x => staffEnSede(staffActual(), x.id)).forEach(x => { const d = obtenerDatos(x.id), clases = new Set(d.clases.filter(c => c.prueba).map(c => c.id)), planes = new Set(d.planes.filter(p => p.prueba).map(p => p.id));
       ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].forEach(col => { d[col] = d[col].filter(r => !r.prueba); });
       d.reservas = d.reservas.filter(r => !clases.has(r.claseId)); d.pagos = d.pagos.filter(p => !planes.has(p.planId));
       d.socios.forEach(so => { if (planes.has(so.planId)) so.planId = ''; });
@@ -5828,16 +5843,18 @@ function actualizarUsuarios() {
   document.getElementById('usr-lista').innerHTML = lista.map(u => {
     const sedes = SEDES.filter(x => obtenerDatos(x.id).socios.some(s => s.dni === u.dni)), puede = puedeModificar(yo, u);
     const der = puede
-      ? `<label class="sel-chico"><span class="sr">Rango de ${esc(nombreUsuario(u))}</span><select data-usr-rango="${u.id}">${rangosQuePuedeDar(yo).map(k => `<option value="${k}"${k === u.rango ? ' selected' : ''}>${RANGOS[k].t}</option>`).join('')}</select></label>`
-      : `${chipRangoG(u)}<small class="muted bloqueado">${motivoNoModificable(yo, u)}</small>`;
+      ? `<label class="sel-chico"><span class="sr">Rango de ${esc(nombreUsuario(u))}</span><select data-usr-rango="${u.id}">${rangosQuePuedeDar(yo).map(k => `<option value="${k}"${k === u.rango ? ' selected' : ''}>${RANGOS[k].t}</option>`).join('')}</select></label>${nivel(u) >= 1 && nivel(u) < 4 ? `<button class="btn btn-sec btn-chico" data-act="usr-sede" data-id="${u.id}" title="Cambiar sede">${textoSedes(sedesStaff(u))}</button>` : ''}`
+      : `${chipRangoG(u)}${nivel(u) >= 1 ? `<span class="tag">${textoSedes(sedesStaff(u))}</span>` : ''}<small class="muted bloqueado">${motivoNoModificable(yo, u)}</small>`;
     return `<div class="renglon usr${u.id === yo.id ? ' yo' : ''}"><span class="izq usr-izq"><span class="avatar-g">${iniciales(nombreUsuario(u))}</span><span><b>${esc(u.apellido)}, ${esc(u.nombre)}${u.id === yo.id ? ' <span class="tag">Vos</span>' : ''}</b>
       <small class="muted">DNI ${fDNI(u.dni)} · ${sedes.length ? 'Socio en ' + sedes.map(x => esc(x.corto)).join(' y ') : 'Sin ficha de socio'}</small></span></span><span class="der">${der}</span></div>`;
   }).join('') || '<p class="vacio" style="border:0">No hay usuarios con ese nombre o DNI.</p>';
   document.querySelectorAll('[data-usr-rango]').forEach(s => s.addEventListener('change', async () => {
     const u = usuarioPorId(s.dataset.usrRango), nuevo = s.value;
+    let sedesNuevas = null;
+    if (RANGOS[nuevo].n >= 1 && RANGOS[nuevo].n < 4) { sedesNuevas = await elegirSedesStaff(u); if (!sedesNuevas) return render(); }
     const dueno = nuevo === 'dueno' ? ' <b>Es el segundo y último perfil de dueño: queda intocable y no se puede deshacer desde la app.</b>' : '';
-    if (await confirmar({ titulo: 'Cambiar rango', texto: `¿Darle a <b>${esc(nombreUsuario(u))}</b> el rango <b>${RANGOS[nuevo].t}</b>? ${RANGOS[nuevo].d}${dueno}`, ok: `Hacerlo ${RANGOS[nuevo].t}`, peligro: nuevo === 'dueno' })) {
-      if (await cambiarRango(staffActual(), u.id, nuevo)) avisar(`${u.nombre} ahora es ${RANGOS[nuevo].t}.`); else avisar('No se pudo: tu rango no permite ese cambio o no hay conexión.');
+    if (await confirmar({ titulo: 'Cambiar rango', texto: `¿Darle a <b>${esc(nombreUsuario(u))}</b> el rango <b>${RANGOS[nuevo].t}</b>${sedesNuevas ? ` en <b>${textoSedes(sedesNuevas)}</b>` : ''}? ${RANGOS[nuevo].d}${dueno}`, ok: `Hacerlo ${RANGOS[nuevo].t}`, peligro: nuevo === 'dueno' })) {
+      if (await cambiarRango(staffActual(), u.id, nuevo, sedesNuevas)) avisar(`${u.nombre} ahora es ${RANGOS[nuevo].t}.`); else avisar('No se pudo: tu rango no permite ese cambio o no hay conexión.');
     }
     render();
   }));
@@ -5996,7 +6013,7 @@ let _ultBarrido = 0;
 function bajasPorFaltaDePago() {
   if (!nube.listo || nivel(staffActual()) < 1 || Date.now() - _ultBarrido < 10 * 60000) return; _ultBarrido = Date.now();
   const hoy = hoyISO(); let total = 0;
-  SEDES.forEach(x => { const d = obtenerDatos(x.id); let n = 0;
+  SEDES.filter(x => staffEnSede(staffActual(), x.id)).forEach(x => { const d = obtenerDatos(x.id); let n = 0;
     d.socios.forEach(s => { if (s.situacion && s.situacion !== 'activo') return; const e = estadoSocio(s, d, hoy); if (e.clave !== 'vencido') return;
       const f = sumarDias(e.vence, (+d.config.diasGracia || 0) + 1); s.situacion = 'baja'; s.bajaFecha = f < hoy ? f : hoy; s.bajaMotivo = 'Falta de pago'; n++; });
     if (n) { guardarDatos(d); total += n; } });
@@ -6030,7 +6047,7 @@ document.addEventListener('submit', async e => {
 /** Carga profes, clases, planes y alumnos de prueba (marcados prueba:true) en las sedes indicadas. */
 function cargarPrueba(sedes) {
     const desde = sumarDias(lunesDe(hoyISO()), -7), hasta = sumarDias(lunesDe(hoyISO()), 6), P = id => id ? 'prueba-' + id : id;
-    SEDES.filter(x => sedes.includes(x.id)).forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), debe = so => ['vencido', 'sinpagos'].includes(estadoSocio(so, e).clave), socios = new Set([...e.socios.filter(so => !debe(so)).slice(0, 12), ...e.socios.filter(debe).slice(0, 4)].map(so => so.id)); // 12 al día y 4 que deben
+    SEDES.filter(x => sedes.includes(x.id) && staffEnSede(staffActual(), x.id)).forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), debe = so => ['vencido', 'sinpagos'].includes(estadoSocio(so, e).clave), socios = new Set([...e.socios.filter(so => !debe(so)).slice(0, 12), ...e.socios.filter(debe).slice(0, 4)].map(so => so.id)); // 12 al día y 4 que deben
       const meter = (col, filtro = () => true) => e[col].filter(filtro).forEach(r => { const id = P(r.id); if (d[col].some(y => y.id === id)) return;
         d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: P(r.profeId) } : {}), ...(r.claseId ? { claseId: P(r.claseId) } : {}), ...(r.socioId ? { socioId: P(r.socioId) } : {}), ...(r.planId ? { planId: P(r.planId) } : {}) }); });
       meter('profes'); meter('clases'); meter('planes'); meter('socios', so => socios.has(so.id));
@@ -6041,12 +6058,27 @@ function cargarPrueba(sedes) {
 let _autoPrueba = false;
 function autoPrueba() {
   if (_autoPrueba || !nube.listo || nivel(staffActual()) < 2) return; _autoPrueba = true;
-  const vacias = SEDES.filter(x => { const d = obtenerDatos(x.id); return !d.clases.length && !d._cfg?.pruebaAuto; }).map(x => x.id);
+  const vacias = SEDES.filter(x => { const d = obtenerDatos(x.id); return staffEnSede(staffActual(), x.id) && !d.clases.length && !d._cfg?.pruebaAuto; }).map(x => x.id);
   if (!vacias.length) return;
   cargarPrueba(vacias); vacias.forEach(id => { const d = obtenerDatos(id); d.config.pruebaAuto = true; guardarDatos(d); });
   render(); avisar(`Cargué clases de prueba en ${vacias.map(nombreSede).join(' y ')}. Se borran desde Configuración.`);
 }
-const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
+const cuentaPrueba = () => SEDES.filter(x => staffEnSede(staffActual(), x.id)).reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
+/** Elegir en qué sede trabaja un miembro del staff. Devuelve la lista de sedes o null. */
+function elegirSedesStaff(u) {
+  const yo = staffActual(), mias = sedesStaff(yo), actual = sedesStaff(u).length ? sedesStaff(u) : (u.sede && mias.includes(u.sede) ? [u.sede] : [mias[0]]);
+  const ops = [...SEDES.filter(x => mias.includes(x.id)).map(x => [x.id, x.nombre, '']), ...(mias.length >= SEDES.length ? [['ambas', 'Las dos sedes', 'Opción poco común: tiene poder en Morón y en Haedo.']] : [])];
+  const marcado = actual.length >= SEDES.length ? 'ambas' : actual[0];
+  return new Promise(res => {
+    const capa = document.createElement('div'); capa.className = 'capa';
+    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="ss-t"><h2 id="ss-t">¿En qué sede trabaja?</h2><p>${esc(nombreUsuario(u))} va a entrar solo a la gestión de la sede que elijas.</p>
+      <div class="roles">${ops.map(([k, t, ay]) => `<label class="opcion"><input type="radio" name="ss-sede" value="${k}"${k === marcado ? ' checked' : ''}><span><b>${esc(t)}</b>${ay ? `<br><span class="muted">${ay}</span>` : ''}</span></label>`).join('')}</div>
+      <div class="botones"><button class="btn btn-sec" data-r="0">Cancelar</button><button class="btn btn-pri" data-r="1">Listo</button></div></div>`;
+    capa.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b && e.target !== capa) return; capa.remove();
+      if (b?.dataset.r !== '1') return res(null); const v = capa.querySelector('[name=ss-sede]:checked')?.value; res(!v ? null : v === 'ambas' ? SEDES.map(x => x.id) : [v]); });
+    document.body.append(capa); capa.querySelector('[data-r="1"]').focus();
+  });
+}
 /* Eventos globales */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act],[data-socio],[data-tab],[data-pago]'); if (!b || b.closest('.capa')) return;
