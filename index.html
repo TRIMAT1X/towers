@@ -3938,6 +3938,7 @@ function render() {
   if (!nube.listo || nube.error) { app.innerHTML = `<main>${pantallaCarga()}</main>`; return; }
   if (!nube.estado && !nube.yo) { app.innerHTML = `<main>${vPrimerDueno()}</main>`; return; }
   const banda = _sinGuardar ? '<div class="banda-aviso">Este navegador no permite guardar: los cambios se pierden al cerrar la página.</div>' : '';
+  setTimeout(autoPrueba, 0);
   if (!sesionActiva()) {
     if (!PUBLICAS.includes(vista.n)) vista = { n: bloqueo ? 'staff' : 'hub' };
     const v = VISTAS[vista.n]; app.innerHTML = banda + `<main>${v.html(vista)}</main>`; v.luego?.(vista); return;

@@ -652,6 +652,8 @@ input:disabled{opacity:.6}
 html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:var(--acento);animation:latido 1s ease-in-out infinite;z-index:999}
 .btn[disabled]{opacity:.6;pointer-events:none}
 
+.mini-datos.una{grid-template-columns:1fr}
+
 /* Avisos */
 .cab-der{display:flex;align-items:center;gap:8px}
 .campana-btn{position:relative;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--linea);background:var(--panel);color:var(--texto);cursor:pointer}
@@ -4402,8 +4404,7 @@ const VISTAS = {
       const totAnio = pagos.filter(p => !p.anulado && p.tipo !== 'ajuste' && p.fecha.slice(0, 4) === hoyISO().slice(0, 4)).reduce((a, p) => a + p.monto, 0);
       return `<section class="pant"><div><p class="eyebrow">${esc(nombreSede())} · a nombre de ${esc(s.nombre)} ${esc(s.apellido)}</p><h1>Mis pagos</h1></div>
         ${tarjetaCuota(s, d)}
-        <div class="mini-datos"><div><span class="eyebrow">Mi plan</span><b>${plan ? esc(plan.nombre) : 'Sin plan'}</b><small class="muted">${plan ? fPesos(plan.precio) + (plan.duracion === 1 ? ' por día' : ' por mes') : 'Lo elegís en recepción'}</small></div>
-          <div><span class="eyebrow">Pagaste en ${hoyISO().slice(0, 4)}</span><b class="num">${fPesos(totAnio)}</b><small class="muted">en cuotas</small></div></div>
+        <div class="mini-datos una"><div><span class="eyebrow">Mi plan</span><b>${plan ? esc(plan.nombre) : 'Sin plan'}</b><small class="muted">${plan ? fPesos(plan.precio) + (plan.duracion === 1 ? ' por día' : ' por mes') : 'Lo elegís en recepción'}</small></div></div>
         <h2 class="seccion">Mis cuotas <span class="n">${pagos.length}</span></h2>
         <div class="renglones cl-cuerpo">${lista}</div>
         <p class="nota">Los pagos y las compras los registra recepción y quedan a tu nombre. Medios: efectivo o transferencia.</p></section>`;
@@ -4567,6 +4568,7 @@ function render() {
   app.innerHTML = banda + cabecera(u) + `<main>${v.html(vista, u)}</main>` + tabbar();
   v.luego?.(vista, u);
   setTimeout(revisarNotificaciones, 0);
+  setTimeout(autoPrueba, 0);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act]'); if (!b || b.closest('.capa')) return;
@@ -4656,6 +4658,27 @@ function tarjetasAviso(u) {
 Object.assign(ACCIONES, {
   'permiso-notif': async () => { try { await Notification.requestPermission(); } catch (e) {} render(); if (Notification.permission === 'granted') notificar('¡Listo!', 'Ya vas a recibir los avisos del box.', 'ok'); }
 });
+
+/** Carga profes, clases, planes y alumnos de prueba (marcados prueba:true) en las sedes indicadas. */
+function cargarPrueba(sedes) {
+    const desde = sumarDias(lunesDe(hoyISO()), -7), hasta = sumarDias(lunesDe(hoyISO()), 6), P = id => id ? 'prueba-' + id : id;
+    SEDES.filter(x => sedes.includes(x.id)).forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), debe = so => ['vencido', 'sinpagos'].includes(estadoSocio(so, e).clave), socios = new Set([...e.socios.filter(so => !debe(so)).slice(0, 12), ...e.socios.filter(debe).slice(0, 4)].map(so => so.id)); // 12 al día y 4 que deben
+      const meter = (col, filtro = () => true) => e[col].filter(filtro).forEach(r => { const id = P(r.id); if (d[col].some(y => y.id === id)) return;
+        d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: P(r.profeId) } : {}), ...(r.claseId ? { claseId: P(r.claseId) } : {}), ...(r.socioId ? { socioId: P(r.socioId) } : {}), ...(r.planId ? { planId: P(r.planId) } : {}) }); });
+      meter('profes'); meter('clases'); meter('planes'); meter('socios', so => socios.has(so.id));
+      meter('pagos', pg => socios.has(pg.socioId)); meter('reservas', rs => socios.has(rs.socioId) && rs.fecha >= desde && rs.fecha <= hasta);
+      guardarDatos(d); });
+}
+/* Si un dueño o jefe entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
+let _autoPrueba = false;
+function autoPrueba() {
+  if (_autoPrueba || !nube.listo || nivel(staffActual()) < 2) return; _autoPrueba = true;
+  const vacias = SEDES.filter(x => { const d = obtenerDatos(x.id); return !d.clases.length && !d._cfg?.pruebaAuto; }).map(x => x.id);
+  if (!vacias.length) return;
+  cargarPrueba(vacias); vacias.forEach(id => { const d = obtenerDatos(id); d.config.pruebaAuto = true; guardarDatos(d); });
+  render(); avisar(`Cargué clases de prueba en ${vacias.map(nombreSede).join(' y ')}. Se borran desde Configuración.`);
+}
+const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
 
 </script>
 </body>
