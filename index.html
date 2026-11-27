@@ -541,6 +541,10 @@ html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .cliente-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--acento);background:var(--acento-suave)}
 .cliente-sel>span{display:flex;flex-direction:column;min-width:0}
 .cliente-sel.vacio-c{border:1px dashed var(--linea);background:none;justify-content:stretch}.cliente-sel.vacio-c .btn{flex:1}
+.mov-grupo{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.mov-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;border-bottom:1px solid var(--linea);padding-bottom:8px}
+.mov-cab h3{margin:0;font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em;font-size:1.15rem}
+.mov-tot{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem}.mov-tot span{color:var(--muted,inherit)}
 </style>
 </head>
 <body>
@@ -5576,7 +5580,8 @@ Object.assign(VISTAS, {
         const porDia = {}; d.ventas.filter(v => !v.anulada && v.fecha >= ini && v.fecha <= hasta).forEach(v => { (porDia[v.fecha] ||= { n: 0, total: 0 }); porDia[v.fecha].n++; porDia[v.fecha].total += v.total; });
         Object.entries(porDia).forEach(([f, x]) => movs.push({ f, tipo: 'entro', t: `Kiosco · ${x.n} ${x.n === 1 ? 'venta' : 'ventas'}`, det: 'Total del día', monto: x.total }));
       }
-      if (E.filtro !== 'entro') d.gastos.filter(g => g.fecha >= ini && g.fecha <= hasta).forEach(g => movs.push({ f: g.fecha, tipo: 'salio', t: g.concepto, det: `${g.categoria} · ${MEDIOS[g.medio]}`, monto: g.monto, gasto: g.id, anulado: g.anulado }));
+      if (E.filtro !== 'entro') d.gastos.filter(g => g.fecha >= ini && g.fecha <= hasta).forEach(g => movs.push({ f: g.fecha, tipo: 'salio', t: g.concepto, det: `${g.categoria} · ${MEDIOS[g.medio]}`, monto: g.monto, gasto: g.id, anulado: g.anulado, kiosco: g.categoria === 'Compra para el kiosco' }));
+      movs.forEach(m => { if (m.kiosco === undefined) m.kiosco = m.t.startsWith('Kiosco'); });
       movs.sort((a, b) => b.f.localeCompare(a.f) || (a.tipo === 'salio' ? -1 : 1));
       const filtros = [['todo', 'Todo'], ['entro', 'Entró'], ['salio', 'Salió']];
       const fila = m => `<${m.pago || m.gasto ? 'button' : 'div'} class="renglon mov-${m.tipo}${m.anulado ? ' anulado' : ''}"${m.pago ? ` data-pago="${m.pago}"` : m.gasto ? ` data-act="ver-gasto" data-id="${m.gasto}"` : ''}><span class="izq"><b>${esc(m.t)}${m.anulado ? '<span class="tag">Anulado</span>' : ''}</b><small class="muted">${fFecha(m.f)} · ${esc(m.det)}</small></span><span class="der"><span class="tag tag-${m.tipo}">${m.tipo === 'entro' ? 'Entró' : 'Salió'}</span><span class="monto">${fPesos(m.monto)}</span></span></${m.pago || m.gasto ? 'button' : 'div'}>`;
@@ -5596,7 +5601,10 @@ Object.assign(VISTAS, {
             <details class="tabla-datos"><summary>Ver como tabla</summary><table><thead><tr><th>Mes</th><th>Entró</th><th>Salió</th><th>Resultado</th></tr></thead><tbody>${meses.map((m, j) => `<tr><td>${mesTexto(m)}</td><td>${fPesos(serie[j].entro)}</td><td>${fPesos(serie[j].salio)}</td><td>${fPesos(serie[j].entro - serie[j].salio)}</td></tr>`).join('')}</tbody></table></details></div></div>
         <h2>Movimientos de ${MESES[deISO(ini).getMonth()]}</h2>
         <div class="chips">${filtros.map(([k, t]) => `<button class="chip" aria-pressed="${E.filtro === k}" data-act="caja-filtro" data-f="${k}">${t}</button>`).join('')}</div>
-        <div class="renglones">${movs.slice(0, 80).map(fila).join('') || '<p class="vacio" style="border:0">No hay movimientos en este mes.</p>'}</div>${movs.length > 80 ? `<p class="muted">Se muestran los 80 más recientes de ${movs.length}.</p>` : ''}</section>`;
+        ${[[false, 'Cuotas', 'Cuotas cobradas y gastos del box', 'No hay cuotas ni gastos en este mes.'], [true, 'Kiosco', 'Ventas del kiosco y compras para el kiosco', 'No hay movimientos del kiosco en este mes.']].map(([k, tit, sub, vacio]) => {
+          const ls = movs.filter(m => m.kiosco === k), en = ls.filter(m => m.tipo === 'entro' && !m.anulado).reduce((t, m) => t + m.monto, 0), sa = ls.filter(m => m.tipo === 'salio' && !m.anulado).reduce((t, m) => t + m.monto, 0);
+          return `<div class="mov-grupo"><div class="mov-cab"><div><h3>${tit}</h3><small class="muted">${sub}</small></div><div class="mov-tot">${E.filtro !== 'salio' ? `<span>Entró <b style="color:${C_ENTRO}">${fPesos(en)}</b></span>` : ''}${E.filtro !== 'entro' ? `<span>Salió <b style="color:${C_SALIO}">${fPesos(sa)}</b></span>` : ''}${E.filtro === 'todo' ? `<span>Resultado <b class="${en - sa < 0 ? 't-vencido' : ''}">${fPesos(en - sa)}</b></span>` : ''}</div></div>
+            <div class="renglones">${ls.slice(0, 80).map(fila).join('') || `<p class="vacio" style="border:0">${vacio}</p>`}</div>${ls.length > 80 ? `<p class="muted">Se muestran los 80 más recientes de ${ls.length}.</p>` : ''}</div>`; }).join('')}</section>`;
     }
   }
 });
