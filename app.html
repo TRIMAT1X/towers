@@ -3403,7 +3403,8 @@ let _caches = {}, _general = null, _sinGuardar = false, sedeActual = null, _usua
 const leerLS = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
 const escribirLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const soloDigitos = t => String(t || '').replace(/\D/g, '');
-const nube = { listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
+const esVetado = dni => !!dni && (nube.vetados || []).find(v => v.dni === dni) || null;
+const nube = { vetados: [], listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
 let fbApp = null, fbAuth = null, fbDb = null;
 try {
   fbApp = FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
@@ -3570,6 +3571,10 @@ async function suscribir() {
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
   });
+  // Vetados: lista compartida por las dos sedes. El staff la ve entera; cada alumno solo sabe si está él.
+  nube.vetados = [];
+  if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
+  else if (yo) esp.push(escuchar(ref('vetados', yo.dni), snap => { nube.vetados = snap.exists() ? [{ dni: yo.dni }] : []; }));
   if (yo) {
     const alUsuario = (id, data) => { const v = { ...data, id }; nube.syncUsr.set(id, canon(docUsuario(v))); return v; };
     if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'usuarios'), snap => {
@@ -3945,6 +3950,7 @@ function creditosPlan(s, d = obtenerDatos()) {
  *    y si supera las clases por semana de su plan. */
 function validarReserva(socio, ses, d = obtenerDatos()) {
   const bloqueos = [], avisos = [], e = estadoSocio(socio, d), plan = d.planes.find(p => p.id === socio.planId);
+  if (esVetado(socio.dni)) bloqueos.push('Está vetado en el box: no puede anotarse a clases. Consultá en recepción.');
   if (ses.cancelada) bloqueos.push('La clase está cancelada ese día.');
   if (ses.cerrada) bloqueos.push('La lista de esta clase ya está cerrada.');
   if (ses.terminada) bloqueos.push('La clase ya terminó.');
@@ -4235,7 +4241,7 @@ const sedeApp = u => { const s = leerLS(CLAVE_SEDE_APP) || u?.sede; return sedeI
 const fijarSedeApp = s => { escribirLS(CLAVE_SEDE_APP, s); sedeActual = s; };
 const tituloSesion = ses => `${ses.clase.tipo} · ${DIAS[diaSemana(ses.fecha)]} ${fFecha(ses.fecha).slice(0, 5)} · ${ses.clase.hora}`;
 /* Los avisos de las reglas están escritos para recepción ("tiene..."); en la app se le habla al alumno */
-const aVos = t => t.replace('Ya está anotado', 'Ya estás anotado').replace('Está dado de baja.', 'Figurás dado de baja en esta sede. Consultá en recepción.')
+const aVos = t => t.replace('Está vetado en el box: no puede anotarse a clases.', 'No podés anotarte a clases.').replace('Ya está anotado', 'Ya estás anotado').replace('Está dado de baja.', 'Figurás dado de baja en esta sede. Consultá en recepción.')
   .replace('Tiene la cuota vencida', 'Tu cuota está vencida').replace('Todavía no registró ningún pago.', 'Todavía no tenés pagos registrados.')
   .replace(/^Cuota no al día: venció hace/, 'Tu cuota no está al día: venció hace').replace(/^Cuota no al día: todavía no registró ningún pago\. Tiene que pagar/, 'Tu cuota no está al día: todavía no tenés pagos. Pagá en recepción').replace('Tiene que pagar para reservar.', 'Pagá en recepción para reservar.')
   .replace(/^Ya tiene (\d+) clases ese día/, 'Ya tenés $1 clases ese día').replace(/^Su cuota cubre hasta/, 'Tu cuota cubre hasta').replace('tiene que renovar.', 'tenés que renovar.').replace(/^Ya usó las (\d+) clases de su plan\. Se renuevan cuando pague/, 'Ya usaste las $1 clases de tu plan. Se renuevan cuando pagues')

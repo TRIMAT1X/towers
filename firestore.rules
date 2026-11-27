@@ -44,6 +44,13 @@ service cloud.firestore {
                     && get(rutaEstado()).data.duenos.size() == 1 && getAfter(rutaEstado()).data.duenos.hasAll([uid])))));
     }
 
+    // Vetados (compartido por las dos sedes): el staff ve la lista; cada uno puede saber si está él; solo un dueño veta
+    function vetado() { return exists(/databases/$(database)/documents/vetados/$(miDni())); }
+    match /vetados/{dni} {
+      allow read: if staff() || (logueado() && dni == miDni());
+      allow write: if miNivel() == 4;
+    }
+
     match /sedes/{sede} {
       // Reglas de la sede (por vencer, gracia, etc.)
       allow read: if true;
@@ -64,12 +71,14 @@ service cloud.firestore {
         allow create: if col == 'interesados' && request.resource.data.estado == 'nuevo';
         // El alumno crea su ficha al registrarse y edita sus datos de contacto
         allow create: if logueado() && col == 'socios' && request.resource.data.dni == miDni()
-                      && request.resource.data.situacion == 'activo' && request.resource.data.planId == '';
+                      && request.resource.data.situacion == 'activo' && request.resource.data.planId == ''
+                      && !vetado();
         allow update: if logueado() && col == 'socios' && resource.data.dni == miDni()
                       && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel']);
         // El alumno reserva y cancela sus propias clases
         allow create, update: if logueado() && col == 'reservas'
                       && request.resource.data.estado in ['reservada', 'cancelada']
+                      && (request.resource.data.estado == 'cancelada' || !vetado())
                       && (resource == null || resource.data.socioId == request.resource.data.socioId)
                       && get(/databases/$(database)/documents/sedes/$(sede)/socios/$(request.resource.data.socioId)).data.dni == miDni();
       }

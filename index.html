@@ -3290,7 +3290,8 @@ let _caches = {}, _general = null, _sinGuardar = false, sedeActual = null, _usua
 const leerLS = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
 const escribirLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const soloDigitos = t => String(t || '').replace(/\D/g, '');
-const nube = { listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
+const esVetado = dni => !!dni && (nube.vetados || []).find(v => v.dni === dni) || null;
+const nube = { vetados: [], listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
 let fbApp = null, fbAuth = null, fbDb = null;
 try {
   fbApp = FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
@@ -3457,6 +3458,10 @@ async function suscribir() {
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
   });
+  // Vetados: lista compartida por las dos sedes. El staff la ve entera; cada alumno solo sabe si está él.
+  nube.vetados = [];
+  if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
+  else if (yo) esp.push(escuchar(ref('vetados', yo.dni), snap => { nube.vetados = snap.exists() ? [{ dni: yo.dni }] : []; }));
   if (yo) {
     const alUsuario = (id, data) => { const v = { ...data, id }; nube.syncUsr.set(id, canon(docUsuario(v))); return v; };
     if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'usuarios'), snap => {
@@ -4016,7 +4021,8 @@ const VISTAS = {
     html: ({ id, tab = 'datos' }) => {
       const d = obtenerDatos(), s = buscarPorId('socios', id); if (!s) return `<section class="wrap">${volver('socios', 'Socios')}<p class="vacio">No encontramos ese socio.</p></section>`;
       const e = estadoSocio(s, d), plan = d.planes.find(p => p.id === s.planId), up = ultimoPago(s.id, d);
-      const alertas = [];
+      const alertas = [], veto = esVetado(s.dni);
+      if (veto) alertas.push(`<div class="alerta">${ic('cruz')}<span><b>Vetado en las dos sedes.</b> ${veto.motivo ? 'Motivo: ' + esc(veto.motivo) + '.' : ''} ${veto.por ? 'Lo vetó ' + esc(veto.por) + (veto.fecha ? ' el ' + fFecha(veto.fecha) : '') + '.' : ''}</span></div>`);
       if (e.clave === 'vencido') alertas.push(`<div class="alerta">${ic('alerta')}<span>Cuota vencida el ${fFecha(e.vence)}: ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'} de atraso.</span></div>`);
       if (e.clave === 'sinpagos') alertas.push(`<div class="alerta aviso">${ic('vacio')}<span>Todavía no registró ningún pago.</span></div>`);
       if (aptoVencido(s)) alertas.push(`<div class="alerta">${ic('alerta')}<span>Apto médico vencido el ${fFecha(s.aptoVence)}.</span></div>`);
@@ -4052,7 +4058,7 @@ const VISTAS = {
       const atras = id ? 'ficha' : lead ? 'interesados' : 'socios';
       return `<section class="wrap">${volver(atras, id ? 'Volver a la ficha' : lead ? 'Interesados' : 'Socios')}<h1>${id ? 'Editar socio' : lead ? 'Pasar a socio' : 'Nuevo socio'}</h1>${lead ? `<div class="alerta info">${ic('info')}<span>Datos traídos de lo que ${esc(lead.nombre)} completó en la página. Revisalos, completá el resto y guardá.</span></div>` : ''}
         ${vFormulario('f-socio', CAMPOS_SOCIO, s)}
-        <div class="form-acciones"><button class="btn btn-sec" data-ir="${atras}">Cancelar</button><button class="btn btn-pri" data-act="guardar-socio">${ic('ok')}Guardar</button></div></section>`;
+        <div class="form-acciones">${id && typeof nivel === 'function' && nivel(staffActual()) >= 4 ? (esVetado(s.dni) ? `<button class="btn btn-sec" data-act="quitar-veto" data-dni="${esc(s.dni)}">Quitar veto</button>` : `<button class="btn btn-peligro" data-act="vetar">${ic('cruz')}Vetar</button>`) : ''}<button class="btn btn-sec" data-ir="${atras}">Cancelar</button><button class="btn btn-pri" data-act="guardar-socio">${ic('ok')}Guardar</button></div></section>`;
     },
     luego: () => {
       const t = document.getElementById('f-socio-tel'), ay = document.getElementById('f-socio-tel-ayuda');
@@ -4563,6 +4569,7 @@ function creditosPlan(s, d = obtenerDatos()) {
  *    y si supera las clases por semana de su plan. */
 function validarReserva(socio, ses, d = obtenerDatos()) {
   const bloqueos = [], avisos = [], e = estadoSocio(socio, d), plan = d.planes.find(p => p.id === socio.planId);
+  if (esVetado(socio.dni)) bloqueos.push('Está vetado en el box: no puede anotarse a clases. Consultá en recepción.');
   if (ses.cancelada) bloqueos.push('La clase está cancelada ese día.');
   if (ses.cerrada) bloqueos.push('La lista de esta clase ya está cerrada.');
   if (ses.terminada) bloqueos.push('La clase ya terminó.');
@@ -4607,6 +4614,7 @@ function tarjetaSesion(ses, d, compacta) {
 const leyendaTipos = () => `<div class="leyenda">${obtenerDatos().config.tiposClase.map(t => `<span><i style="background:${colorTipo(t)}"></i>${esc(t)}</span>`).join('')}</div>`;
 function alertasSocio(s, d) { // insignias de alerta para check-in y reservas
   const e = estadoSocio(s, d), a = [];
+  if (esVetado(s.dni)) a.push(`<span class="estado e-vencido">${ic('cruz')}Vetado</span>`);
   if (e.clave === 'vencido') a.push(`<span class="estado e-vencido">${ic('alerta')}Cuota no al día · vencida hace ${-e.dias} d</span>`);
   if (e.clave === 'sinpagos') a.push(`<span class="estado e-vencido">${ic('alerta')}Cuota no al día · sin pagos</span>`);
   const cr = e.activo && creditosPlan(s, d); if (cr && !cr.quedan) a.push(`<span class="estado e-porvencer">${ic('info')}Sin clases del plan</span>`);
@@ -5911,6 +5919,65 @@ document.addEventListener('submit', async e => {
 });
 Object.assign(ACCIONES, {
   'av-socio': () => elegirSocio({ titulo: '¿A qué alumno le mandás el aviso?', alElegir: s => { estadoAviso.socio = s.id; render(); } })
+});
+
+
+/* =====================================================================
+   VETADOS: lista compartida por Morón y Haedo. Un vetado no puede anotarse
+   a clases en ninguna sede (lo frena también el servidor). Todo el staff la
+   ve; solo un dueño veta (motivo obligatorio y doble confirmación) o quita el veto.
+   ===================================================================== */
+Object.assign(ICONOS, { vetados: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>' });
+MODULOS.splice(MODULOS.findIndex(m => m.id === 'interesados') + 1, 0, { id: 'vetados', t: 'Vetados', d: 'Las dos sedes' });
+const esDueno = () => nivel(staffActual()) >= 4;
+Object.assign(VISTAS, {
+  vetados: {
+    html: () => {
+      const lista = [...(nube.vetados || [])].sort((a, b) => (b.creado || 0) - (a.creado || 0));
+      return `<section class="wrap">${volver('menu', 'Inicio')}
+        <div class="cab"><div><p class="eyebrow">Morón y Haedo</p><h1>Vetados</h1></div></div>
+        <p class="nota">Esta lista es la misma en las dos sedes. Un vetado no puede anotarse a clases en ninguna. ${esDueno() ? 'Para vetar a alguien, entrá a su ficha → Editar → Vetar.' : 'Solo un dueño puede vetar o quitar un veto.'}</p>
+        <div class="renglones">${lista.map(v => `<div class="renglon"><span class="izq"><b>${esc(v.apellido || '')}${v.apellido ? ', ' : ''}${esc(v.nombre || '')} <span class="muted">· DNI ${fDNI(v.dni)}</span></b>
+            <small class="muted">Motivo: ${esc(v.motivo || '—')}</small><small class="muted">Lo vetó ${esc(v.por || '—')}${v.fecha ? ' el ' + fFecha(v.fecha) : ''}${v.sede ? ' en ' + esc(nombreSede(v.sede)) : ''}</small></span>
+            ${esDueno() ? `<span class="der"><button class="btn btn-sec btn-chico" data-act="quitar-veto" data-dni="${esc(v.dni)}">Quitar veto</button></span>` : ''}</div>`).join('') || '<p class="vacio">No hay nadie vetado.</p>'}</div></section>`;
+    }
+  }
+});
+/** Primer paso: pedir el motivo (obligatorio). Devuelve el texto o null. */
+function pedirMotivoVeto(s) {
+  return new Promise(res => {
+    const capa = document.createElement('div'); capa.className = 'capa';
+    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="vt-t"><h2 id="vt-t">Vetar a ${esc(s.nombre)} ${esc(s.apellido)}</h2>
+      <p>No va a poder anotarse a clases ni en Morón ni en Haedo.</p>
+      <div class="campo"><label for="vt-motivo">Motivo *</label><textarea id="vt-motivo" rows="3" maxlength="300" placeholder="Por qué se lo veta"></textarea><p class="error" id="vt-motivo-error"></p></div>
+      <div class="botones"><button class="btn btn-sec" data-r="0">Cancelar</button><button class="btn btn-peligro" data-r="1">Continuar</button></div></div>`;
+    const cerrar = r => { capa.remove(); res(r); };
+    capa.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) { if (e.target === capa) cerrar(null); return; }
+      if (b.dataset.r === '0') return cerrar(null);
+      const m = capa.querySelector('#vt-motivo').value.trim();
+      if (m.length < 3) { capa.querySelector('#vt-motivo-error').textContent = 'Escribí el motivo.'; capa.querySelector('#vt-motivo').parentElement.classList.add('invalido'); return; }
+      cerrar(m); });
+    document.body.append(capa); capa.querySelector('#vt-motivo').focus();
+  });
+}
+Object.assign(ACCIONES, {
+  vetar: async () => {
+    if (!esDueno()) return avisar('Solo un dueño puede vetar.');
+    const s = buscarPorId('socios', vista.id); if (!s) return;
+    const motivo = await pedirMotivoVeto(s); if (!motivo) return;
+    if (!(await confirmar({ titulo: '¿Seguro que lo vetás?', texto: `<b>${esc(s.nombre)} ${esc(s.apellido)}</b> (DNI ${fDNI(s.dni)}) queda vetado en las dos sedes.<br>Motivo: ${esc(motivo)}`, ok: 'Sí, vetar', peligro: true }))) return;
+    const yo = staffActual();
+    try { await FB.setDoc(ref('vetados', s.dni), { nombre: s.nombre, apellido: s.apellido, motivo, por: nombreUsuario(yo), porId: yo.id, fecha: hoyISO(), sede: sedeActual, creado: Date.now() });
+      avisar(`${s.nombre} ${s.apellido} quedó vetado.`); ir('ficha', { id: s.id }); }
+    catch (e) { console.error(e); avisar(e.code === 'permission-denied' ? 'No se pudo vetar: falta publicar las reglas nuevas de Firestore.' : 'No se pudo vetar. Revisá la conexión.'); }
+  },
+  'quitar-veto': async b => {
+    if (!esDueno()) return avisar('Solo un dueño puede quitar un veto.');
+    const v = esVetado(b.dataset.dni); if (!v) return;
+    if (!(await confirmar({ titulo: 'Quitar el veto', texto: `${esc(v.nombre || '')} ${esc(v.apellido || '')} va a poder volver a anotarse a clases.`, ok: 'Quitar veto' }))) return;
+    try { await FB.deleteDoc(ref('vetados', v.dni)); avisar('Veto quitado.'); render(); }
+    catch (e) { console.error(e); avisar('No se pudo quitar el veto.'); }
+  }
 });
 
 /* ---------- Primera puesta en marcha: el perfil del primer dueño ---------- */
