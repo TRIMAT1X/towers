@@ -3919,7 +3919,7 @@ function sesion(clase, fecha, d = obtenerDatos()) {
   const ex = d.excepciones.find(e => e.claseId === clase.id && e.fecha === fecha) || {};
   const reservas = d.reservas.filter(r => r.claseId === clase.id && r.fecha === fecha && r.estado !== 'cancelada');
   const cupo = ex.cupo || clase.cupo, inicio = fechaHora(fecha, clase.hora), fin = fechaHora(fecha, finClase(clase.hora, clase.duracion)), ahora = new Date();
-  return { clase, fecha, ex, cancelada: !!ex.cancelada, profeId: ex.profeId || clase.profeId, suplente: !!ex.profeId && ex.profeId !== clase.profeId, cupo,
+  return { clase, fecha, ex, cancelada: !!ex.cancelada, cerrada: ex.listaCerrada || null, profeId: ex.profeId || clase.profeId, suplente: !!ex.profeId && ex.profeId !== clase.profeId, cupo,
     reservas, ocupados: reservas.length, libres: Math.max(0, cupo - reservas.length), llena: reservas.length >= cupo,
     vinieron: reservas.filter(r => r.estado === 'asistio').length, inicio, fin, terminada: ahora >= fin, enCurso: ahora >= inicio && ahora < fin };
 }
@@ -3946,6 +3946,7 @@ function creditosPlan(s, d = obtenerDatos()) {
 function validarReserva(socio, ses, d = obtenerDatos()) {
   const bloqueos = [], avisos = [], e = estadoSocio(socio, d), plan = d.planes.find(p => p.id === socio.planId);
   if (ses.cancelada) bloqueos.push('La clase está cancelada ese día.');
+  if (ses.cerrada) bloqueos.push('La lista de esta clase ya está cerrada.');
   if (ses.terminada) bloqueos.push('La clase ya terminó.');
   if (ses.llena) bloqueos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}).`);
   if (ses.reservas.some(r => r.socioId === socio.id)) bloqueos.push('Ya está anotado en esta clase.');

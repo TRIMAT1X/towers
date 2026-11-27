@@ -4537,7 +4537,7 @@ function sesion(clase, fecha, d = obtenerDatos()) {
   const ex = d.excepciones.find(e => e.claseId === clase.id && e.fecha === fecha) || {};
   const reservas = d.reservas.filter(r => r.claseId === clase.id && r.fecha === fecha && r.estado !== 'cancelada');
   const cupo = ex.cupo || clase.cupo, inicio = fechaHora(fecha, clase.hora), fin = fechaHora(fecha, finClase(clase.hora, clase.duracion)), ahora = new Date();
-  return { clase, fecha, ex, cancelada: !!ex.cancelada, profeId: ex.profeId || clase.profeId, suplente: !!ex.profeId && ex.profeId !== clase.profeId, cupo,
+  return { clase, fecha, ex, cancelada: !!ex.cancelada, cerrada: ex.listaCerrada || null, profeId: ex.profeId || clase.profeId, suplente: !!ex.profeId && ex.profeId !== clase.profeId, cupo,
     reservas, ocupados: reservas.length, libres: Math.max(0, cupo - reservas.length), llena: reservas.length >= cupo,
     vinieron: reservas.filter(r => r.estado === 'asistio').length, inicio, fin, terminada: ahora >= fin, enCurso: ahora >= inicio && ahora < fin };
 }
@@ -4564,6 +4564,7 @@ function creditosPlan(s, d = obtenerDatos()) {
 function validarReserva(socio, ses, d = obtenerDatos()) {
   const bloqueos = [], avisos = [], e = estadoSocio(socio, d), plan = d.planes.find(p => p.id === socio.planId);
   if (ses.cancelada) bloqueos.push('La clase está cancelada ese día.');
+  if (ses.cerrada) bloqueos.push('La lista de esta clase ya está cerrada.');
   if (ses.terminada) bloqueos.push('La clase ya terminó.');
   if (ses.llena) bloqueos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}).`);
   if (ses.reservas.some(r => r.socioId === socio.id)) bloqueos.push('Ya está anotado en esta clase.');
@@ -4652,7 +4653,7 @@ function guardarExcepcion(claseId, fecha, cambios) {
   const d = obtenerDatos(); let ex = d.excepciones.find(e => e.claseId === claseId && e.fecha === fecha);
   if (!ex) { ex = { id: nuevoId(), claseId, fecha }; d.excepciones.push(ex); }
   Object.assign(ex, cambios);
-  if (!ex.cancelada && !ex.profeId && !ex.cupo) d.excepciones = d.excepciones.filter(e => e !== ex); // sin cambios: se borra
+  if (!ex.cancelada && !ex.profeId && !ex.cupo && !ex.listaCerrada) d.excepciones = d.excepciones.filter(e => e !== ex); // sin cambios: se borra
   guardarDatos(d);
 }
 
@@ -4726,7 +4727,7 @@ Object.assign(VISTAS, {
         ${!ses.terminada && !ses.cancelada && lista.length ? `<p class="nota">${cancelar.ok ? `Las reservas se pueden cancelar hasta ${d.config.horasCancelar} h antes de la clase.` : `Ya no se pueden cancelar reservas: faltan menos de ${d.config.horasCancelar} h para la clase.`}</p>` : ''}
         <div class="renglones">${lista.map(r => { const s = buscarPorId('socios', r.socioId); if (!s) return '';
           return `<div class="renglon"><span class="izq"><button class="volver" style="color:var(--texto);min-height:32px" data-socio="${s.id}"><b>${esc(s.apellido)}, ${esc(s.nombre)}</b></button><span class="alertas-fila">${alertasSocio(s, d)}</span></span>
-            <span class="der"><span class="tag ${r.estado === 'asistio' ? 'tag-vino' : ''}">${ESTADOS_RES[r.estado]}</span>${!ses.terminada && !ses.cancelada && r.estado === 'reservada' ? `<button class="btn btn-sec btn-chico" data-act="cancelar-reserva" data-id="${r.id}"${cancelar.ok ? '' : ' aria-disabled="true"'}>Cancelar</button>` : ''}</span></div>`; }).join('') || '<p class="vacio" style="border:0">Nadie reservó todavía.</p>'}</div>
+            <span class="der"><span class="tag ${r.estado === 'asistio' ? 'tag-vino' : ''}">${ESTADOS_RES[r.estado]}</span>${!ses.terminada && !ses.cancelada && !ses.cerrada && r.estado === 'reservada' ? `<button class="btn btn-sec btn-chico" data-act="cancelar-reserva" data-id="${r.id}"${cancelar.ok ? '' : ' aria-disabled="true"'}>Cancelar</button>` : ''}</span></div>`; }).join('') || '<p class="vacio" style="border:0">Nadie reservó todavía.</p>'}</div>
         ${canceladas.length ? `<p class="muted">Cancelaron: ${canceladas.map(r => esc(nombreSocio(r.socioId, d))).join(', ')}.</p>` : ''}</section>`;
     }
   },
@@ -4756,11 +4757,13 @@ Object.assign(VISTAS, {
         <div class="chips" role="group" aria-label="Clases de hoy">${todas.map(s => `<button class="chip chip-clase" aria-pressed="${s.clase.id === ses.clase.id}" data-act="ck-clase" data-id="${s.clase.id}" style="--tipo:${colorTipo(s.clase.tipo)}"><i></i>${s.clase.hora} ${esc(s.clase.tipo)}${s.enCurso ? ' · ahora' : ''}</button>`).join('')}</div>
         <div class="ck-hero"><div><p class="eyebrow">${cuando}</p><h2 class="ck-titulo">${ses.clase.hora} · ${esc(ses.clase.tipo)}</h2><span class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' (suplente)' : ''}</span></div>
           <div class="ck-cont"><span class="grande">${ses.vinieron}</span><span class="muted">de ${ses.ocupados} vinieron</span></div></div>
-        <div id="ck-alerta"></div>
-        <button class="btn btn-sec ancho" data-act="ck-sumar">${ic('mas')}Sumar a alguien que vino sin reservar</button>
+        <div id="ck-alerta">${_alertaCk && _alertaCk.claseId === ses.clase.id && _alertaCk.fecha === ses.fecha ? _alertaCk.html : ''}</div>
+        ${ses.cerrada ? `<div class="alerta aviso lista-cerrada">${ic('ok')}<div><b>Lista cerrada</b><span>La cerró ${esc(ses.cerrada.por)} el ${fFecha(ses.cerrada.fecha)} a las ${ses.cerrada.hora}. Ya no se puede modificar.</span>${nivel(staffActual()) >= 4 ? `<div class="acciones" style="margin-top:8px"><button class="btn btn-sec btn-chico" data-act="ck-reabrir">Reabrir lista</button></div>` : ''}</div></div>`
+          : `<button class="btn btn-sec ancho" data-act="ck-sumar">${ic('mas')}Sumar a alguien que vino sin reservar</button>`}
         <div class="ck-lista">${lista.map(r => { const s = buscarPorId('socios', r.socioId); if (!s) return ''; const vino = r.estado === 'asistio';
           return `<div class="ck-fila${vino ? ' ok' : ''}"><div class="izq"><b>${esc(s.nombre)} ${esc(s.apellido)}</b><span class="alertas-fila">${alertasSocio(s, d)}</span></div>
-            <button class="btn btn-vino${vino ? ' marcado' : ''}" data-act="ck-vino" data-id="${r.id}" aria-pressed="${vino}">${vino ? ic('ok') + 'Vino' : 'Vino'}</button></div>`; }).join('') || '<p class="vacio">Nadie reservó esta clase. Sumá a los que vinieron con el botón de arriba.</p>'}</div></section>`;
+            ${ses.cerrada ? `<span class="tag ${vino ? 'tag-vino' : ''}">${vino ? 'Vino' : 'No vino'}</span>` : `<button class="btn btn-vino${vino ? ' marcado' : ''}" data-act="ck-vino" data-id="${r.id}" aria-pressed="${vino}">${vino ? ic('ok') + 'Vino' : 'Vino'}</button>`}</div>`; }).join('') || `<p class="vacio">${ses.cerrada ? 'Nadie vino a esta clase.' : 'Nadie reservó esta clase. Sumá a los que vinieron con el botón de arriba.'}</p>`}</div>
+        ${ses.cerrada ? '' : `<button class="btn btn-pri ancho" data-act="ck-cerrar">${ic('ok')}Cerrar lista</button><p class="nota">Al cerrarla, los que no marcaste quedan como ausentes y la lista ya no se puede cambiar.</p>`}</section>`;
     }
   }
 });
@@ -4779,14 +4782,17 @@ function hacerReserva(s, ses, estado = 'reservada') {
   if (previa) previa.estado = estado; else d.reservas.push({ id: nuevoId(), socioId: s.id, claseId: ses.clase.id, fecha: ses.fecha, estado, creado: Date.now() });
   guardarDatos(d);
 }
+let _alertaCk = null; // la última alerta de pasar lista: queda fija hasta tocar "Entendido"
 function alertaCheckin(s) { // aviso grande cuando entra alguien con la cuota o el apto vencidos
   const e = estadoSocio(s), items = [];
   if (e.clave === 'vencido') items.push(`tiene la cuota vencida hace ${-e.dias} ${-e.dias === 1 ? 'día' : 'días'}`);
   if (e.clave === 'sinpagos') items.push('todavía no registró ningún pago');
   if (aptoVencido(s)) items.push(`tiene el apto médico vencido desde el ${fFecha(s.aptoVence)}`);
+  const html = items.length ? `<div class="alerta alerta-grande">${ic('alerta')}<div><b>${esc(s.nombre)} ${esc(s.apellido)} ${items.join(' y ')}.</b>
+    <div class="acciones" style="margin-top:8px">${e.clave === 'vencido' || e.clave === 'sinpagos' ? `<button class="btn btn-pri btn-chico" data-act="cobrar" data-id="${s.id}">Cobrar ahora</button>` : ''}<button class="btn btn-sec btn-chico" data-act="ck-alerta-ok">Entendido</button></div></div></div>` : '';
+  _alertaCk = html ? { claseId: vista.claseId, fecha: hoyISO(), html } : null;
   const caja = document.getElementById('ck-alerta'); if (!caja) return;
-  caja.innerHTML = items.length ? `<div class="alerta alerta-grande">${ic('alerta')}<div><b>${esc(s.nombre)} ${esc(s.apellido)} ${items.join(' y ')}.</b>
-    ${e.clave === 'vencido' || e.clave === 'sinpagos' ? `<div class="acciones" style="margin-top:8px"><button class="btn btn-pri btn-chico" data-act="cobrar" data-id="${s.id}">Cobrar ahora</button></div>` : ''}</div></div>` : '';
+  caja.innerHTML = html;
   if (items.length) caja.scrollIntoView({ block: 'nearest' });
 }
 
@@ -4864,14 +4870,33 @@ const ACCIONES_F3 = {
       { d.clases = d.clases.filter(x => x.id !== c.id); d.excepciones = d.excepciones.filter(e => e.claseId !== c.id); guardarDatos(d); avisar('Clase eliminada.'); estadoClases.tab = 'plantilla'; ir('clases'); }
   },
   'ck-clase': b => { vista = { ...vista, claseId: b.dataset.id }; render(); animarEntrada(app.querySelector('.ck-lista')); },
+  'ck-alerta-ok': () => { _alertaCk = null; const c = document.getElementById('ck-alerta'); if (c) c.innerHTML = ''; },
+  'ck-cerrar': async () => {
+    const ses = sesion(buscarPorId('clases', vista.claseId || claseDelMomento().clase.id), hoyISO()), faltan = ses.reservas.filter(r => r.estado === 'reservada').length;
+    if (ses.cerrada) return;
+    if (!(await confirmar({ titulo: 'Cerrar la lista', texto: `${ses.clase.hora} · ${esc(ses.clase.tipo)}: vinieron ${ses.vinieron} de ${ses.ocupados}.${faltan ? ` ${faltan === 1 ? 'El que no marcaste queda' : `Los ${faltan} que no marcaste quedan`} como ausente${faltan === 1 ? '' : 's'}.` : ''} Después ya no se puede modificar.`, ok: 'Cerrar lista' }))) return;
+    const d = obtenerDatos(), u = staffActual(), t = new Date();
+    d.reservas.forEach(r => { if (r.claseId === ses.clase.id && r.fecha === ses.fecha && r.estado === 'reservada') r.estado = 'ausente'; });
+    guardarDatos(d);
+    guardarExcepcion(ses.clase.id, ses.fecha, { listaCerrada: { por: `${u?.nombre || ''} ${u?.apellido || ''}`.trim(), porId: u?.id || '', fecha: hoyISO(), hora: pad(t.getHours()) + ':' + pad(t.getMinutes()) } });
+    _alertaCk = null; vista = { ...vista, claseId: ses.clase.id }; render(); avisar('Lista cerrada.');
+  },
+  'ck-reabrir': async () => {
+    if (nivel(staffActual()) < 4) return avisar('Solo un dueño puede reabrir una lista.');
+    const ses = sesion(buscarPorId('clases', vista.claseId || claseDelMomento().clase.id), hoyISO());
+    if (!(await confirmar({ titulo: 'Reabrir la lista', texto: 'Se va a poder volver a marcar quién vino.', ok: 'Reabrir' }))) return;
+    guardarExcepcion(ses.clase.id, ses.fecha, { listaCerrada: null }); vista = { ...vista, claseId: ses.clase.id }; render(); avisar('Lista reabierta.');
+  },
   'ck-vino': b => {
     const d = obtenerDatos(), r = d.reservas.find(x => x.id === b.dataset.id), s = buscarPorId('socios', r.socioId);
+    if (d.excepciones.some(e => e.claseId === r.claseId && e.fecha === r.fecha && e.listaCerrada)) return avisar('La lista ya está cerrada.');
     r.estado = r.estado === 'asistio' ? 'reservada' : 'asistio'; guardarDatos(d);
     const marcado = r.estado === 'asistio'; vista = { ...vista, claseId: r.claseId }; render();
     if (marcado) alertaCheckin(s); else avisar(`Se desmarcó a ${s.nombre}.`);
   },
   'ck-sumar': () => {
     const ses = sesion(buscarPorId('clases', vista.claseId || claseDelMomento().clase.id), hoyISO());
+    if (ses.cerrada) return avisar('La lista ya está cerrada.');
     elegirSocio({ titulo: 'Sumar a la clase', filtro: s => !ses.reservas.some(r => r.socioId === s.id), alElegir: async s => {
       const avisos = [];
       if (ses.llena) avisos.push(`La clase está completa (${ses.ocupados} de ${ses.cupo}). Va a quedar 1 por encima del cupo.`);
