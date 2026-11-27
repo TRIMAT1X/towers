@@ -3532,9 +3532,10 @@ async function cambiarClave(actual, nueva) {
 /* Gestión: quién está adentro (solo rango Empleado o más) */
 const staffActual = () => entraAGestion(nube.yo) ? nube.yo : null;
 const idSesion = () => nube.yo?.id || null;
-/* El bloqueo por inactividad solo tapa la gestión: la sesión sigue abierta (también en la app).
-   Para destrabar se pide la contraseña de nuevo. "Salir" sí cierra la sesión. */
-let _bloqueada = false;
+/* La gestión SIEMPRE arranca bloqueada: al abrir la página o recargarla (F5) se pide la contraseña.
+   El bloqueo por inactividad también la tapa. La sesión de la cuenta sigue abierta (la app del celu
+   no se desloguea); para destrabar la gestión se pide la contraseña de nuevo. "Salir" cierra la sesión. */
+let _bloqueada = true;
 const sesionActiva = () => !!staffActual() && !_bloqueada;
 const fijarSesion = id => { _bloqueada = !id; };
 /** Ingreso a la gestión: si ya hay sesión con ese DNI solo se verifica la contraseña. */
@@ -5906,7 +5907,7 @@ document.addEventListener('submit', async e => {
   if (Object.keys(err).length) return;
   const b = e.target.querySelector('.btn-pri'); b.disabled = true; b.textContent = 'Creando…';
   try { const u = await crearUsuario({ dueno: true, dni, nombre: v('nombre'), apellido: v('apellido'), tel: v('tel'), email: v('email'), clave: document.getElementById('pd-clave').value, sede: 'moron' });
-    vista = { n: 'sedes' }; render(); avisar(`Listo, ${u.nombre}. Ya sos dueño.`); }
+    fijarSesion(u.id); ultimaActividad = Date.now(); vista = { n: 'sedes' }; render(); avisar(`Listo, ${u.nombre}. Ya sos dueño.`); }
   catch (x) { b.disabled = false; b.textContent = 'Crear perfil de dueño'; document.getElementById('pd-clave-error').textContent = x.message; }
 });
 

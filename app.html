@@ -3645,9 +3645,10 @@ async function cambiarClave(actual, nueva) {
 /* Gestión: quién está adentro (solo rango Empleado o más) */
 const staffActual = () => entraAGestion(nube.yo) ? nube.yo : null;
 const idSesion = () => nube.yo?.id || null;
-/* El bloqueo por inactividad solo tapa la gestión: la sesión sigue abierta (también en la app).
-   Para destrabar se pide la contraseña de nuevo. "Salir" sí cierra la sesión. */
-let _bloqueada = false;
+/* La gestión SIEMPRE arranca bloqueada: al abrir la página o recargarla (F5) se pide la contraseña.
+   El bloqueo por inactividad también la tapa. La sesión de la cuenta sigue abierta (la app del celu
+   no se desloguea); para destrabar la gestión se pide la contraseña de nuevo. "Salir" cierra la sesión. */
+let _bloqueada = true;
 const sesionActiva = () => !!staffActual() && !_bloqueada;
 const fijarSesion = id => { _bloqueada = !id; };
 /** Ingreso a la gestión: si ya hay sesión con ese DNI solo se verifica la contraseña. */
