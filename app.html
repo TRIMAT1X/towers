@@ -661,6 +661,26 @@ html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
 .campana-btn .badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--acento);color:var(--sobre-acento);font-size:.72rem;font-weight:800;display:grid;place-items:center}
 .tarjeta.aviso.nuevo{border-color:var(--acento)}
 .tarjeta.hoy-clase{border-left:4px solid var(--acento)}
+
+.av{--t:32px;width:var(--t);height:var(--t);flex:none;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;background:var(--panel-2,#2a2626);border:1.5px solid var(--linea);color:var(--texto);cursor:zoom-in;vertical-align:middle;position:relative}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av i{font-style:normal;font-family:var(--f-titulo);font-size:calc(var(--t) * .4);letter-spacing:.02em;text-transform:uppercase}
+.av-xs{--t:26px}.av-s{--t:34px}.av-m{--t:44px}.av-l{--t:64px}.av-xl{--t:96px}
+.av.profe{border-color:var(--acento,#e5484d);box-shadow:0 0 0 2px color-mix(in srgb,var(--acento,#e5484d) 35%,transparent)}
+.av:focus-visible{outline:2px solid var(--acento,#e5484d);outline-offset:2px}
+.con-av{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.cl-gente{display:flex;align-items:center;margin-top:6px;padding-left:4px}
+.cl-gente .av{margin-left:-6px;border-color:var(--fondo,#141212)}.cl-gente .av.profe{margin-left:-4px;margin-right:6px;border-color:var(--acento,#e5484d)}
+.cl-gente .mas{margin-left:4px;font-size:.8rem;color:var(--muted,#9a9393)}
+.foto-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.foto-capa{display:grid;place-items:center;background:rgba(0,0,0,.86)}
+.foto-grande{margin:0;position:relative;width:min(88vw,460px);display:flex;flex-direction:column;align-items:stretch;animation:fotoEntra .22s ease-out}
+.foto-grande img,.foto-grande .foto-ini{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;display:grid;place-items:center;background:var(--panel,#1d1a1a);font-family:var(--f-titulo);font-size:5rem;color:var(--texto)}
+.foto-grande figcaption{margin-top:-1px;padding:14px 16px;text-align:center;font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.05em;font-size:1.3rem;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.25))}
+.foto-cerrar{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer}
+@keyframes fotoEntra{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.foto-grande{animation:none}}
+.perfil-foto{display:flex;flex-direction:column;align-items:center;gap:4px}.perfil-foto .foto-botones{justify-content:center}
 </style>
 </head>
 <body>
@@ -3575,6 +3595,8 @@ async function suscribir() {
   nube.vetados = [];
   if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
   else if (yo) esp.push(escuchar(ref('vetados', yo.dni), snap => { nube.vetados = snap.exists() ? [{ dni: yo.dni }] : []; }));
+  // Fotos de perfil (chicas): las ve cualquiera que haya entrado
+  if (yo) esp.push(escuchar(FB.collection(fbDb, 'fotos'), snap => { _fotos.clear(); snap.docs.forEach(x => _fotos.set(x.id, x.data().f)); }));
   if (yo) {
     const alUsuario = (id, data) => { const v = { ...data, id }; nube.syncUsr.set(id, canon(docUsuario(v))); return v; };
     if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'usuarios'), snap => {
@@ -4433,7 +4455,7 @@ const VISTAS = {
     html: (v, u) => {
       const sedes = SEDES.filter(x => socioDe(u, x.id)), a = deISO(u.alta || hoyISO());
       const item = (ir, icono, t, d) => `<button class="item" data-ir="${ir}">${ic(icono)}<span><b>${t}</b><small class="muted">${d}</small></span>${ic('flecha')}</button>`;
-      return `<section class="pant"><div class="perfil-cab"><span class="avatar">${iniciales(nombreUsuario(u))}</span><div><h1>${esc(nombreUsuario(u))}</h1><div class="fila-chips">${chipRango(u) || '<span class="rango">Usuario</span>'}${sedes.map(x => `<span class="sede-mini" style="--sede:${x.color}">${esc(x.corto)}</span>`).join('')}</div></div></div>
+      return `<section class="pant"><div class="perfil-cab"><div class="perfil-foto">${avatar(u.dni, nombreUsuario(u), 'xl')}${botonesFoto(u.dni, nombreUsuario(u))}</div><div><h1>${esc(nombreUsuario(u))}</h1><div class="fila-chips">${chipRango(u) || '<span class="rango">Usuario</span>'}${sedes.map(x => `<span class="sede-mini" style="--sede:${x.color}">${esc(x.corto)}</span>`).join('')}</div></div></div>
         <dl class="datos-perfil"><div><dt>DNI</dt><dd class="num">${fDNI(u.dni)}</dd></div><div><dt>Alta</dt><dd>${MESES_CAP[a.getMonth()].slice(0, 3)}. ${a.getFullYear()}</dd></div><div><dt>Celular</dt><dd>${esc(u.tel || '—')}</dd></div></dl>
         <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('avisos', 'campana', 'Avisos del box', 'Mensajes y novedades')}
           ${entraAGestion(u) ? `<a class="item" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}<span><b>Panel de gestión</b><small class="muted">Para ${RANGOS[u.rango].t.toLowerCase()}s y dueños</small></span>${ic('flecha')}</a>` : ''}</div>
@@ -4501,6 +4523,12 @@ function proximasReservas(s, d) {
     .map(r => { const c = d.clases.find(x => x.id === r.claseId); return c ? sesion(c, r.fecha, d) : null; })
     .filter(x => x && !x.terminada && !x.cancelada).sort((a, b) => a.inicio - b.inicio);
 }
+/** Fotos del profe (con borde de color) y de los anotados. Al tocar una, se abre grande. */
+function genteClase(ses, d) {
+  const gente = ses.reservas.map(r => { const so = d.socios.find(x => x.id === r.socioId); return { dni: r.dni || so?.dni || '', nombre: r.nombre || (so ? `${so.nombre} ${so.apellido}` : 'Alumno') }; });
+  const MAX = 7, extra = gente.length - MAX;
+  return `<div class="cl-gente">${ses.profeId ? avatar(claveProfe(ses.profeId), nombreProfe(ses.profeId, d) + ' · Profe', 'xs', 'profe') : ''}${gente.slice(0, MAX).map(p => avatar(p.dni, p.nombre, 'xs')).join('')}${extra > 0 ? `<span class="mas">+${extra}</span>` : ''}</div>`;
+}
 function tarjetaClase(ses, s, d) {
   const mia = s && ses.reservas.find(r => r.socioId === s.id);
   let acc;
@@ -4513,7 +4541,7 @@ function tarjetaClase(ses, s, d) {
   else acc = s ? `<button class="btn btn-pri btn-chico" data-act="reservar" data-clase="${ses.clase.id}" data-fecha="${ses.fecha}">Reservar</button>` : '';
   return `<article class="cl-card${ses.cancelada ? ' cancelada' : ''}${ses.terminada && !mia ? ' pasada' : ''}${mia && !ses.cancelada ? ' mia' : ''}" style="--tipo:${colorTipo(ses.clase.tipo)}">
     <div class="cl-hora"><b class="num">${ses.clase.hora}</b><small class="muted">${ses.clase.duracion || 60} min</small>${ses.enCurso ? '<span class="tag tag-ahora">Ahora</span>' : ''}</div>
-    <div class="cl-info"><b>${esc(ses.clase.tipo)}</b><small class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' · suplente' : ''}</small>${ses.cancelada ? `<small class="muted">${esc(ses.ex.motivo || 'Sin clase este día')}</small>` : barraOcupacion(ses)}</div>
+    <div class="cl-info"><b>${esc(ses.clase.tipo)}</b><small class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' · suplente' : ''}</small>${ses.cancelada ? `<small class="muted">${esc(ses.ex.motivo || 'Sin clase este día')}</small>` : barraOcupacion(ses) + genteClase(ses, d)}</div>
     <div class="cl-acc">${acc}</div></article>`;
 }
 function misReservas(s, d, prox) {
@@ -4535,7 +4563,7 @@ function entrar(u, msj) {
 function ir(n) { vista = { n }; render(); window.scrollTo(0, 0); const m = app.querySelector('main, .pub'); if (m && !matchMedia('(prefers-reduced-motion: reduce)').matches) { m.classList.add('entrando-vista'); setTimeout(() => m.classList.remove('entrando-vista'), 320); } }
 function hacerReservaApp(s, ses) {
   const d = obtenerDatos(), previa = d.reservas.find(r => r.socioId === s.id && r.claseId === ses.clase.id && r.fecha === ses.fecha);
-  if (previa) previa.estado = 'reservada'; else d.reservas.push({ id: nuevoId(), socioId: s.id, claseId: ses.clase.id, fecha: ses.fecha, estado: 'reservada', origen: 'app', creado: Date.now() });
+  if (previa) previa.estado = 'reservada'; else d.reservas.push({ id: nuevoId(), socioId: s.id, dni: s.dni, nombre: `${s.nombre} ${s.apellido}`, claseId: ses.clase.id, fecha: ses.fecha, estado: 'reservada', origen: 'app', creado: Date.now() });
   guardarDatos(d);
 }
 const ACCIONES = {
@@ -4706,6 +4734,69 @@ function autoPrueba() {
   render(); avisar(`Cargué clases de prueba en ${vacias.map(nombreSede).join(' y ')}. Se borran desde Configuración.`);
 }
 const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
+
+
+/* =====================================================================
+   FOTOS DE PERFIL (app y gestión)
+   - Cada persona sube la suya desde la app; el staff puede subir la de un socio o un profe.
+   - Se guardan dos tamaños: una chica (para las listas) y una grande (al tocarla).
+     Colecciones: fotos/{clave} y fotosGrandes/{clave}. Clave: el DNI, o "profe-<sede>-<id>".
+   - Donde hay un nombre, va su foto (o sus iniciales si todavía no subió ninguna).
+   ===================================================================== */
+const _fotos = new Map();
+const claveProfe = (id, sede = sedeActual) => `profe-${sede}-${id}`;
+const fotoDe = clave => clave ? _fotos.get(String(clave)) || '' : '';
+/** Avatar redondo. Al tocarlo se abre grande con el nombre abajo. tam: xs, s, m, l, xl */
+function avatar(clave, nombre, tam = 's', extra = '') {
+  const f = fotoDe(clave), ini = (String(nombre || '?').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase();
+  return `<span class="av av-${tam}${f ? ' con-foto' : ''}${extra ? ' ' + extra : ''}" role="button" tabindex="0" data-act="ver-foto" data-k="${esc(clave || '')}" data-n="${esc(nombre || '')}" aria-label="Ver foto de ${esc(nombre || '')}">${f ? `<img src="${f}" alt="" loading="lazy">` : `<i>${esc(ini)}</i>`}</span>`;
+}
+/** Achica una imagen a un cuadrado de `lado` px (recortada al centro) y la devuelve como JPEG. */
+function achicarFoto(file, lado, calidad) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = lado;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', calidad)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+/** Abre el selector de archivos y sube la foto de `clave`. */
+function elegirFoto(clave, nombre) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) return avisar('Elegí una imagen (JPG o PNG).');
+    try { avisar('Subiendo foto…');
+      const [chica, grande] = await Promise.all([achicarFoto(f, 128, 0.8), achicarFoto(f, 640, 0.82)]);
+      await Promise.all([FB.setDoc(ref('fotos', clave), { f: chica, n: nombre || '', t: Date.now() }), FB.setDoc(ref('fotosGrandes', clave), { f: grande, t: Date.now() })]);
+      _fotos.set(clave, chica); render(); avisar('Foto actualizada.');
+    } catch (e) { console.error(e); avisar(e.code === 'permission-denied' ? 'No tenés permiso para cambiar esa foto.' : 'No se pudo subir la foto. Probá con otra imagen.'); }
+  };
+  inp.click();
+}
+async function quitarFoto(clave) {
+  try { await Promise.all([FB.deleteDoc(ref('fotos', clave)), FB.deleteDoc(ref('fotosGrandes', clave))]); _fotos.delete(clave); render(); avisar('Foto quitada.'); }
+  catch (e) { avisar('No se pudo quitar la foto.'); }
+}
+/** Foto en grande con el nombre abajo. */
+async function verFoto(clave, nombre) {
+  const capa = document.createElement('div'); capa.className = 'capa foto-capa';
+  const chica = fotoDe(clave), ini = String(nombre || '?').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+  capa.innerHTML = `<figure class="foto-grande" role="dialog" aria-modal="true" aria-label="Foto de ${esc(nombre)}">${chica ? `<img src="${chica}" alt="Foto de ${esc(nombre)}">` : `<span class="foto-ini">${esc(ini)}</span>`}
+    <figcaption>${esc(nombre)}</figcaption><button class="foto-cerrar" aria-label="Cerrar">${ic('cruz')}</button></figure>`;
+  const cerrar = () => { capa.remove(); document.removeEventListener('keydown', tecla); }, tecla = e => { if (e.key === 'Escape') cerrar(); };
+  capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('.foto-cerrar')) cerrar(); });
+  document.addEventListener('keydown', tecla); document.body.append(capa);
+  if (chica && clave) try { const s = await FB.getDoc(ref('fotosGrandes', clave)); if (s.exists()) capa.querySelector('img').src = s.data().f; } catch (e) {}
+}
+Object.assign(ACCIONES, {
+  'ver-foto': (b, e) => { e?.stopPropagation?.(); e?.preventDefault?.(); verFoto(b.dataset.k, b.dataset.n); },
+  'subir-foto': b => elegirFoto(b.dataset.k, b.dataset.n),
+  'quitar-foto': b => quitarFoto(b.dataset.k)
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.av[data-act=ver-foto]')) { e.preventDefault(); verFoto(e.target.dataset.k, e.target.dataset.n); } });
+/** Botones para cambiar o quitar una foto. */
+const botonesFoto = (clave, nombre) => `<span class="foto-botones"><button type="button" class="btn btn-sec btn-chico" data-act="subir-foto" data-k="${esc(clave)}" data-n="${esc(nombre)}">${ic('editar')}${fotoDe(clave) ? 'Cambiar foto' : 'Subir foto'}</button>${fotoDe(clave) ? `<button type="button" class="btn btn-sec btn-chico" data-act="quitar-foto" data-k="${esc(clave)}">Quitar</button>` : ''}</span>`;
 
 </script>
 </body>

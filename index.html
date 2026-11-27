@@ -545,6 +545,27 @@ html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .mov-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;border-bottom:1px solid var(--linea);padding-bottom:8px}
 .mov-cab h3{margin:0;font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em;font-size:1.15rem}
 .mov-tot{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem}.mov-tot span{color:var(--muted,inherit)}
+
+.av{--t:32px;width:var(--t);height:var(--t);flex:none;border-radius:50%;overflow:hidden;display:inline-grid;place-items:center;background:var(--panel-2,#2a2626);border:1.5px solid var(--linea);color:var(--texto);cursor:zoom-in;vertical-align:middle;position:relative}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av i{font-style:normal;font-family:var(--f-titulo);font-size:calc(var(--t) * .4);letter-spacing:.02em;text-transform:uppercase}
+.av-xs{--t:26px}.av-s{--t:34px}.av-m{--t:44px}.av-l{--t:64px}.av-xl{--t:96px}
+.av.profe{border-color:var(--acento,#e5484d);box-shadow:0 0 0 2px color-mix(in srgb,var(--acento,#e5484d) 35%,transparent)}
+.av:focus-visible{outline:2px solid var(--acento,#e5484d);outline-offset:2px}
+.con-av{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.cl-gente{display:flex;align-items:center;margin-top:6px;padding-left:4px}
+.cl-gente .av{margin-left:-6px;border-color:var(--fondo,#141212)}.cl-gente .av.profe{margin-left:-4px;margin-right:6px;border-color:var(--acento,#e5484d)}
+.cl-gente .mas{margin-left:4px;font-size:.8rem;color:var(--muted,#9a9393)}
+.foto-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.foto-capa{display:grid;place-items:center;background:rgba(0,0,0,.86)}
+.foto-grande{margin:0;position:relative;width:min(88vw,460px);display:flex;flex-direction:column;align-items:stretch;animation:fotoEntra .22s ease-out}
+.foto-grande img,.foto-grande .foto-ini{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;display:grid;place-items:center;background:var(--panel,#1d1a1a);font-family:var(--f-titulo);font-size:5rem;color:var(--texto)}
+.foto-grande figcaption{margin-top:-1px;padding:14px 16px;text-align:center;font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.05em;font-size:1.3rem;color:#fff;background:linear-gradient(180deg,transparent,rgba(0,0,0,.25))}
+.foto-cerrar{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;cursor:pointer}
+@keyframes fotoEntra{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.foto-grande{animation:none}}
+.perfil-foto{display:flex;flex-direction:column;align-items:center;gap:4px}.perfil-foto .foto-botones{justify-content:center}
+.barra nav .av{margin-left:4px}
 </style>
 </head>
 <body>
@@ -3466,6 +3487,8 @@ async function suscribir() {
   nube.vetados = [];
   if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
   else if (yo) esp.push(escuchar(ref('vetados', yo.dni), snap => { nube.vetados = snap.exists() ? [{ dni: yo.dni }] : []; }));
+  // Fotos de perfil (chicas): las ve cualquiera que haya entrado
+  if (yo) esp.push(escuchar(FB.collection(fbDb, 'fotos'), snap => { _fotos.clear(); snap.docs.forEach(x => _fotos.set(x.id, x.data().f)); }));
   if (yo) {
     const alUsuario = (id, data) => { const v = { ...data, id }; nube.syncUsr.set(id, canon(docUsuario(v))); return v; };
     if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'usuarios'), snap => {
@@ -3990,7 +4013,7 @@ function vEncabezado() {
   const marca = s ? `<button class="marca" data-ir="menu" aria-label="Ir al inicio de ${esc(s.nombre)}">${logo('chico')}<span class="marca-txt"><span class="marca-nombre">${esc(general().nombre)}</span><span class="sede-pill" style="--sede:${s.color}">${esc(s.nombre)}</span></span></button>`
     : `<button class="marca" data-ir="sedes" aria-label="Elegir sede">${logo('chico')}<span class="marca-txt"><span class="marca-nombre">${esc(general().nombre)}</span><span class="sede-pill neutra">${vista.n === 'combinado' ? 'Las dos sedes' : vista.n === 'usuarios' ? 'Usuarios' : 'Staff'}</span></span></button>`;
   return `<header class="barra"><div class="barra-in">${marca}
-    <nav>${s || vista.n === 'combinado' ? `<button class="btn btn-sec btn-chico" data-act="cambiar-sede">${ic('sedes')}<span class="txt">Sedes</span></button>` : ''}${s ? `<button class="btn btn-sec btn-chico" data-ir="menu">${ic('casa')}<span class="txt">Inicio</span></button>` : ''}<span class="quien">${esc(staffActual()?.nombre || '')}<small>${RANGOS[staffActual()?.rango]?.t || ''}</small></span><button class="btn btn-sec btn-chico" data-act="salir">${ic('salir')}<span class="txt">Salir</span></button></nav></div></header>`;
+    <nav>${s || vista.n === 'combinado' ? `<button class="btn btn-sec btn-chico" data-act="cambiar-sede">${ic('sedes')}<span class="txt">Sedes</span></button>` : ''}${s ? `<button class="btn btn-sec btn-chico" data-ir="menu">${ic('casa')}<span class="txt">Inicio</span></button>` : ''}${staffActual() ? avatar(staffActual().dni, nombreUsuario(staffActual()), 's') : ''}<span class="quien">${esc(staffActual()?.nombre || '')}<small>${RANGOS[staffActual()?.rango]?.t || ''}</small></span><button class="btn btn-sec btn-chico" data-act="salir">${ic('salir')}<span class="txt">Salir</span></button></nav></div></header>`;
 }
 
 const MODULOS = [
@@ -4046,7 +4069,7 @@ const VISTAS = {
       if (s.situacion === 'baja') alertas.push(`<div class="alerta info">${ic('cruz')}<span>Dado de baja${s.bajaFecha ? ' el ' + fFecha(s.bajaFecha) : ''}${s.bajaMotivo ? '. Motivo: <b>' + esc(s.bajaMotivo) + '</b>' : ''}.</span></div>`);
       const tabs = [['datos', 'Datos'], ['pagos', 'Pagos'], ['asistencia', 'Asistencia']];
       return `<section class="wrap">${volver('socios', 'Socios')}
-        <div class="ficha-cab"><div><p class="eyebrow">Socio · DNI ${fDNI(s.dni)}</p><div class="ficha-tit"><h1>${esc(s.nombre)} ${esc(s.apellido)}</h1>${insignia(e.clave)}</div></div>
+        <div class="ficha-cab"><div class="con-av" style="align-items:flex-start;gap:16px"><div class="perfil-foto">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 'l')}${botonesFoto(s.dni, `${s.nombre} ${s.apellido}`)}</div><div><p class="eyebrow">Socio · DNI ${fDNI(s.dni)}</p><div class="ficha-tit"><h1>${esc(s.nombre)} ${esc(s.apellido)}</h1>${insignia(e.clave)}</div></div></div>
         <div class="datos-clave">
           <div class="dato"><p class="eyebrow">Vence</p><b>${fFecha(e.vence)}</b></div>
           <div class="dato"><p class="eyebrow">Días restantes</p><b>${textoDias(e)}</b></div>
@@ -4171,7 +4194,7 @@ function actualizarSocios() {
   lista.sort(filtro.orden === 'nombre' ? (a, b) => nom(a).localeCompare(nom(b)) : (a, b) => peso(a) - peso(b) || nom(a).localeCompare(nom(b)));
   const cab = `<div class="fila-cab" aria-hidden="true"><span>Socio</span><span>Plan</span><span>Último pago</span><span>Vence</span><span>Días</span><span>Estado</span><span>Teléfono</span></div>`;
   document.getElementById('lista-socios').innerHTML = lista.length ? cab + lista.map(({ s, e, up, plan }) => `<button class="fila" data-socio="${s.id}">
-    <span class="c-nom"><strong>${esc(s.apellido)}, ${esc(s.nombre)}</strong><small>DNI ${fDNI(s.dni)}<span class="solo-movil"> · ${esc(s.tel)}</span></small></span>
+    <span class="c-nom con-av">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 's')}<span style="display:flex;flex-direction:column;min-width:0"><strong>${esc(s.apellido)}, ${esc(s.nombre)}</strong><small>DNI ${fDNI(s.dni)}<span class="solo-movil"> · ${esc(s.tel)}</span></small></span></span>
     <span class="c-plan">${esc(plan?.nombre || 'Sin plan')}</span>
     <span class="c-ult"><small class="lbl">Pagó</small>${up ? fFecha(up.fecha) : '—'}</span>
     <span class="c-vence"><small class="lbl">Vence</small>${fFecha(e.vence)}</span>
@@ -4470,7 +4493,7 @@ function vDeudores(lista, d) {
   if (!lista.length) return '<p class="vacio">No hay socios con la cuota vencida.</p>';
   return `<p class="muted" style="margin:0 0 10px">Socios activos con la cuota vencida, de mayor a menor atraso. Los pausados y dados de baja no figuran.</p>
     <div class="renglones">${lista.map(({ s, e }) => { const plan = d.planes.find(p => p.id === s.planId), up = ultimoPago(s.id, d);
-      return `<div class="deudor"><button class="izq volver" style="min-height:44px;color:var(--texto);flex-direction:column;align-items:flex-start;gap:0" data-socio="${s.id}"><b>${esc(s.apellido)}, ${esc(s.nombre)}</b><small class="muted">Venció ${fFecha(e.vence)} · ${plan ? esc(plan.nombre) + ' ' + fPesos(plan.precio) : 'Sin plan'}${up ? ' · último pago ' + fFecha(up.fecha) : ''}</small></button>
+      return `<div class="deudor"><button class="izq volver" style="min-height:44px;color:var(--texto);flex-direction:column;align-items:flex-start;gap:0" data-socio="${s.id}"><b class="con-av">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 'xs')}${esc(s.apellido)}, ${esc(s.nombre)}</b><small class="muted">Venció ${fFecha(e.vence)} · ${plan ? esc(plan.nombre) + ' ' + fPesos(plan.precio) : 'Sin plan'}${up ? ' · último pago ' + fFecha(up.fecha) : ''}</small></button>
         <div class="der" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="t-vencido">${-e.dias} d de atraso</span><div class="acciones"><button class="btn btn-wa btn-chico" data-act="whatsapp" data-id="${s.id}" aria-label="WhatsApp a ${esc(s.nombre)}">${ic('wa')}</button><button class="btn btn-pri btn-chico" data-act="cobrar" data-id="${s.id}">Cobrar</button></div></div></div>`; }).join('')}</div>`;
 }
 function actualizarPagos() {
@@ -4753,7 +4776,7 @@ Object.assign(VISTAS, {
         <h2>Anotados (${ses.ocupados})</h2>
         ${!ses.terminada && !ses.cancelada && lista.length ? `<p class="nota">${cancelar.ok ? `Las reservas se pueden cancelar hasta ${d.config.horasCancelar} h antes de la clase.` : `Ya no se pueden cancelar reservas: faltan menos de ${d.config.horasCancelar} h para la clase.`}</p>` : ''}
         <div class="renglones">${lista.map(r => { const s = buscarPorId('socios', r.socioId); if (!s) return '';
-          return `<div class="renglon"><span class="izq"><button class="volver" style="color:var(--texto);min-height:32px" data-socio="${s.id}"><b>${esc(s.apellido)}, ${esc(s.nombre)}</b></button><span class="alertas-fila">${alertasSocio(s, d)}</span></span>
+          return `<div class="renglon"><span class="izq"><button class="volver con-av" style="color:var(--texto);min-height:32px" data-socio="${s.id}">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 's')}<b>${esc(s.apellido)}, ${esc(s.nombre)}</b></button><span class="alertas-fila">${alertasSocio(s, d)}</span></span>
             <span class="der"><span class="tag ${r.estado === 'asistio' ? 'tag-vino' : ''}">${ESTADOS_RES[r.estado]}</span>${!ses.terminada && !ses.cancelada && !ses.cerrada && r.estado === 'reservada' ? `<button class="btn btn-sec btn-chico" data-act="cancelar-reserva" data-id="${r.id}"${cancelar.ok ? '' : ' aria-disabled="true"'}>Cancelar</button>` : ''}</span></div>`; }).join('') || '<p class="vacio" style="border:0">Nadie reservó todavía.</p>'}</div>
         ${canceladas.length ? `<p class="muted">Cancelaron: ${canceladas.map(r => esc(nombreSocio(r.socioId, d))).join(', ')}.</p>` : ''}</section>`;
     }
@@ -4788,7 +4811,7 @@ Object.assign(VISTAS, {
         ${ses.cerrada ? `<div class="alerta aviso lista-cerrada">${ic('ok')}<div><b>Lista cerrada</b><span>La cerró ${esc(ses.cerrada.por)} el ${fFecha(ses.cerrada.fecha)} a las ${ses.cerrada.hora}. Ya no se puede modificar.</span>${nivel(staffActual()) >= 4 ? `<div class="acciones" style="margin-top:8px"><button class="btn btn-sec btn-chico" data-act="ck-reabrir">Reabrir lista</button></div>` : ''}</div></div>`
           : `<button class="btn btn-sec ancho" data-act="ck-sumar">${ic('mas')}Sumar a alguien que vino sin reservar</button>`}
         <div class="ck-lista">${lista.map(r => { const s = buscarPorId('socios', r.socioId); if (!s) return ''; const vino = r.estado === 'asistio';
-          return `<div class="ck-fila${vino ? ' ok' : ''}"><div class="izq"><b>${esc(s.nombre)} ${esc(s.apellido)}</b><span class="alertas-fila">${alertasSocio(s, d)}</span></div>
+          return `<div class="ck-fila${vino ? ' ok' : ''}"><div class="con-av">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 'm')}<div class="izq"><b>${esc(s.nombre)} ${esc(s.apellido)}</b><span class="alertas-fila">${alertasSocio(s, d)}</span></div></div>
             ${ses.cerrada ? `<span class="tag ${vino ? 'tag-vino' : ''}">${vino ? 'Vino' : 'No vino'}</span>` : `<button class="btn btn-vino${vino ? ' marcado' : ''}" data-act="ck-vino" data-id="${r.id}" aria-pressed="${vino}">${vino ? ic('ok') + 'Vino' : 'Vino'}</button>`}</div>`; }).join('') || `<p class="vacio">${ses.cerrada ? 'Nadie vino a esta clase.' : 'Nadie reservó esta clase. Sumá a los que vinieron con el botón de arriba.'}</p>`}</div>
         ${ses.cerrada ? '' : `<button class="btn btn-pri ancho" data-act="ck-cerrar">${ic('ok')}Cerrar lista</button><p class="nota">Al cerrarla, los que no marcaste quedan como ausentes y la lista ya no se puede cambiar.</p>`}</section>`;
     }
@@ -4806,7 +4829,7 @@ const CAMPOS_CLASE = [
 const sesionVista = () => sesion(buscarPorId('clases', vista.claseId), vista.fecha);
 function hacerReserva(s, ses, estado = 'reservada') {
   const d = obtenerDatos(), previa = d.reservas.find(r => r.socioId === s.id && r.claseId === ses.clase.id && r.fecha === ses.fecha);
-  if (previa) previa.estado = estado; else d.reservas.push({ id: nuevoId(), socioId: s.id, claseId: ses.clase.id, fecha: ses.fecha, estado, creado: Date.now() });
+  if (previa) previa.estado = estado; else d.reservas.push({ id: nuevoId(), socioId: s.id, dni: s.dni, nombre: `${s.nombre} ${s.apellido}`, claseId: ses.clase.id, fecha: ses.fecha, estado, creado: Date.now() });
   guardarDatos(d);
 }
 let _alertaCk = null; // la última alerta de pasar lista: queda fija hasta tocar "Entendido"
@@ -4997,7 +5020,7 @@ Object.assign(VISTAS, {
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Equipo del box</p><h1>Profes</h1></div><button class="btn btn-pri" data-act="nuevo-profe">${ic('mas')}Nuevo profe</button></div>
         <div class="grilla-profes">${lista.map(p => { const asign = d.clases.filter(c => c.activa && c.profeId === p.id).length, dict = clasesDictadas(p.id, ini, hoyISO(), d).length;
-          return `<button class="profe-card${p.activo ? '' : ' inactivo'}" data-act="ver-profe" data-id="${p.id}"><span class="avatar" aria-hidden="true">${esc(p.nombre.split(' ').map(x => x[0]).slice(0, 2).join(''))}</span>
+          return `<button class="profe-card${p.activo ? '' : ' inactivo'}" data-act="ver-profe" data-id="${p.id}">${avatar(claveProfe(p.id), p.nombre, 'l', 'profe')}
             <span class="izq"><b>${esc(p.nombre)}</b><span class="tag tag-rol">${ROLES[p.rol] || p.rol}</span>${p.activo ? '' : '<span class="tag">Inactivo</span>'}</span>
             <span class="profe-nums"><span><b>${asign}</b> clases por semana</span><span><b>${dict}</b> dictadas en ${mes}</span></span></button>`; }).join('') || '<p class="vacio">Todavía no hay profes. Cargá el primero con “Nuevo profe”.</p>'}</div></section>`; }
   },
@@ -5009,7 +5032,7 @@ Object.assign(VISTAS, {
       const reemplazado = d.excepciones.filter(e => e.fecha >= inicioMes() && e.fecha <= hoy && e.profeId && e.profeId !== p.id && d.clases.find(c => c.id === e.claseId)?.profeId === p.id).length;
       const n = normalizarTel(p.telefono);
       return `<section class="wrap">${volver('profes', 'Profes')}
-        <div class="ficha-tit"><span class="avatar grande" aria-hidden="true">${esc(p.nombre.split(' ').map(x => x[0]).slice(0, 2).join(''))}</span><div><p class="eyebrow">${ROLES[p.rol] || p.rol}${p.activo ? '' : ' · inactivo'}</p><h1>${esc(p.nombre)}</h1>${p.telefono ? `<span class="muted">${esc(p.telefono)}${n ? ` · WhatsApp ${telLegible(n)}` : ''}</span>` : ''}</div></div>
+        <div class="ficha-tit"><div class="perfil-foto">${avatar(claveProfe(p.id), p.nombre, 'xl', 'profe')}${botonesFoto(claveProfe(p.id), p.nombre)}</div><div><p class="eyebrow">${ROLES[p.rol] || p.rol}${p.activo ? '' : ' · inactivo'}</p><h1>${esc(p.nombre)}</h1>${p.telefono ? `<span class="muted">${esc(p.telefono)}${n ? ` · WhatsApp ${telLegible(n)}` : ''}</span>` : ''}</div></div>
         <div class="datos-clave">
           <div class="dato"><p class="eyebrow">Clases por semana</p><b>${asign.length}</b></div>
           <div class="dato"><p class="eyebrow">Dictadas en ${mes}</p><b>${dict.length}</b></div>
@@ -5547,7 +5570,7 @@ Object.assign(VISTAS, {
             <div class="medios" role="radiogroup" aria-label="Medio de pago">${Object.entries(MEDIOS).map(([k, t]) => `<label class="opcion"><input type="radio" name="k-medio" value="${k}"${E.medio === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
             <button class="btn btn-pri ancho btn-cobrar" data-act="k-cobrar"${ticket.length ? '' : ' aria-disabled="true"'}>${ic('ok')}Cobrar ${fPesos(total)}</button>${ticket.length ? '<button class="btn btn-sec ancho" data-act="k-vaciar">Vaciar</button>' : ''}</aside></div>`;
       } else if (E.tab === 'hoy') {
-        cuerpo = `<div class="renglones">${ventasHoy.map(v => `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted">${MEDIOS[v.medio]} · vendió ${esc(v.vendedor || '—')}</small></span><span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`).join('') || '<p class="vacio" style="border:0">Hoy no hubo ventas todavía.</p>'}</div>`;
+        cuerpo = `<div class="renglones">${ventasHoy.map(v => `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted con-av" style="gap:6px">${MEDIOS[v.medio]} · vendió ${(u => u ? avatar(u.dni, v.vendedor, 'xs') : '')(usuarioPorId(v.vendedorId))}${esc(v.vendedor || '—')}</small></span><span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`).join('') || '<p class="vacio" style="border:0">Hoy no hubo ventas todavía.</p>'}</div>`;
       } else {
         cuerpo = `<div class="cab"><p class="muted" style="margin:0">Precio, stock y color del botón. El stock baja solo con cada venta.</p><button class="btn btn-pri btn-chico" data-act="k-producto">${ic('mas')}Nuevo producto</button></div>
           <div class="renglones">${d.productos.map(p => `<button class="renglon${p.activo ? '' : ' anulado'}" data-act="k-producto" data-id="${p.id}"><span class="izq" style="flex-direction:row;align-items:center;gap:10px"><i class="punto" style="background:${p.color}"></i><span style="display:flex;flex-direction:column"><b>${esc(p.nombre)}${p.activo ? '' : '<span class="tag">Oculto</span>'}</b><small class="muted">${p.stock == null ? 'Sin control de stock' : `Stock: ${p.stock}`}</small></span></span><span class="monto">${fPesos(p.precio)}</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no hay productos.</p>'}</div>`;
@@ -5855,7 +5878,7 @@ function actualizarUsuarios() {
     const der = puede
       ? `<label class="sel-chico"><span class="sr">Rango de ${esc(nombreUsuario(u))}</span><select data-usr-rango="${u.id}">${rangosQuePuedeDar(yo).map(k => `<option value="${k}"${k === u.rango ? ' selected' : ''}>${RANGOS[k].t}</option>`).join('')}</select></label>${nivel(u) >= 1 && nivel(u) < 4 ? `<button class="btn btn-sec btn-chico" data-act="usr-sede" data-id="${u.id}" title="Cambiar sede">${textoSedes(sedesStaff(u))}</button>` : ''}`
       : `${chipRangoG(u)}${nivel(u) >= 1 ? `<span class="tag">${textoSedes(sedesStaff(u))}</span>` : ''}<small class="muted bloqueado">${motivoNoModificable(yo, u)}</small>`;
-    return `<div class="renglon usr${u.id === yo.id ? ' yo' : ''}"><span class="izq usr-izq"><span class="avatar-g">${iniciales(nombreUsuario(u))}</span><span><b>${esc(u.apellido)}, ${esc(u.nombre)}${u.id === yo.id ? ' <span class="tag">Vos</span>' : ''}</b>
+    return `<div class="renglon usr${u.id === yo.id ? ' yo' : ''}"><span class="izq usr-izq">${avatar(u.dni, nombreUsuario(u), 'm')}<span><b>${esc(u.apellido)}, ${esc(u.nombre)}${u.id === yo.id ? ' <span class="tag">Vos</span>' : ''}</b>
       <small class="muted">DNI ${fDNI(u.dni)} · ${sedes.length ? 'Socio en ' + sedes.map(x => esc(x.corto)).join(' y ') : 'Sin ficha de socio'}</small></span></span><span class="der">${der}</span></div>`;
   }).join('') || '<p class="vacio" style="border:0">No hay usuarios con ese nombre o DNI.</p>';
   document.querySelectorAll('[data-usr-rango]').forEach(s => s.addEventListener('change', async () => {
@@ -5943,7 +5966,7 @@ Object.assign(VISTAS, {
           ${ea.para === 'clase' ? `<div class="grid-2"><div class="campo"><label for="av-fecha">Día</label><select id="av-fecha">${dias.map(f => `<option value="${f}"${f === ea.fecha ? ' selected' : ''}>${DIAS[diaSemana(f)]} ${fFecha(f).slice(0, 5)}</option>`).join('')}</select></div>
             <div class="campo"><label for="av-clase">Clase</label><select id="av-clase">${clasesDia.map(c => `<option value="${c.id}"${c.id === ea.clase ? ' selected' : ''}>${c.hora} · ${esc(c.tipo)}</option>`).join('') || '<option value="">No hay clases ese día</option>'}</select></div></div>` : ''}
           ${ea.para === 'plan' ? `<div class="campo"><span class="eyebrow">Planes</span><div class="chips">${nombresPlanes.map(n => `<label class="chip"><input type="checkbox" name="av-plan" value="${esc(n)}"${ea.planes.includes(n) ? ' checked' : ''}> ${esc(n)}</label>`).join('') || '<span class="muted">No hay planes cargados.</span>'}</div><span class="ayuda">Les llega a los alumnos que tienen alguno de esos planes.</span></div>` : ''}
-          ${ea.para === 'socio' ? `<div class="campo"><div class="renglones">${elegidos.map(x => `<div class="renglon"><span class="izq"><b>${esc(x.nombre)} ${esc(x.apellido)}</b><small class="muted">DNI ${fDNI(x.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-quitar" data-id="${x.id}">Quitar</button></div>`).join('')}</div>
+          ${ea.para === 'socio' ? `<div class="campo"><div class="renglones">${elegidos.map(x => `<div class="renglon"><span class="izq"><b class="con-av">${avatar(x.dni, `${x.nombre} ${x.apellido}`, 'xs')}${esc(x.nombre)} ${esc(x.apellido)}</b><small class="muted">DNI ${fDNI(x.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-quitar" data-id="${x.id}">Quitar</button></div>`).join('')}</div>
             <button type="button" class="btn btn-sec" data-act="av-socio" style="margin-top:8px">${ic('mas')}${elegidos.length ? 'Sumar otro alumno' : 'Elegir alumno'}</button></div>` : ''}
           <p class="muted" style="margin:0">Le llega a <b>${dest.socios.length} ${ea.para === 'rangos' ? (dest.socios.length === 1 ? 'persona' : 'personas') : dest.socios.length === 1 ? 'alumno' : 'alumnos'}</b>.</p>
           <div class="campo"><label for="av-titulo">Título *</label><input id="av-titulo" type="text" maxlength="60" placeholder="Ej: Feriado del lunes"><p class="error" id="av-titulo-error"></p></div>
@@ -6008,7 +6031,7 @@ Object.assign(VISTAS, {
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Morón y Haedo</p><h1>Vetados</h1></div></div>
         <p class="nota">Esta lista es la misma en las dos sedes. Un vetado no puede anotarse a clases en ninguna. ${esDueno() ? 'Para vetar a alguien, entrá a su ficha → Editar → Vetar.' : 'Solo un dueño puede vetar o quitar un veto.'}</p>
-        <div class="renglones">${lista.map(v => `<div class="renglon"><span class="izq"><b>${esc(v.apellido || '')}${v.apellido ? ', ' : ''}${esc(v.nombre || '')} <span class="muted">· DNI ${fDNI(v.dni)}</span></b>
+        <div class="renglones">${lista.map(v => `<div class="renglon"><span class="izq"><b class="con-av">${avatar(v.dni, `${v.nombre || ''} ${v.apellido || ''}`, 's')}${esc(v.apellido || '')}${v.apellido ? ', ' : ''}${esc(v.nombre || '')} <span class="muted">· DNI ${fDNI(v.dni)}</span></b>
             <small class="muted">Motivo: ${esc(v.motivo || '—')}</small><small class="muted">Lo vetó ${esc(v.por || '—')}${v.fecha ? ' el ' + fFecha(v.fecha) : ''}${v.sede ? ' en ' + esc(nombreSede(v.sede)) : ''}</small></span>
             ${esDueno() ? `<span class="der"><button class="btn btn-sec btn-chico" data-act="quitar-veto" data-dni="${esc(v.dni)}">Quitar veto</button></span>` : ''}</div>`).join('') || '<p class="vacio">No hay nadie vetado.</p>'}</div></section>`;
     }
@@ -6097,6 +6120,7 @@ function cargarPrueba(sedes) {
         d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: P(r.profeId) } : {}), ...(r.claseId ? { claseId: P(r.claseId) } : {}), ...(r.socioId ? { socioId: P(r.socioId) } : {}), ...(r.planId ? { planId: P(r.planId) } : {}) }); });
       meter('profes'); meter('clases'); meter('planes'); meter('socios', so => socios.has(so.id));
       meter('pagos', pg => socios.has(pg.socioId)); meter('reservas', rs => socios.has(rs.socioId) && rs.fecha >= desde && rs.fecha <= hasta);
+      d.reservas.forEach(r => { if (!r.dni) { const so = d.socios.find(x => x.id === r.socioId); if (so) { r.dni = so.dni; r.nombre = `${so.nombre} ${so.apellido}`; } } });
       guardarDatos(d); });
 }
 /* Si un dueño o jefe entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
@@ -6199,6 +6223,69 @@ setInterval(() => {
   const t = textoBloqueo(); if (t) aviso.innerHTML = t; else aviso.remove();
 }, 1000);
 render();
+
+/* =====================================================================
+   FOTOS DE PERFIL (app y gestión)
+   - Cada persona sube la suya desde la app; el staff puede subir la de un socio o un profe.
+   - Se guardan dos tamaños: una chica (para las listas) y una grande (al tocarla).
+     Colecciones: fotos/{clave} y fotosGrandes/{clave}. Clave: el DNI, o "profe-<sede>-<id>".
+   - Donde hay un nombre, va su foto (o sus iniciales si todavía no subió ninguna).
+   ===================================================================== */
+const _fotos = new Map();
+const claveProfe = (id, sede = sedeActual) => `profe-${sede}-${id}`;
+const fotoDe = clave => clave ? _fotos.get(String(clave)) || '' : '';
+/** Avatar redondo. Al tocarlo se abre grande con el nombre abajo. tam: xs, s, m, l, xl */
+function avatar(clave, nombre, tam = 's', extra = '') {
+  const f = fotoDe(clave), ini = (String(nombre || '?').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('') || '?').toUpperCase();
+  return `<span class="av av-${tam}${f ? ' con-foto' : ''}${extra ? ' ' + extra : ''}" role="button" tabindex="0" data-act="ver-foto" data-k="${esc(clave || '')}" data-n="${esc(nombre || '')}" aria-label="Ver foto de ${esc(nombre || '')}">${f ? `<img src="${f}" alt="" loading="lazy">` : `<i>${esc(ini)}</i>`}</span>`;
+}
+/** Achica una imagen a un cuadrado de `lado` px (recortada al centro) y la devuelve como JPEG. */
+function achicarFoto(file, lado, calidad) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = lado;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', calidad)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+/** Abre el selector de archivos y sube la foto de `clave`. */
+function elegirFoto(clave, nombre) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) return avisar('Elegí una imagen (JPG o PNG).');
+    try { avisar('Subiendo foto…');
+      const [chica, grande] = await Promise.all([achicarFoto(f, 128, 0.8), achicarFoto(f, 640, 0.82)]);
+      await Promise.all([FB.setDoc(ref('fotos', clave), { f: chica, n: nombre || '', t: Date.now() }), FB.setDoc(ref('fotosGrandes', clave), { f: grande, t: Date.now() })]);
+      _fotos.set(clave, chica); render(); avisar('Foto actualizada.');
+    } catch (e) { console.error(e); avisar(e.code === 'permission-denied' ? 'No tenés permiso para cambiar esa foto.' : 'No se pudo subir la foto. Probá con otra imagen.'); }
+  };
+  inp.click();
+}
+async function quitarFoto(clave) {
+  try { await Promise.all([FB.deleteDoc(ref('fotos', clave)), FB.deleteDoc(ref('fotosGrandes', clave))]); _fotos.delete(clave); render(); avisar('Foto quitada.'); }
+  catch (e) { avisar('No se pudo quitar la foto.'); }
+}
+/** Foto en grande con el nombre abajo. */
+async function verFoto(clave, nombre) {
+  const capa = document.createElement('div'); capa.className = 'capa foto-capa';
+  const chica = fotoDe(clave), ini = String(nombre || '?').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+  capa.innerHTML = `<figure class="foto-grande" role="dialog" aria-modal="true" aria-label="Foto de ${esc(nombre)}">${chica ? `<img src="${chica}" alt="Foto de ${esc(nombre)}">` : `<span class="foto-ini">${esc(ini)}</span>`}
+    <figcaption>${esc(nombre)}</figcaption><button class="foto-cerrar" aria-label="Cerrar">${ic('cruz')}</button></figure>`;
+  const cerrar = () => { capa.remove(); document.removeEventListener('keydown', tecla); }, tecla = e => { if (e.key === 'Escape') cerrar(); };
+  capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('.foto-cerrar')) cerrar(); });
+  document.addEventListener('keydown', tecla); document.body.append(capa);
+  if (chica && clave) try { const s = await FB.getDoc(ref('fotosGrandes', clave)); if (s.exists()) capa.querySelector('img').src = s.data().f; } catch (e) {}
+}
+Object.assign(ACCIONES, {
+  'ver-foto': (b, e) => { e?.stopPropagation?.(); e?.preventDefault?.(); verFoto(b.dataset.k, b.dataset.n); },
+  'subir-foto': b => elegirFoto(b.dataset.k, b.dataset.n),
+  'quitar-foto': b => quitarFoto(b.dataset.k)
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.av[data-act=ver-foto]')) { e.preventDefault(); verFoto(e.target.dataset.k, e.target.dataset.n); } });
+/** Botones para cambiar o quitar una foto. */
+const botonesFoto = (clave, nombre) => `<span class="foto-botones"><button type="button" class="btn btn-sec btn-chico" data-act="subir-foto" data-k="${esc(clave)}" data-n="${esc(nombre)}">${ic('editar')}${fotoDe(clave) ? 'Cambiar foto' : 'Subir foto'}</button>${fotoDe(clave) ? `<button type="button" class="btn btn-sec btn-chico" data-act="quitar-foto" data-k="${esc(clave)}">Quitar</button>` : ''}</span>`;
+
 </script>
 
 </body>

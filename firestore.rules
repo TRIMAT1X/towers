@@ -55,6 +55,17 @@ service cloud.firestore {
       allow write: if miNivel() == 4;
     }
 
+    // Fotos de perfil: la chica (listas) y la grande (al tocarla). Clave: DNI, o profe-<sede>-<id>.
+    // Las ve cualquiera que haya entrado (las de los profes, todos); cada uno cambia la suya y el staff cualquiera.
+    match /fotos/{k} {
+      allow read: if logueado() || k.matches('profe-.*');
+      allow write: if staff() || (logueado() && k == miDni());
+    }
+    match /fotosGrandes/{k} {
+      allow read: if logueado() || k.matches('profe-.*');
+      allow write: if staff() || (logueado() && k == miDni());
+    }
+
     match /sedes/{sede} {
       // Reglas de la sede (por vencer, gracia, etc.)
       allow read: if true;
