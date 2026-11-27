@@ -4603,6 +4603,8 @@ render();
    Con la app cerrada del todo hace falta un servidor (ver propuesta).
    ===================================================================== */
 const notifDe = u => ({ ...NOTIF_INICIAL, ...(u?.notif || {}) });
+/** Avisos automáticos de una sede: todos prendidos salvo que un jefe los apague en Configuración. */
+const autoOn = (sede, k) => obtenerDatos(sede).config?.[k] !== false;
 /** Avisos que le tocan al usuario, del más nuevo al más viejo. */
 function misAvisos(u) {
   if (!u) return [];
@@ -4644,10 +4646,18 @@ function revisarNotificaciones() {
   const n = notifDe(u), lista = misAvisos(u);
   if (_avisosConocidos) lista.forEach(a => { if (!_avisosConocidos.has(a.id) && !yaAvisado('av' + a.id)) { marcarAvisado('av' + a.id); notificar(a.titulo, a.texto, 'av' + a.id); } });
   _avisosConocidos = new Set(lista.map(a => a.id));
+  // Avisos automáticos de la cuota (cada sede los puede apagar en Configuración; vienen prendidos)
+  if (n.vencimiento) SEDES.forEach(x => { const d = obtenerDatos(x.id), s = socioDe(u, x.id); if (!s || (s.situacion && s.situacion !== 'activo')) return;
+    const e = estadoSocio(s, d); if (!e.vence) return;
+    if (e.clave === 'porvencer' && e.dias >= 0 && autoOn(x.id, 'autoPorVencer')) { const k = `pv|${x.id}|${e.vence}`;
+      if (!yaAvisado(k)) { marcarAvisado(k); notificar(e.dias === 0 ? 'Tu cuota vence hoy' : `Tu cuota vence en ${e.dias} ${e.dias === 1 ? 'día' : 'días'}`, `En ${x.corto} tu cuota cubre hasta el ${fFecha(e.vence)}. Renovala en recepción para seguir entrenando.`, k); } }
+    if (e.dias < 0 && autoOn(x.id, 'autoVencida')) { const k = `vc|${x.id}|${e.vence}`, lim = sumarDias(e.vence, +d.config.diasGracia || 0);
+      if (!yaAvisado(k)) { marcarAvisado(k); notificar('Tu cuota venció', `En ${x.corto} venció el ${fFecha(e.vence)}. ${lim >= hoyISO() ? `Tenés hasta el ${fFecha(lim)} para pagar; después se da de baja.` : 'Pagá en recepción para volver a anotarte.'}`, k); } }
+  });
   if (!n.antesClase) return;
   const ahora = new Date(), ocho = new Date(); ocho.setHours(8, 0, 0, 0);
   clasesDeHoy(u).forEach(c => {
-    if (ahora >= c.ses.inicio) return; // ya empezó
+    if (ahora >= c.ses.inicio || !autoOn(c.sede.id, 'autoClases')) return; // ya empezó, o la sede apagó los recordatorios
     if (ahora >= new Date(c.ses.inicio - 90 * 60000)) { if (!yaAvisado('90|' + c.clave)) { marcarAvisado('90|' + c.clave); marcarAvisado('8|' + c.clave); notificar(`Tu clase es a las ${c.ses.clase.hora}`, `${c.ses.clase.tipo} con ${c.profe} en ${c.sede.corto}. ¡Te esperamos!`, '90|' + c.clave); } }
     else if (ahora >= ocho && !yaAvisado('8|' + c.clave)) { marcarAvisado('8|' + c.clave); notificar('Hoy tenés clase', textoRecordatorio(c), '8|' + c.clave); }
   });
