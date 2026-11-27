@@ -3293,8 +3293,7 @@ const soloDigitos = t => String(t || '').replace(/\D/g, '');
 const nube = { listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
 let fbApp = null, fbAuth = null, fbDb = null;
 try {
-  fbApp = FB.initializeApp(FIREBASE_CONFIG, APP_FB); fbAuth = FB.getAuth(fbApp); // cada app (celu / gestión) tiene su propia sesión
-  if (APP_FB === 'gestion') FB.setPersistence(fbAuth, FB.browserSessionPersistence); // en la PC la sesión dura lo que la pestaña
+  fbApp = FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
   fbDb = FB.initializeFirestore(fbApp, { localCache: FB.memoryLocalCache() });
 } catch (e) { nube.error = 'No se pudo conectar con la base de datos (' + e.message + ').'; nube.listo = true; }
 const ref = (...p) => FB.doc(fbDb, ...p);
@@ -3527,8 +3526,20 @@ async function cambiarClave(actual, nueva) {
 /* Gestión: quién está adentro (solo rango Empleado o más) */
 const staffActual = () => entraAGestion(nube.yo) ? nube.yo : null;
 const idSesion = () => nube.yo?.id || null;
-const sesionActiva = () => !!staffActual();
-const fijarSesion = id => { if (!id) salirDeCuenta(); };
+/* El bloqueo por inactividad solo tapa la gestión: la sesión sigue abierta (también en la app).
+   Para destrabar se pide la contraseña de nuevo. "Salir" sí cierra la sesión. */
+let _bloqueada = false;
+const sesionActiva = () => !!staffActual() && !_bloqueada;
+const fijarSesion = id => { _bloqueada = !id; };
+/** Ingreso a la gestión: si ya hay sesión con ese DNI solo se verifica la contraseña. */
+async function entrarStaff(dni, clave) {
+  const u = fbAuth?.currentUser;
+  if (u && nube.yo && nube.yo.dni === soloDigitos(dni)) {
+    try { await FB.reauthenticateWithCredential(u, FB.EmailAuthProvider.credential(u.email, clave)); return nube.yo; }
+    catch (e) { throw new Error(msjAuth(e)); }
+  }
+  return ingresar(dni, clave);
+}
 const pantallaCarga = () => nube.error
   ? `<div class="acceso"><span class="franja"></span><h1>No se pudo cargar</h1><p class="muted" style="max-width:340px">${esc(nube.error)}</p><button class="btn btn-pri" onclick="location.reload()">Reintentar</button></div>`
   : `<div class="acceso cargando"><span class="logo-marco grande"><img src="${LOGO_ORIGINAL}" alt=""></span><span class="franja"></span><p class="eyebrow">Cargando datos…</p></div>`;
@@ -3922,7 +3933,7 @@ function vAcceso() {
   const c = general();
   return `<div class="acceso"><button class="volver hub-volver" data-ir="hub">${ic('atras')}Volver al inicio</button>${logo('grande')}<span class="franja"></span><h1>Staff</h1><p class="eyebrow">${esc(c.nombre)} · entrá con tu DNI</p>${bloqueo && textoBloqueo() ? `<p class="muted aviso-bloqueo" id="aviso-bloqueo" role="status">${textoBloqueo()}</p>` : ''}
     <form id="f-acceso" novalidate>
-    <div class="campo"><label for="acc-dni">DNI</label><input id="acc-dni" type="text" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="Sin puntos" value="${esc(bloqueo?.dni || '')}"><p class="error" id="acc-dni-error"></p></div>
+    <div class="campo"><label for="acc-dni">DNI</label><input id="acc-dni" type="text" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="Sin puntos" value="${esc(bloqueo?.dni || nube.yo?.dni || '')}"><p class="error" id="acc-dni-error"></p></div>
     <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required><p class="error" id="clave-error"></p></div>
     <button class="btn btn-pri ancho">Entrar</button>
     <p class="muted" style="margin:0;font-size:.88rem">Es el mismo DNI y contraseña de la app. Entran empleados, jefes y dueños. ¿No tenés perfil? <a href="${URL_APP}"${DESTINO_LINK} style="color:var(--texto)">Crealo en la app</a>.</p>
@@ -5624,7 +5635,7 @@ const ACCIONES_SEDES = {
    ===================================================================== */
 const socioVista = () => buscarPorId('socios', vista.id);
 const ACCIONES = {
-  salir: () => { bloqueo = null; fijarSesion(false); fijarSede(null); vista = { n: 'hub' }; render(); window.scrollTo(0, 0); },
+  salir: async () => { bloqueo = null; fijarSede(null); vista = { n: 'hub' }; await salirDeCuenta(); fijarSesion(true); render(); window.scrollTo(0, 0); },
   'cambiar-sede': () => { ir('sedes'); },
   pronto: b => avisar(`Este módulo llega en la Fase ${b.dataset.fase}.`),
   'filtro-estado': b => { filtro.estado = b.dataset.estado; actualizarSocios(); },
@@ -5792,9 +5803,8 @@ document.addEventListener('submit', async e => {
   if (!clave) err.clave = 'Escribí tu contraseña.';
   let u = null;
   if (dni && clave) { btn.disabled = true; btn.textContent = 'Entrando…';
-    try { u = await ingresar(dni, clave); if (!u) err['acc-dni'] = 'Ese DNI no tiene un perfil completo. Crealo desde la app.'; } catch (x) { err.clave = x.message; }
+    try { u = await entrarStaff(dni, clave); if (!u) err['acc-dni'] = 'Ese DNI no tiene un perfil completo. Crealo desde la app.'; } catch (x) { err.clave = x.message; }
     if (u && !entraAGestion(u)) err['acc-dni'] = `${u.nombre}, tu perfil es de Usuario. La gestión es para empleados, jefes y dueños: pedile a un jefe que te dé rango.`;
-    if (err['acc-dni'] || err.clave) await salirDeCuenta();
     btn.disabled = false; btn.textContent = 'Entrar'; }
   marcar(); if (Object.keys(err).length) return document.getElementById(err['acc-dni'] ? 'acc-dni' : 'clave').focus();
   entrarConAnimacion(u);

@@ -3396,8 +3396,7 @@ const soloDigitos = t => String(t || '').replace(/\D/g, '');
 const nube = { listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
 let fbApp = null, fbAuth = null, fbDb = null;
 try {
-  fbApp = FB.initializeApp(FIREBASE_CONFIG, APP_FB); fbAuth = FB.getAuth(fbApp); // cada app (celu / gestión) tiene su propia sesión
-  if (APP_FB === 'gestion') FB.setPersistence(fbAuth, FB.browserSessionPersistence); // en la PC la sesión dura lo que la pestaña
+  fbApp = FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
   fbDb = FB.initializeFirestore(fbApp, { localCache: FB.memoryLocalCache() });
 } catch (e) { nube.error = 'No se pudo conectar con la base de datos (' + e.message + ').'; nube.listo = true; }
 const ref = (...p) => FB.doc(fbDb, ...p);
@@ -3630,8 +3629,20 @@ async function cambiarClave(actual, nueva) {
 /* Gestión: quién está adentro (solo rango Empleado o más) */
 const staffActual = () => entraAGestion(nube.yo) ? nube.yo : null;
 const idSesion = () => nube.yo?.id || null;
-const sesionActiva = () => !!staffActual();
-const fijarSesion = id => { if (!id) salirDeCuenta(); };
+/* El bloqueo por inactividad solo tapa la gestión: la sesión sigue abierta (también en la app).
+   Para destrabar se pide la contraseña de nuevo. "Salir" sí cierra la sesión. */
+let _bloqueada = false;
+const sesionActiva = () => !!staffActual() && !_bloqueada;
+const fijarSesion = id => { _bloqueada = !id; };
+/** Ingreso a la gestión: si ya hay sesión con ese DNI solo se verifica la contraseña. */
+async function entrarStaff(dni, clave) {
+  const u = fbAuth?.currentUser;
+  if (u && nube.yo && nube.yo.dni === soloDigitos(dni)) {
+    try { await FB.reauthenticateWithCredential(u, FB.EmailAuthProvider.credential(u.email, clave)); return nube.yo; }
+    catch (e) { throw new Error(msjAuth(e)); }
+  }
+  return ingresar(dni, clave);
+}
 const pantallaCarga = () => nube.error
   ? `<div class="acceso"><span class="franja"></span><h1>No se pudo cargar</h1><p class="muted" style="max-width:340px">${esc(nube.error)}</p><button class="btn btn-pri" onclick="location.reload()">Reintentar</button></div>`
   : `<div class="acceso cargando"><span class="logo-marco grande"><img src="${LOGO_ORIGINAL}" alt=""></span><span class="franja"></span><p class="eyebrow">Cargando datos…</p></div>`;
@@ -4229,7 +4240,7 @@ function tarjetaCuota(s, d) {
 const VISTAS = {
   /* ---------- INGRESO ---------- */
   ingreso: {
-    html: () => `<section class="pub"><a class="volver" href="${URL_GESTION}"${DESTINO_LINK}>${ic('atras')}Versión de escritorio</a><div class="pub-hero">${logo('grande')}<span class="franja"></span><h1>${esc(general().nombre)}</h1><p class="eyebrow">CrossFit · ${SEDES.map(s => esc(s.corto)).join(' y ')}</p></div>
+    html: () => `<section class="pub"><a class="volver" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}Staff · panel de gestión</a><div class="pub-hero">${logo('grande')}<span class="franja"></span><h1>${esc(general().nombre)}</h1><p class="eyebrow">CrossFit · ${SEDES.map(s => esc(s.corto)).join(' y ')}</p></div>
       <form id="f-ingreso" class="pub-form" novalidate>
         ${campo('in-dni', 'DNI', '', 'inputmode="numeric" autocomplete="username" maxlength="10" placeholder="Sin puntos"')}
         ${campoClave('in-clave', 'Contraseña', 'current-password')}
@@ -4303,7 +4314,7 @@ const VISTAS = {
             <button class="btn btn-pri" data-ir="clases">${ic('clases')}${prox ? 'Ver clases' : 'Reservar una clase'}</button></div>`;
       }
       cuerpo += `<details class="tarjeta wod"${wod ? ' open' : ''}><summary><span class="eyebrow">WOD de hoy</span><b>${wod ? esc(wod.titulo) : 'Todavía no se publicó'}</b></summary>${wod ? wod.bloques.map(b => `<div class="wod-b"><span class="tag">${esc(b.tipo)}</span><pre>${esc(b.texto)}</pre></div>`).join('') : ''}</details>`;
-      if (entraAGestion(u)) cuerpo += `<a class="tarjeta staff-link" href="${URL_GESTION}"${DESTINO_LINK}><span class="eyebrow">Sos ${RANGOS[u.rango].t.toLowerCase()}</span><b>Panel de gestión ${ic('flecha')}</b><span class="muted">Entrás con el mismo DNI y contraseña.</span></a>`;
+      if (entraAGestion(u)) cuerpo += `<a class="tarjeta staff-link" href="${URL_GESTION}"${DESTINO_LINK}><span class="eyebrow">Sos ${RANGOS[u.rango].t.toLowerCase()}</span><b>Panel de gestión ${ic('flecha')}</b><span class="muted">Entrás directo, con tu misma sesión.</span></a>`;
       return `<section class="pant"><div><p class="eyebrow">${DIAS[diaSemana(hoy)]} ${h.getDate()} de ${MESES[h.getMonth()]}</p><div class="fila-sp"><h1>Hola, ${esc(u.nombre)}</h1>${chipRango(u)}</div></div>${cuerpo}</section>`;
     }
   },
@@ -4361,7 +4372,7 @@ const VISTAS = {
         <dl class="datos-perfil"><div><dt>DNI</dt><dd class="num">${fDNI(u.dni)}</dd></div><div><dt>Alta</dt><dd>${MESES_CAP[a.getMonth()].slice(0, 3)}. ${a.getFullYear()}</dd></div><div><dt>Celular</dt><dd>${esc(u.tel || '—')}</dd></div></dl>
         <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-notif', 'campana', 'Notificaciones', 'Qué avisos querés recibir')}
           ${entraAGestion(u) ? `<a class="item" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}<span><b>Panel de gestión</b><small class="muted">Para ${RANGOS[u.rango].t.toLowerCase()}s y dueños</small></span>${ic('flecha')}</a>` : ''}</div>
-        <a class="btn btn-sec ancho" href="${URL_GESTION}"${DESTINO_LINK}>${ic('casa')}Versión de escritorio</a><button class="btn btn-sec ancho" data-act="salir">${ic('salir')}Cerrar sesión</button></section>`;
+        <a class="btn btn-sec ancho" href="${URL_GESTION}"${DESTINO_LINK}>${ic('casa')}Inicio del box (web)</a><button class="btn btn-sec ancho" data-act="salir">${ic('salir')}Cerrar sesión</button></section>`;
     }
   },
   'perfil-datos': {
