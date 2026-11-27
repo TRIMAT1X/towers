@@ -4379,7 +4379,7 @@ const VISTAS = {
       const d = obtenerDatos(), s = socioDe(u, sedeActual), E = estadoApp;
       if (!s) return `<section class="pant"><div><p class="eyebrow">${esc(nombreSede())}</p><h1>Mis pagos</h1></div>${noSocio(u)}</section>`;
       const pagos = d.pagos.filter(p => p.socioId === s.id).sort(ordenPagos).reverse(), compras = comprasDe(s.id, d), plan = d.planes.find(p => p.id === s.planId);
-      const lista = E.tabPagos === 'cuotas'
+      const lista = true
         ? pagos.map(p => { const pl = d.planes.find(x => x.id === p.planId);
             return `<div class="renglon${p.anulado ? ' anulado' : ''}"><span class="izq"><b>${p.tipo === 'ajuste' ? 'Ajuste' : esc(pl?.nombre || 'Cuota')}${p.anulado ? '<span class="tag">Anulado</span>' : ''}</b><small class="muted">${fFecha(p.fecha)} · ${p.tipo === 'ajuste' ? esc(p.nota || '') + ` (${p.dias > 0 ? '+' : ''}${p.dias} días)` : MEDIOS[p.medio] || ''}</small></span><span class="monto">${p.tipo === 'ajuste' ? '—' : fPesos(p.monto)}</span></div>`; }).join('') || '<p class="vacio">Todavía no hay pagos a tu nombre.</p>'
         : compras.map(c => `<div class="renglon${c.anulada ? ' anulado' : ''}"><span class="izq"><b>${c.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${c.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted">${fFecha(c.fecha)} ${c.hora} · ${MEDIOS[c.medio]}</small></span><span class="monto">${fPesos(c.total)}</span></div>`).join('') || '<p class="vacio">No hay compras del kiosco a tu nombre.</p>';
@@ -4388,7 +4388,7 @@ const VISTAS = {
         ${tarjetaCuota(s, d)}
         <div class="mini-datos"><div><span class="eyebrow">Mi plan</span><b>${plan ? esc(plan.nombre) : 'Sin plan'}</b><small class="muted">${plan ? fPesos(plan.precio) + (plan.duracion === 1 ? ' por día' : ' por mes') : 'Lo elegís en recepción'}</small></div>
           <div><span class="eyebrow">Pagaste en ${hoyISO().slice(0, 4)}</span><b class="num">${fPesos(totAnio)}</b><small class="muted">en cuotas</small></div></div>
-        <div class="seg" role="tablist"><button role="tab" aria-selected="${E.tabPagos === 'cuotas'}" data-act="tab-pagos" data-t="cuotas">Cuotas <span class="n">${pagos.length}</span></button><button role="tab" aria-selected="${E.tabPagos === 'kiosco'}" data-act="tab-pagos" data-t="kiosco">Kiosco <span class="n">${compras.length}</span></button></div>
+        <h2 class="seccion">Mis cuotas <span class="n">${pagos.length}</span></h2>
         <div class="renglones cl-cuerpo">${lista}</div>
         <p class="nota">Los pagos y las compras los registra recepción y quedan a tu nombre. Medios: efectivo o transferencia.</p></section>`;
     }

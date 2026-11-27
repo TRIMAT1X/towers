@@ -4103,7 +4103,7 @@ const VISTAS = {
 
       <div class="bloque"><h2>Datos de ejemplo</h2><p class="muted">Cada sede arranca con socios, planes, pagos, WOD y ventas ficticios para mostrarla. Ojo: reemplaza los datos reales de ${esc(nombreSede())}.</p>
         <div class="acciones"><button class="btn btn-sec" data-act="cargar-ejemplo">Cargar datos de ejemplo</button><button class="btn btn-peligro" data-act="borrar-todo">Borrar todo y empezar de cero</button></div></div>
-      <div class="bloque"><h2>Clases de prueba <span class="tag">Las dos sedes</span></h2><p class="muted">Carga profes, horarios de clases y planes ficticios en Morón y Haedo para probar las reservas desde el celu. No toca nada de lo real y se borra con un toque.</p>
+      <div class="bloque"><h2>Clases de prueba <span class="tag">Las dos sedes</span></h2><p class="muted">Carga en Morón y Haedo profes, horarios, planes y alumnos ficticios con reservas y asistencia de la semana pasada, hoy y esta semana, para ver todo funcionando. No toca nada de lo real y se borra con un toque.</p>
         ${(n => n ? `<p class="nota">Hay ${n} registros de prueba cargados.</p>` : '')(cuentaPrueba())}
         <div class="acciones"><button class="btn btn-sec" data-act="cargar-prueba">Cargar clases de prueba</button><button class="btn btn-peligro" data-act="borrar-prueba">Borrar lo de prueba</button></div></div>
     </section>`; },
@@ -4164,7 +4164,7 @@ function tabDatos(s) {
     ${fila('Lesiones / observaciones', esc(s.observaciones))}</dl>`;
 }
 const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro' };
-function tabPagos(s, d, e) { return tabCuotas(s, d, e) + comprasKiosco(s, d); }
+function tabPagos(s, d, e) { return tabCuotas(s, d, e); }
 function tabCuotas(s, d, e) {
   const ps = d.pagos.filter(p => p.socioId === s.id).sort(ordenPagos).reverse();
   if (!ps.length) return '<p class="vacio">Sin pagos registrados.</p>';
@@ -5474,11 +5474,11 @@ Object.assign(VISTAS, {
             return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Cargalos en la pestaña Productos.</p>'}</div></div>
           <aside class="ticket" aria-live="polite"><h2>Esta venta</h2>${ticket.length ? `<div class="ticket-items">${ticket.map(x => { const p = d.productos.find(y => y.id === x.productoId); return p ? `<div class="ticket-it"><span><b>${esc(p.nombre)}</b><small class="muted">${fPesos(p.precio)} c/u</small></span><span class="cant"><button class="btn btn-sec btn-chico" data-act="k-menos" data-id="${p.id}" aria-label="Uno menos">${ic('menos')}</button><b class="num">${x.cant}</b><button class="btn btn-sec btn-chico" data-act="k-sumar" data-id="${p.id}" aria-label="Uno más">${ic('mas')}</button></span></div>` : ''; }).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no sumaste nada.</p>'}
             <div class="ticket-total"><span>Total</span><b>${fPesos(total)}</b></div>
-            <div class="a-nombre"><span class="eyebrow">A nombre de *</span>${clienteTicket(d)}</div>
+            <div class="a-nombre"><span class="eyebrow">Vende</span><b>${esc(staffActual() ? nombreUsuario(staffActual()) : '')}</b></div>
             <div class="medios" role="radiogroup" aria-label="Medio de pago">${Object.entries(MEDIOS).map(([k, t]) => `<label class="opcion"><input type="radio" name="k-medio" value="${k}"${E.medio === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
             <button class="btn btn-pri ancho btn-cobrar" data-act="k-cobrar"${ticket.length ? '' : ' aria-disabled="true"'}>${ic('ok')}Cobrar ${fPesos(total)}</button>${ticket.length ? '<button class="btn btn-sec ancho" data-act="k-vaciar">Vaciar</button>' : ''}</aside></div>`;
       } else if (E.tab === 'hoy') {
-        cuerpo = `<div class="renglones">${ventasHoy.map(v => `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted">${MEDIOS[v.medio]} · ${esc(nombreCliente(v, d))}</small></span><span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`).join('') || '<p class="vacio" style="border:0">Hoy no hubo ventas todavía.</p>'}</div>`;
+        cuerpo = `<div class="renglones">${ventasHoy.map(v => `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted">${MEDIOS[v.medio]} · vendió ${esc(v.vendedor || '—')}</small></span><span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`).join('') || '<p class="vacio" style="border:0">Hoy no hubo ventas todavía.</p>'}</div>`;
       } else {
         cuerpo = `<div class="cab"><p class="muted" style="margin:0">Precio, stock y color del botón. El stock baja solo con cada venta.</p><button class="btn btn-pri btn-chico" data-act="k-producto">${ic('mas')}Nuevo producto</button></div>
           <div class="renglones">${d.productos.map(p => `<button class="renglon${p.activo ? '' : ' anulado'}" data-act="k-producto" data-id="${p.id}"><span class="izq" style="flex-direction:row;align-items:center;gap:10px"><i class="punto" style="background:${p.color}"></i><span style="display:flex;flex-direction:column"><b>${esc(p.nombre)}${p.activo ? '' : '<span class="tag">Oculto</span>'}</b><small class="muted">${p.stock == null ? 'Sin control de stock' : `Stock: ${p.stock}`}</small></span></span><span class="monto">${fPesos(p.precio)}</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no hay productos.</p>'}</div>`;
@@ -5631,12 +5631,11 @@ const ACCIONES_SEDES = {
   'k-vaciar': () => { ticket = []; render(); },
   'k-cobrar': () => {
     if (!ticket.length) return avisar('Tocá los productos para armar la venta.');
-    if (!estadoKiosco.cliente) return avisar('Elegí a nombre de quién va la venta (un socio o Visitante).');
     const d = obtenerDatos(), ahora = ahoraHHMM(), items = ticket.map(x => { const p = d.productos.find(y => y.id === x.productoId); return { productoId: p.id, nombre: p.nombre, precio: p.precio, cant: x.cant }; });
     const total = items.reduce((t, i) => t + i.precio * i.cant, 0), medio = document.querySelector('[name=k-medio]:checked')?.value || 'efectivo';
     items.forEach(i => { const p = d.productos.find(y => y.id === i.productoId); if (p.stock != null) p.stock = Math.max(0, p.stock - i.cant); });
-    const cli = estadoKiosco.cliente; d.ventas.push({ id: nuevoId(), fecha: hoyISO(), hora: ahora, items, total, medio, socioId: cli === 'visitante' ? null : cli, visitante: cli === 'visitante', anulada: false, creado: Date.now() });
-    const quien = nombreCliente(d.ventas[d.ventas.length - 1], d); guardarDatos(d); ticket = []; estadoKiosco.medio = medio; estadoKiosco.cliente = null; render(); avisar(`Vendido a ${quien}: ${fPesos(total)} en ${MEDIOS[medio].toLowerCase()}.`);
+    const yo = staffActual(); d.ventas.push({ id: nuevoId(), fecha: hoyISO(), hora: ahora, items, total, medio, vendedorId: yo?.id || '', vendedor: yo ? nombreUsuario(yo) : '', anulada: false, creado: Date.now() });
+    guardarDatos(d); ticket = []; estadoKiosco.medio = medio; render(); avisar(`Venta registrada: ${fPesos(total)} en ${MEDIOS[medio].toLowerCase()}.`);
   },
   'k-anular': async b => { const d = obtenerDatos(), v = d.ventas.find(x => x.id === b.dataset.id);
     if (await confirmar({ titulo: 'Anular venta', texto: `¿Anular la venta de las ${v.hora} (${fPesos(v.total)})? Vuelve el stock y deja de contar en la caja.`, ok: 'Anular', peligro: true }))
@@ -5723,17 +5722,20 @@ const ACCIONES = {
     guardarConfig({ diasPorVencer: +pv.value, diasGracia: +gr.value, renovacion: document.querySelector('[name=cfg-ren]:checked').value }); avisar('Reglas guardadas. Los estados se recalcularon.');
   },
   'cargar-prueba': async () => {
-    if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan profes, clases y planes ficticios en Morón y Haedo, marcados como <b>de prueba</b>. Lo real no se toca.', ok: 'Cargar' })) return;
-    SEDES.forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id);
-      ['profes', 'clases', 'planes'].forEach(col => e[col].forEach(r => { const id = 'prueba-' + r.id; if (d[col].some(y => y.id === id)) return;
-        d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: 'prueba-' + r.profeId } : {}), creado: Date.now() }); }));
+    if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan en Morón y Haedo profes, clases y planes ficticios, y alumnos de prueba con sus cuotas y reservas de <b>la semana pasada, hoy y esta semana</b> (con asistencia). Todo queda marcado como <b>de prueba</b>; lo real no se toca.', ok: 'Cargar' })) return;
+    const desde = sumarDias(lunesDe(hoyISO()), -7), hasta = sumarDias(lunesDe(hoyISO()), 6), P = id => id ? 'prueba-' + id : id;
+    SEDES.forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id), socios = new Set(e.socios.slice(0, 16).map(so => so.id));
+      const meter = (col, filtro = () => true) => e[col].filter(filtro).forEach(r => { const id = P(r.id); if (d[col].some(y => y.id === id)) return;
+        d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: P(r.profeId) } : {}), ...(r.claseId ? { claseId: P(r.claseId) } : {}), ...(r.socioId ? { socioId: P(r.socioId) } : {}), ...(r.planId ? { planId: P(r.planId) } : {}) }); });
+      meter('profes'); meter('clases'); meter('planes'); meter('socios', so => socios.has(so.id));
+      meter('pagos', pg => socios.has(pg.socioId)); meter('reservas', rs => socios.has(rs.socioId) && rs.fecha >= desde && rs.fecha <= hasta);
       guardarDatos(d); });
     render(); avisar('Clases de prueba cargadas en las dos sedes.'); },
   'borrar-prueba': async () => {
     if (!cuentaPrueba()) return avisar('No hay nada de prueba cargado.');
-    if (!await confirmar({ titulo: 'Borrar lo de prueba', texto: `Se borran ${cuentaPrueba()} registros de prueba (profes, clases, planes y las reservas y pagos hechos sobre ellos) de las dos sedes. Lo real no se toca.`, ok: 'Borrar', peligro: true })) return;
+    if (!await confirmar({ titulo: 'Borrar lo de prueba', texto: `Se borran ${cuentaPrueba()} registros de prueba (profes, clases, planes, alumnos de prueba y las reservas y pagos hechos sobre ellos) de las dos sedes. Lo real no se toca.`, ok: 'Borrar', peligro: true })) return;
     SEDES.forEach(x => { const d = obtenerDatos(x.id), clases = new Set(d.clases.filter(c => c.prueba).map(c => c.id)), planes = new Set(d.planes.filter(p => p.prueba).map(p => p.id));
-      ['profes', 'clases', 'planes'].forEach(col => { d[col] = d[col].filter(r => !r.prueba); });
+      ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].forEach(col => { d[col] = d[col].filter(r => !r.prueba); });
       d.reservas = d.reservas.filter(r => !clases.has(r.claseId)); d.pagos = d.pagos.filter(p => !planes.has(p.planId));
       d.socios.forEach(so => { if (planes.has(so.planId)) so.planId = ''; });
       guardarDatos(d); });
@@ -5900,7 +5902,7 @@ document.addEventListener('submit', async e => {
   catch (x) { b.disabled = false; b.textContent = 'Crear perfil de dueño'; document.getElementById('pd-clave-error').textContent = x.message; }
 });
 
-const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
+const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes', 'socios', 'pagos', 'reservas'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
 /* Eventos globales */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act],[data-socio],[data-tab],[data-pago]'); if (!b || b.closest('.capa')) return;
