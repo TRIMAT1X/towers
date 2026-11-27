@@ -3283,7 +3283,7 @@ const FIREBASE_CONFIG = {
   appId: '1:655545596227:web:8fa2a9f0946cefc70157f6'
 };
 const DOMINIO_LOGIN = 'towers-box.app';
-const COLS = ['planes', 'profes', 'clases', 'excepciones', 'socios', 'pagos', 'reservas', 'wods', 'productos', 'ventas', 'gastos', 'interesados'];
+const COLS = ['planes', 'profes', 'clases', 'excepciones', 'socios', 'pagos', 'reservas', 'wods', 'productos', 'ventas', 'gastos', 'interesados', 'avisos'];
 const COLS_PUBLICAS = ['planes', 'profes', 'clases', 'excepciones', 'wods', 'productos'];
 let _caches = {}, _general = null, _sinGuardar = false, sedeActual = null, _usuarios = null;
 /* El navegador solo guarda preferencias de pantalla (sede elegida, etc.) */
@@ -3447,6 +3447,12 @@ async function suscribir() {
       if (n >= 1 || COLS_PUBLICAS.includes(col)) { /* todo */ }
       else if (yo && col === 'reservas') { /* todas: para ver los cupos */ }
       else if (yo && ['socios', 'pagos', 'ventas'].includes(col)) q = FB.query(q, FB.where('dni', '==', yo.dni));
+      else if (yo && col === 'avisos') { // los avisos para todos + los que llevan su DNI
+        const partes = { t: [], m: [] }, unir = () => { const m = new Map(); [...partes.t, ...partes.m].forEach(a => m.set(a.id, a)); cacheSede(s.id).avisos = [...m.values()]; };
+        esp.push(escuchar(FB.query(q, FB.where('para', '==', 'todos')), snap => { partes.t = snap.docs.map(x => ({ ...x.data(), id: x.id })); unir(); }));
+        esp.push(escuchar(FB.query(q, FB.where('dnis', 'array-contains', yo.dni)), snap => { partes.m = snap.docs.map(x => ({ ...x.data(), id: x.id })); unir(); }));
+        return;
+      }
       else return;
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
@@ -3561,7 +3567,7 @@ const RANGOS = {
   dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
 };
 const nivel = u => RANGOS[u?.rango]?.n ?? 0;
-const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: false };
+const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: true }; // todas activas
 /** RANGOS · quién puede modificar (rango o contraseña) a quién:
  *  - Nadie se modifica el rango a sí mismo.
  *  - Los 2 perfiles de dueño son intocables: ningún otro jefe los puede modificar.
@@ -5796,6 +5802,78 @@ Object.assign(ACCIONES, {
   'usr-filtro': b => { estadoUsr.rango = b.dataset.r; actualizarUsuarios(); },
   'k-cliente': () => elegirSocio({ titulo: '¿A nombre de quién va la venta?', alElegir: s => { estadoKiosco.cliente = s.id; render(); } }),
   'k-visitante': () => { estadoKiosco.cliente = 'visitante'; render(); }
+});
+
+/* =====================================================================
+   AVISOS (Staff → Avisos): mensajes del box a los alumnos.
+   Llegan al instante a la app del celular (campanita + notificación).
+   Mail y WhatsApp: por ahora se abren armados para mandarlos desde tu
+   cuenta (el envío automático necesita un servicio aparte).
+   ===================================================================== */
+Object.assign(ICONOS, { avisos: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' });
+MODULOS.splice(MODULOS.findIndex(m => m.id === 'interesados'), 0, { id: 'avisos', t: 'Avisos', d: 'Mensajes a los alumnos' });
+const estadoAviso = { para: 'todos', socio: null, clase: '', fecha: hoyISO() };
+/** Destinatarios del aviso: { para: 'todos' } o { para: 'lista', socios: [...] } */
+function destinatariosAviso(d) {
+  const ea = estadoAviso;
+  if (ea.para === 'todos') return { para: 'todos', socios: d.socios.filter(s => s.situacion !== 'baja') };
+  if (ea.para === 'socio') { const s = d.socios.find(x => x.id === ea.socio); return { para: 'lista', socios: s ? [s] : [] }; }
+  const ids = new Set(d.reservas.filter(r => r.claseId === ea.clase && r.fecha === ea.fecha && r.estado === 'reservada').map(r => r.socioId));
+  return { para: 'lista', socios: d.socios.filter(s => ids.has(s.id)) };
+}
+Object.assign(VISTAS, {
+  avisos: {
+    html: () => { const d = obtenerDatos(), ea = estadoAviso, dest = destinatariosAviso(d), hoy = hoyISO();
+      const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, i)), clasesDia = d.clases.filter(c => c.activa !== false && c.dia === diaSemana(ea.fecha)).sort((a, b) => a.hora.localeCompare(b.hora));
+      if (ea.para === 'clase' && !clasesDia.some(c => c.id === ea.clase)) ea.clase = clasesDia[0]?.id || '';
+      const s = ea.socio && d.socios.find(x => x.id === ea.socio);
+      const opc = (v, t) => `<label class="opcion"><input type="radio" name="av-para" value="${v}"${ea.para === v ? ' checked' : ''}><span><b>${t}</b></span></label>`;
+      const lista = [...d.avisos].sort((a, b) => (b.creado || 0) - (a.creado || 0)).slice(0, 40);
+      return `<section class="wrap">${volver('menu', 'Inicio')}
+        <div class="cab"><div><p class="eyebrow">${esc(nombreSede())}</p><h1>Avisos</h1></div></div>
+        <p class="nota">Llegan al instante a la app del celular de cada alumno: les aparece en la campanita y, si tienen la app abierta o en segundo plano, como notificación del teléfono.</p>
+        <form id="f-aviso" class="bloque" novalidate><h2>Nuevo aviso</h2>
+          <div class="campo"><span class="eyebrow">Para</span><div class="roles">${opc('todos', 'Todos los alumnos de la sede')}${opc('clase', 'Los anotados en una clase')}${opc('socio', 'Un alumno')}</div></div>
+          ${ea.para === 'clase' ? `<div class="grid-2"><div class="campo"><label for="av-fecha">Día</label><select id="av-fecha">${dias.map(f => `<option value="${f}"${f === ea.fecha ? ' selected' : ''}>${DIAS[diaSemana(f)]} ${fFecha(f).slice(0, 5)}</option>`).join('')}</select></div>
+            <div class="campo"><label for="av-clase">Clase</label><select id="av-clase">${clasesDia.map(c => `<option value="${c.id}"${c.id === ea.clase ? ' selected' : ''}>${c.hora} · ${esc(c.tipo)}</option>`).join('') || '<option value="">No hay clases ese día</option>'}</select></div></div>` : ''}
+          ${ea.para === 'socio' ? `<div class="campo">${s ? `<div class="cliente-sel"><span><b>${esc(s.nombre)} ${esc(s.apellido)}</b><small class="muted">DNI ${fDNI(s.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-socio">Cambiar</button></div>` : `<button type="button" class="btn btn-sec" data-act="av-socio">${ic('buscar')}Elegir alumno</button>`}</div>` : ''}
+          <p class="muted" style="margin:0">Le llega a <b>${dest.socios.length} ${dest.socios.length === 1 ? 'alumno' : 'alumnos'}</b>.</p>
+          <div class="campo"><label for="av-titulo">Título *</label><input id="av-titulo" type="text" maxlength="60" placeholder="Ej: Feriado del lunes"><p class="error" id="av-titulo-error"></p></div>
+          <div class="campo"><label for="av-texto">Mensaje *</label><textarea id="av-texto" maxlength="600" placeholder="Ej: El lunes 8 el box abre de 9 a 13. ¡Los esperamos!"></textarea><p class="error" id="av-texto-error"></p></div>
+          <div class="form-acciones"><button class="btn btn-pri">${ic('avisos')}Mandar aviso</button></div></form>
+        <h2 class="seccion">Mandados</h2>
+        <div class="renglones">${lista.map(a => `<div class="renglon"><span class="izq"><b>${esc(a.titulo)}</b><small class="muted">${fFecha(a.fecha)} ${a.hora || ''} · ${a.para === 'todos' ? 'Todos' : `${(a.dnis || []).length} ${(a.dnis || []).length === 1 ? 'alumno' : 'alumnos'}`}${a.detalle ? ' · ' + esc(a.detalle) : ''} · por ${esc(a.por || '')}</small><small>${esc(a.texto)}</small></span></div>`).join('') || '<p class="vacio">Todavía no mandaste avisos desde esta sede.</p>'}</div></section>`; },
+    luego: () => {
+      document.querySelectorAll('[name=av-para]').forEach(r => r.addEventListener('change', () => { estadoAviso.para = r.value; render(); }));
+      document.getElementById('av-fecha')?.addEventListener('change', e => { estadoAviso.fecha = e.target.value; render(); });
+      document.getElementById('av-clase')?.addEventListener('change', e => { estadoAviso.clase = e.target.value; render(); });
+    }
+  }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'f-aviso') return; e.preventDefault();
+  const d = obtenerDatos(), dest = destinatariosAviso(d), titulo = document.getElementById('av-titulo').value.trim(), texto = document.getElementById('av-texto').value.trim(), err = {};
+  if (!titulo) err['av-titulo'] = 'Poné un título.';
+  if (!texto) err['av-texto'] = 'Escribí el mensaje.';
+  ['av-titulo', 'av-texto'].forEach(k => { document.getElementById(k + '-error').textContent = err[k] || ''; document.getElementById(k).parentElement.classList.toggle('invalido', !!err[k]); });
+  if (Object.keys(err).length) return;
+  if (!dest.socios.length) return avisar(estadoAviso.para === 'socio' ? 'Elegí a qué alumno se lo mandás.' : 'No hay alumnos para mandarle ese aviso.');
+  const c = d.clases.find(x => x.id === estadoAviso.clase), yo = staffActual();
+  const detalle = estadoAviso.para === 'clase' && c ? `${c.tipo} ${DIAS[diaSemana(estadoAviso.fecha)]} ${fFecha(estadoAviso.fecha).slice(0, 5)} ${c.hora}` : estadoAviso.para === 'socio' ? `${dest.socios[0].nombre} ${dest.socios[0].apellido}` : '';
+  if (!await confirmar({ titulo: 'Mandar aviso', texto: `<b>${esc(titulo)}</b><br>${esc(texto)}<br><br>Le llega a ${dest.socios.length} ${dest.socios.length === 1 ? 'alumno' : 'alumnos'} en la app.`, ok: 'Mandar' })) return;
+  d.avisos.push({ id: nuevoId(), titulo, texto, para: dest.para, dnis: dest.para === 'todos' ? [] : dest.socios.map(s => s.dni), detalle, sede: sedeActual, fecha: hoyISO(), hora: ahoraHHMM(), por: yo ? nombreUsuario(yo) : '', creado: Date.now() });
+  guardarDatos(d); render();
+  // Mail y WhatsApp: se abren armados para mandarlos desde tu cuenta
+  const mails = dest.socios.map(s => s.email).filter(Boolean), uno = dest.socios.length === 1 ? dest.socios[0] : null, tel = uno && normalizarTel(uno.tel);
+  const asunto = encodeURIComponent(`${general().nombre}: ${titulo}`), cuerpo = encodeURIComponent(texto);
+  dialogo(`<h2>Aviso mandado</h2><p>Ya está en la app de ${dest.socios.length === 1 ? esc(uno.nombre) : `los ${dest.socios.length} alumnos`}. Si querés, mandalo también por:</p>
+    <div class="renglones">${mails.length ? `<a class="renglon" href="mailto:?bcc=${encodeURIComponent(mails.join(','))}&subject=${asunto}&body=${cuerpo}"><span class="izq"><b>Mail</b><small class="muted">${mails.length} ${mails.length === 1 ? 'dirección' : 'direcciones en copia oculta'}</small></span>${ic('flecha')}</a>` : ''}
+    ${tel ? `<a class="renglon" href="https://wa.me/${tel}?text=${encodeURIComponent(`*${titulo}*\n${texto}`)}" target="_blank" rel="noopener"><span class="izq"><b>WhatsApp</b><small class="muted">${esc(uno.tel)}</small></span>${ic('flecha')}</a>` : ''}
+    ${!mails.length && !tel ? '<p class="muted">No hay mails ni WhatsApp cargados para mandarlo por otro lado.</p>' : ''}</div>
+    <div class="botones"><button class="btn btn-pri" data-x="cerrar">Listo</button></div>`, () => {});
+});
+Object.assign(ACCIONES, {
+  'av-socio': () => elegirSocio({ titulo: '¿A qué alumno le mandás el aviso?', alElegir: s => { estadoAviso.socio = s.id; render(); } })
 });
 
 /* ---------- Primera puesta en marcha: el perfil del primer dueño ---------- */

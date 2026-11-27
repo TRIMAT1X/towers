@@ -34,7 +34,7 @@ service cloud.firestore {
               && !exists(rutaEstado()) && getAfter(rutaEstado()).data.duenos == [uid]));
       allow update: if logueado() && (
           // sus propios datos (nunca el rango ni el DNI)
-          (request.auth.uid == uid && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel', 'sede', 'notif']))
+          (request.auth.uid == uid && soloCambian(['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel', 'sede', 'notif', 'avisosVistos']))
           // rango, según la jerarquía
           || (request.auth.uid != uid && resource.data.intocable != true
               && soloCambian(['rango', 'rangoPor', 'rangoFecha', 'intocable']) && (
@@ -55,7 +55,8 @@ service cloud.firestore {
         allow read: if col in ['planes', 'clases', 'excepciones', 'profes', 'wods', 'productos']
                     || staff()
                     || (logueado() && col == 'reservas')
-                    || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni());
+                    || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni())
+                    || (logueado() && col == 'avisos' && (resource.data.para == 'todos' || miDni() in resource.data.dnis));
         allow write: if staff();
         // La página pública: "Quiero entrenar"
         allow create: if col == 'interesados' && request.resource.data.estado == 'nuevo';

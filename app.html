@@ -651,6 +651,14 @@ input:disabled{opacity:.6}
 @keyframes latido{50%{opacity:.35}}
 html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;background:var(--acento);animation:latido 1s ease-in-out infinite;z-index:999}
 .btn[disabled]{opacity:.6;pointer-events:none}
+
+/* Avisos */
+.cab-der{display:flex;align-items:center;gap:8px}
+.campana-btn{position:relative;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--linea);background:var(--panel);color:var(--texto);cursor:pointer}
+.campana-btn svg{width:20px;height:20px}
+.campana-btn .badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--acento);color:var(--sobre-acento);font-size:.72rem;font-weight:800;display:grid;place-items:center}
+.tarjeta.aviso.nuevo{border-color:var(--acento)}
+.tarjeta.hoy-clase{border-left:4px solid var(--acento)}
 </style>
 </head>
 <body>
@@ -3386,7 +3394,7 @@ const FIREBASE_CONFIG = {
   appId: '1:655545596227:web:8fa2a9f0946cefc70157f6'
 };
 const DOMINIO_LOGIN = 'towers-box.app';
-const COLS = ['planes', 'profes', 'clases', 'excepciones', 'socios', 'pagos', 'reservas', 'wods', 'productos', 'ventas', 'gastos', 'interesados'];
+const COLS = ['planes', 'profes', 'clases', 'excepciones', 'socios', 'pagos', 'reservas', 'wods', 'productos', 'ventas', 'gastos', 'interesados', 'avisos'];
 const COLS_PUBLICAS = ['planes', 'profes', 'clases', 'excepciones', 'wods', 'productos'];
 let _caches = {}, _general = null, _sinGuardar = false, sedeActual = null, _usuarios = null;
 /* El navegador solo guarda preferencias de pantalla (sede elegida, etc.) */
@@ -3550,6 +3558,12 @@ async function suscribir() {
       if (n >= 1 || COLS_PUBLICAS.includes(col)) { /* todo */ }
       else if (yo && col === 'reservas') { /* todas: para ver los cupos */ }
       else if (yo && ['socios', 'pagos', 'ventas'].includes(col)) q = FB.query(q, FB.where('dni', '==', yo.dni));
+      else if (yo && col === 'avisos') { // los avisos para todos + los que llevan su DNI
+        const partes = { t: [], m: [] }, unir = () => { const m = new Map(); [...partes.t, ...partes.m].forEach(a => m.set(a.id, a)); cacheSede(s.id).avisos = [...m.values()]; };
+        esp.push(escuchar(FB.query(q, FB.where('para', '==', 'todos')), snap => { partes.t = snap.docs.map(x => ({ ...x.data(), id: x.id })); unir(); }));
+        esp.push(escuchar(FB.query(q, FB.where('dnis', 'array-contains', yo.dni)), snap => { partes.m = snap.docs.map(x => ({ ...x.data(), id: x.id })); unir(); }));
+        return;
+      }
       else return;
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
@@ -4099,7 +4113,7 @@ const RANGOS = {
   dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
 };
 const nivel = u => RANGOS[u?.rango]?.n ?? 0;
-const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: false };
+const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: true }; // todas activas
 /** RANGOS · quién puede modificar (rango o contraseña) a quién:
  *  - Nadie se modifica el rango a sí mismo.
  *  - Los 2 perfiles de dueño son intocables: ningún otro jefe los puede modificar.
@@ -4234,7 +4248,7 @@ function preguntar({ titulo, texto, si, no = 'Volver', peligro }) {
 function cabecera(u) {
   const s = sedeInfo(sedeActual);
   return `<header class="app-cab"><span class="marca">${logo('chico')}<span class="marca-nombre">${esc(general().nombre)}</span></span>
-    <button class="sede-btn" data-act="elegir-sede" style="--sede:${s.color}" aria-label="Sede: ${esc(s.nombre)}. Cambiar">${ic('pin')}<span>${esc(s.corto)}</span></button></header>`;
+    <span class="cab-der"><button class="campana-btn" data-ir="avisos" aria-label="Avisos">${ic('campana')}${(n => n ? `<span class="badge">${n > 9 ? '9+' : n}</span>` : '')(avisosSinLeer(u).length)}</button><button class="sede-btn" data-act="elegir-sede" style="--sede:${s.color}" aria-label="Sede: ${esc(s.nombre)}. Cambiar">${ic('pin')}<span>${esc(s.corto)}</span></button></span></header>`;
 }
 const TABS = [['inicio', 'Inicio', 'casa'], ['clases', 'Clases', 'clases'], ['pagos', 'Mis pagos', 'pagos'], ['perfil', 'Perfil', 'perfil']];
 const tabbar = () => `<nav class="tabbar" aria-label="Secciones">${TABS.map(([n, t, i]) => `<button data-ir="${n}"${vista.n === n || vista.n.startsWith(n + '-') ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</nav>`;
@@ -4321,11 +4335,11 @@ const VISTAS = {
   inicio: {
     html: (v, u) => {
       const d = obtenerDatos(), s = socioDe(u, sedeActual), hoy = hoyISO(), h = deISO(hoy), wod = wodDe(hoy, d);
-      let cuerpo = '';
-      if (!s) cuerpo = noSocio(u);
+      let cuerpo = tarjetasAviso(u);
+      if (!s) cuerpo += noSocio(u);
       else {
         const prox = proximasReservas(s, d)[0];
-        cuerpo = tarjetaCuota(s, d)
+        cuerpo += tarjetaCuota(s, d)
           + (aptoVencido(s) ? `<div class="alerta">${ic('alerta')}<span>Tu apto médico venció el ${fFecha(s.aptoVence)}. Traé uno nuevo a recepción.</span></div>` : '')
           + `<div class="tarjeta"><span class="eyebrow">Mi próxima clase</span>${prox ? `<b class="t-grande">${DIAS[diaSemana(prox.fecha)]} ${fFecha(prox.fecha).slice(0, 5)} · ${prox.clase.hora}</b><span>${esc(prox.clase.tipo)} · <span class="muted">${esc(nombreProfe(prox.profeId, d))}</span></span>` : '<span class="muted">No tenés clases reservadas.</span>'}
             <button class="btn btn-pri" data-ir="clases">${ic('clases')}${prox ? 'Ver clases' : 'Reservar una clase'}</button></div>`;
@@ -4387,7 +4401,7 @@ const VISTAS = {
       const item = (ir, icono, t, d) => `<button class="item" data-ir="${ir}">${ic(icono)}<span><b>${t}</b><small class="muted">${d}</small></span>${ic('flecha')}</button>`;
       return `<section class="pant"><div class="perfil-cab"><span class="avatar">${iniciales(nombreUsuario(u))}</span><div><h1>${esc(nombreUsuario(u))}</h1><div class="fila-chips">${chipRango(u) || '<span class="rango">Usuario</span>'}${sedes.map(x => `<span class="sede-mini" style="--sede:${x.color}">${esc(x.corto)}</span>`).join('')}</div></div></div>
         <dl class="datos-perfil"><div><dt>DNI</dt><dd class="num">${fDNI(u.dni)}</dd></div><div><dt>Alta</dt><dd>${MESES_CAP[a.getMonth()].slice(0, 3)}. ${a.getFullYear()}</dd></div><div><dt>Celular</dt><dd>${esc(u.tel || '—')}</dd></div></dl>
-        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-notif', 'campana', 'Notificaciones', 'Qué avisos querés recibir')}
+        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('avisos', 'campana', 'Avisos del box', 'Mensajes y novedades')}
           ${entraAGestion(u) ? `<a class="item" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}<span><b>Panel de gestión</b><small class="muted">Para ${RANGOS[u.rango].t.toLowerCase()}s y dueños</small></span>${ic('flecha')}</a>` : ''}</div>
         <a class="btn btn-sec ancho" href="${URL_GESTION}"${DESTINO_LINK}>${ic('casa')}Inicio del box (web)</a><button class="btn btn-sec ancho" data-act="salir">${ic('salir')}Cerrar sesión</button></section>`;
     }
@@ -4398,7 +4412,8 @@ const VISTAS = {
       <fieldset class="grupo"><legend>${ic('wa')}Contacto</legend>${campo('pd-tel', 'Celular (WhatsApp) *', u.tel, 'inputmode="tel" autocomplete="tel"')}${campo('pd-email', 'Email *', u.email, 'type="email" autocomplete="email"')}</fieldset>
       <fieldset class="grupo"><legend>${ic('alerta')}Contacto de emergencia</legend>${campo('pd-en', 'Nombre', u.emergNombre)}${campo('pd-et', 'Teléfono', u.emergTel, 'inputmode="tel"')}</fieldset>
       <fieldset class="grupo"><legend>${ic('id')}Datos personales</legend>${campo('pd-nac', 'Fecha de nacimiento', u.nacimiento, 'type="date"')}${campo('pd-dni', 'DNI', fDNI(u.dni), 'disabled', 'El DNI es tu usuario: para cambiarlo, pedilo en recepción.')}</fieldset>
-      <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button><button class="btn btn-pri">Guardar</button></div></form></section>`,
+      <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button><button class="btn btn-pri">Guardar</button></div></form>
+      <button class="link chico" data-ir="perfil-notif" style="align-self:center;margin-top:28px;opacity:.6">Preferencias de notificaciones</button></section>`,
     luego: (v, u) => document.getElementById('f-datos').addEventListener('submit', e => { e.preventDefault();
       const err = {}, tel = val('pd-tel');
       if (!val('pd-nombre')) err['pd-nombre'] = 'Completá tu nombre.';
@@ -4430,14 +4445,18 @@ const VISTAS = {
     })
   },
   'perfil-notif': {
-    html: (v, u) => { const n = { ...NOTIF_INICIAL, ...u.notif };
+    html: (v, u) => { const n = notifDe(u);
       const fila = (k, t, d) => `<label class="notif"><span><b>${t}</b><small class="muted">${d}</small></span><input type="checkbox" class="switch" name="${k}"${n[k] ? ' checked' : ''}></label>`;
-      return `<section class="pant">${volverA('perfil')}<h1>Notificaciones</h1><p class="muted" style="margin:0">Elegí qué avisos querés recibir de ${esc(general().nombre)}.</p>
-        <form id="f-notif" class="form-app" novalidate><div class="items">${fila('claseCancelada', 'Clase cancelada', 'Si se suspende una clase que reservaste.')}${fila('vencimiento', 'Vencimiento de la cuota', 'Unos días antes de que venza.')}${fila('avisos', 'Avisos del box', 'Feriados, cambios de horario y novedades.')}${fila('antesClase', 'Recordatorio de clase', 'Un rato antes de cada clase reservada.')}</div>
-        <p class="nota">En el boceto se guarda tu elección. Los avisos de verdad (en la app o por WhatsApp) llegan con la versión real.</p>
-        <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button><button class="btn btn-pri">Guardar</button></div></form></section>`; },
-    luego: (v, u) => document.getElementById('f-notif').addEventListener('submit', e => { e.preventDefault();
-      u.notif = Object.fromEntries([...e.target.querySelectorAll('.switch')].map(c => [c.name, c.checked])); guardarUsuarios(); avisar('Preferencias guardadas.'); ir('perfil'); })
+      return `<section class="pant">${volverA('perfil-datos')}<h1>Notificaciones</h1><p class="muted" style="margin:0">Te recomendamos dejarlas todas activas para no perderte nada de ${esc(general().nombre)}.</p>
+        <form id="f-notif" class="form-app" novalidate><div class="items">
+          <label class="notif"><span><b>Avisos del box</b><small class="muted">Mensajes del staff: feriados, cambios de horario, novedades. Siempre activos.</small></span><input type="checkbox" class="switch" checked disabled></label>
+          ${fila('antesClase', 'Recordatorio de clase', 'A las 8 del día de tu clase y 1 h 30 antes.')}${fila('claseCancelada', 'Clase cancelada', 'Si se suspende una clase que reservaste.')}${fila('vencimiento', 'Vencimiento de la cuota', 'Unos días antes de que venza.')}</div>
+        <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil-datos">Volver</button><button class="btn btn-pri">Guardar</button></div></form></section>`; },
+    luego: (v, u) => document.getElementById('f-notif').addEventListener('submit', async e => { e.preventDefault();
+      const nuevo = { ...notifDe(u), ...Object.fromEntries([...e.target.querySelectorAll('.switch[name]')].map(c => [c.name, c.checked])), avisos: true };
+      const apaga = Object.keys(nuevo).filter(k => notifDe(u)[k] && !nuevo[k]);
+      if (apaga.length && !await preguntar({ titulo: '¿Seguro que las apagás?', texto: 'Te podés perder recordatorios de tus clases, cancelaciones o el aviso de que se te vence la cuota.', si: 'Sí, apagarlas', no: 'Dejarlas activas', peligro: true })) return ir('perfil');
+      u.notif = nuevo; guardarUsuarios(); avisar('Preferencias guardadas.'); ir('perfil'); })
   }
 };
 const volverA = n => `<button class="volver" data-ir="${n}">${ic('atras')}Volver</button>`;
@@ -4531,6 +4550,7 @@ function render() {
   const v = VISTAS[vista.n];
   app.innerHTML = banda + cabecera(u) + `<main>${v.html(vista, u)}</main>` + tabbar();
   v.luego?.(vista, u);
+  setTimeout(revisarNotificaciones, 0);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act]'); if (!b || b.closest('.capa')) return;
@@ -4538,6 +4558,88 @@ document.addEventListener('click', e => {
   ACCIONES[b.dataset.act]?.(b, e);
 });
 render();
+
+/* =====================================================================
+   AVISOS Y RECORDATORIOS EN EL CELU
+   - Avisos del box (los manda el staff): campanita con los no leídos y
+     notificación del teléfono apenas llegan.
+   - Recordatorios de clase: a las 8:00 del día de la clase y 1 h 30 antes.
+   Las notificaciones salen mientras la app esté abierta o en segundo plano.
+   Con la app cerrada del todo hace falta un servidor (ver propuesta).
+   ===================================================================== */
+const notifDe = u => ({ ...NOTIF_INICIAL, ...(u?.notif || {}) });
+/** Avisos que le tocan al usuario, del más nuevo al más viejo. */
+function misAvisos(u) {
+  if (!u) return [];
+  const out = [];
+  SEDES.forEach(x => { const d = obtenerDatos(x.id), es = !!socioDe(u, x.id) || u.sede === x.id;
+    (d.avisos || []).forEach(a => { if (a.para === 'todos' ? es : (a.dnis || []).includes(u.dni)) out.push({ ...a, sede: x.id }); }); });
+  return out.sort((a, b) => (b.creado || 0) - (a.creado || 0));
+}
+const avisosSinLeer = u => misAvisos(u).filter(a => (a.creado || 0) > (u.avisosVistos || 0));
+/** Clases reservadas de hoy (las dos sedes) que todavía no empezaron. */
+function clasesDeHoy(u) {
+  const out = [];
+  SEDES.forEach(x => { const d = obtenerDatos(x.id), s = socioDe(u, x.id); if (!s) return;
+    d.reservas.filter(r => r.socioId === s.id && r.estado === 'reservada' && r.fecha === hoyISO()).forEach(r => {
+      const c = d.clases.find(y => y.id === r.claseId); if (!c) return; const ses = sesion(c, r.fecha, d);
+      if (!ses.cancelada && !ses.terminada) out.push({ ses, sede: x, profe: nombreProfe(ses.profeId, d), clave: `${x.id}|${r.claseId}|${r.fecha}` });
+    }); });
+  return out.sort((a, b) => a.ses.inicio - b.ses.inicio);
+}
+const textoRecordatorio = c => `Hoy a las ${c.ses.clase.hora} tenés ${c.ses.clase.tipo} con ${c.profe} en ${c.sede.corto}. ¡Te esperamos!`;
+
+/* ---------- Notificaciones del teléfono ---------- */
+let _sw = null;
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => { _sw = r; }).catch(() => {});
+const puedeNotificar = () => 'Notification' in window;
+async function notificar(titulo, texto, tag) {
+  avisar(`${titulo}: ${texto}`);
+  if (!puedeNotificar() || Notification.permission !== 'granted') return;
+  const op = { body: texto, tag, icon: LOGO_ORIGINAL, badge: LOGO_ORIGINAL, vibrate: [200, 100, 200] };
+  try { const r = _sw || await navigator.serviceWorker?.ready; if (r) return r.showNotification(titulo, op); } catch (e) {}
+  try { new Notification(titulo, op); } catch (e) {}
+}
+const yaAvisado = k => { try { return !!localStorage.getItem('towers-noti-' + k); } catch (e) { return false; } };
+const marcarAvisado = k => { try { localStorage.setItem('towers-noti-' + k, '1'); } catch (e) {} };
+let _avisosConocidos = null;
+/** Se fija si llegaron avisos nuevos y si toca algún recordatorio de clase. */
+function revisarNotificaciones() {
+  const u = usuarioActual(); if (!u || !nube.listo) { _avisosConocidos = null; return; }
+  const n = notifDe(u), lista = misAvisos(u);
+  if (_avisosConocidos) lista.forEach(a => { if (!_avisosConocidos.has(a.id) && !yaAvisado('av' + a.id)) { marcarAvisado('av' + a.id); notificar(a.titulo, a.texto, 'av' + a.id); } });
+  _avisosConocidos = new Set(lista.map(a => a.id));
+  if (!n.antesClase) return;
+  const ahora = new Date(), ocho = new Date(); ocho.setHours(8, 0, 0, 0);
+  clasesDeHoy(u).forEach(c => {
+    if (ahora >= c.ses.inicio) return; // ya empezó
+    if (ahora >= new Date(c.ses.inicio - 90 * 60000)) { if (!yaAvisado('90|' + c.clave)) { marcarAvisado('90|' + c.clave); marcarAvisado('8|' + c.clave); notificar(`Tu clase es a las ${c.ses.clase.hora}`, `${c.ses.clase.tipo} con ${c.profe} en ${c.sede.corto}. ¡Te esperamos!`, '90|' + c.clave); } }
+    else if (ahora >= ocho && !yaAvisado('8|' + c.clave)) { marcarAvisado('8|' + c.clave); notificar('Hoy tenés clase', textoRecordatorio(c), '8|' + c.clave); }
+  });
+}
+setInterval(revisarNotificaciones, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNotificaciones(); });
+
+/* ---------- Pantallas ---------- */
+Object.assign(VISTAS, {
+  avisos: {
+    html: (v, u) => { const l = misAvisos(u), visto = u.avisosVistos || 0;
+      return `<section class="pant">${volverA('inicio')}<h1>Avisos</h1>
+        ${l.map(a => `<div class="tarjeta aviso${(a.creado || 0) > visto ? ' nuevo' : ''}"><span class="eyebrow">${fFecha(a.fecha)} ${a.hora || ''} · ${esc(sedeInfo(a.sede)?.corto || '')}</span><b>${esc(a.titulo)}</b><span>${esc(a.texto)}</span></div>`).join('') || '<p class="vacio">Todavía no hay avisos del box.</p>'}</section>`; },
+    luego: (v, u) => { const l = misAvisos(u); if (l.length && (l[0].creado || 0) > (u.avisosVistos || 0)) { u.avisosVistos = l[0].creado; guardarUsuarios(); } }
+  }
+});
+/** Tarjetas de arriba del Inicio: permiso de notificaciones y clase de hoy. */
+function tarjetasAviso(u) {
+  let h = '';
+  if (puedeNotificar() && Notification.permission === 'default') h += `<div class="tarjeta destacada"><span class="eyebrow">Notificaciones</span><b>Activá los avisos del box</b><span class="muted">Te avisamos de tus clases, cambios de horario y novedades.</span><button class="btn btn-pri" data-act="permiso-notif">${ic('campana')}Activar notificaciones</button></div>`;
+  else if (puedeNotificar() && Notification.permission === 'denied') h += `<div class="alerta">${ic('alerta')}<span>Tenés las notificaciones bloqueadas para esta app. Activalas desde los ajustes del navegador (candado al lado de la dirección → Notificaciones → Permitir).</span></div>`;
+  clasesDeHoy(u).slice(0, 2).forEach(c => { h += `<div class="tarjeta hoy-clase"><span class="eyebrow">Hoy · ${c.ses.clase.hora}</span><b>${esc(c.ses.clase.tipo)} con ${esc(c.profe)}</b><span>¡Te esperamos!</span></div>`; });
+  return h;
+}
+Object.assign(ACCIONES, {
+  'permiso-notif': async () => { try { await Notification.requestPermission(); } catch (e) {} render(); if (Notification.permission === 'granted') notificar('¡Listo!', 'Ya vas a recibir los avisos del box.', 'ok'); }
+});
 
 </script>
 </body>
