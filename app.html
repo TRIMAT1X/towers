@@ -4156,6 +4156,23 @@ function guardarPerfil(u, cambios) {
 /** Compras del kiosco a nombre de un socio. */
 const comprasDe = (socioId, d = obtenerDatos()) => d.ventas.filter(v => v.socioId === socioId).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
 
+/** TELÉFONOS: mientras se escribe se ponen solos los guiones (11-5555-1234 · 221-555-1234).
+ *  Con 11 adelante: 2-4-4. Otros códigos de área: 3-3-4. Se aplica a todos los campos de teléfono. */
+function formatoTel(t) {
+  let n = String(t || '').replace(/\D/g, '');
+  if (n.startsWith('549') && n.length > 10) n = n.slice(3); else if (n.startsWith('54') && n.length > 10) n = n.slice(2);
+  n = n.replace(/^0+/, '').slice(0, 10);
+  const g = /^1[15]/.test(n) ? [2, 4, 4] : [3, 3, 4], partes = []; let i = 0;
+  for (const L of g) { if (i >= n.length) break; partes.push(n.slice(i, i + L)); i += L; }
+  return partes.join('-');
+}
+document.addEventListener('input', e => {
+  const c = e.target; if (!c.matches?.('input[type=tel], input[inputmode=tel]')) return;
+  const antes = c.value.slice(0, c.selectionStart ?? c.value.length).replace(/\D/g, '').length, nuevo = formatoTel(c.value);
+  if (nuevo === c.value) return;
+  c.value = nuevo; let pos = 0, cuenta = 0; while (pos < nuevo.length && cuenta < antes) { if (/\d/.test(nuevo[pos])) cuenta++; pos++; }
+  try { c.setSelectionRange(pos, pos); } catch (x) {}
+}, true);
 
 /* =====================================================================
    APP DEL CELULAR · alumnos, empleados y dueños entran con DNI + contraseña
@@ -4270,8 +4287,8 @@ const VISTAS = {
         <h2 class="seccion">2 · Tus datos</h2>
         ${campo('cr-nombre', 'Nombre *', '', 'autocomplete="given-name"')}${campo('cr-apellido', 'Apellido *', '', 'autocomplete="family-name"')}
         ${campo('cr-dni', 'DNI *', '', 'inputmode="numeric" maxlength="10" placeholder="Sin puntos"', 'Es tu usuario para entrar.')}
-        ${campo('cr-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11 5555-1234"')}
-        ${campo('cr-email', 'Email (opcional)', '', 'type="email" autocomplete="email"')}
+        ${campo('cr-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11-5555-1234"')}
+        ${campo('cr-email', 'Email *', '', 'type="email" autocomplete="email" placeholder="nombre@gmail.com"')}
         ${campo('cr-nac', 'Fecha de nacimiento', '', 'type="date"')}
         <h2 class="seccion">3 · Tu contraseña</h2>
         ${campoClave('cr-clave', 'Contraseña *', 'new-password', 'Al menos 6 caracteres.')}${campoClave('cr-clave2', 'Repetí la contraseña *', 'new-password')}
@@ -4284,7 +4301,7 @@ const VISTAS = {
       if (!val('cr-apellido')) err['cr-apellido'] = 'Completá tu apellido.';
       if (!dni) err['cr-dni'] = 'Completá tu DNI.'; else if (dni.length < 7 || dni.length > 8) err['cr-dni'] = 'El DNI tiene 7 u 8 números.';
       if (!tel) err['cr-tel'] = 'Completá tu celular.'; else if (!normalizarTel(tel)) err['cr-tel'] = 'Poné código de área y número (ej. 11 5555-1234).';
-      if (val('cr-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('cr-email'))) err['cr-email'] = 'El email no parece válido.';
+      if (!val('cr-email')) err['cr-email'] = 'Completá tu email.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('cr-email'))) err['cr-email'] = 'El email no parece válido.';
       if (val('cr-nac') && val('cr-nac') > hoyISO()) err['cr-nac'] = 'La fecha no puede ser futura.';
       if (clave.length < 6) err['cr-clave'] = 'Usá al menos 6 caracteres.';
       if (document.getElementById('cr-clave2').value !== clave) err['cr-clave2'] = 'Las contraseñas no coinciden.';
@@ -4378,7 +4395,7 @@ const VISTAS = {
   'perfil-datos': {
     html: (v, u) => `<section class="pant">${volverA('perfil')}<h1>Mis datos</h1><form id="f-datos" class="form-app" novalidate>
       <fieldset class="grupo"><legend>${ic('perfil')}Perfil</legend>${campo('pd-nombre', 'Nombre *', u.nombre, 'autocomplete="given-name"')}${campo('pd-apellido', 'Apellido *', u.apellido, 'autocomplete="family-name"')}</fieldset>
-      <fieldset class="grupo"><legend>${ic('wa')}Contacto</legend>${campo('pd-tel', 'Celular (WhatsApp) *', u.tel, 'inputmode="tel" autocomplete="tel"')}${campo('pd-email', 'Email', u.email, 'type="email" autocomplete="email"')}</fieldset>
+      <fieldset class="grupo"><legend>${ic('wa')}Contacto</legend>${campo('pd-tel', 'Celular (WhatsApp) *', u.tel, 'inputmode="tel" autocomplete="tel"')}${campo('pd-email', 'Email *', u.email, 'type="email" autocomplete="email"')}</fieldset>
       <fieldset class="grupo"><legend>${ic('alerta')}Contacto de emergencia</legend>${campo('pd-en', 'Nombre', u.emergNombre)}${campo('pd-et', 'Teléfono', u.emergTel, 'inputmode="tel"')}</fieldset>
       <fieldset class="grupo"><legend>${ic('id')}Datos personales</legend>${campo('pd-nac', 'Fecha de nacimiento', u.nacimiento, 'type="date"')}${campo('pd-dni', 'DNI', fDNI(u.dni), 'disabled', 'El DNI es tu usuario: para cambiarlo, pedilo en recepción.')}</fieldset>
       <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button><button class="btn btn-pri">Guardar</button></div></form></section>`,
@@ -4387,7 +4404,7 @@ const VISTAS = {
       if (!val('pd-nombre')) err['pd-nombre'] = 'Completá tu nombre.';
       if (!val('pd-apellido')) err['pd-apellido'] = 'Completá tu apellido.';
       if (!tel) err['pd-tel'] = 'Completá tu celular.'; else if (!normalizarTel(tel)) err['pd-tel'] = 'Poné código de área y número (ej. 11 5555-1234).';
-      if (val('pd-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('pd-email'))) err['pd-email'] = 'El email no parece válido.';
+      if (!val('pd-email')) err['pd-email'] = 'Completá tu email.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('pd-email'))) err['pd-email'] = 'El email no parece válido.';
       if (val('pd-et') && !normalizarTel(val('pd-et'))) err['pd-et'] = 'Poné código de área y número.';
       if (val('pd-nac') && val('pd-nac') > hoyISO()) err['pd-nac'] = 'La fecha no puede ser futura.';
       if (!mostrarErrores(['pd-nombre', 'pd-apellido', 'pd-tel', 'pd-email', 'pd-et', 'pd-nac'], err)) return;

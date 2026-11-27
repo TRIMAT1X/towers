@@ -3618,6 +3618,23 @@ function guardarPerfil(u, cambios) {
 /** Compras del kiosco a nombre de un socio. */
 const comprasDe = (socioId, d = obtenerDatos()) => d.ventas.filter(v => v.socioId === socioId).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
 
+/** TELÉFONOS: mientras se escribe se ponen solos los guiones (11-5555-1234 · 221-555-1234).
+ *  Con 11 adelante: 2-4-4. Otros códigos de área: 3-3-4. Se aplica a todos los campos de teléfono. */
+function formatoTel(t) {
+  let n = String(t || '').replace(/\D/g, '');
+  if (n.startsWith('549') && n.length > 10) n = n.slice(3); else if (n.startsWith('54') && n.length > 10) n = n.slice(2);
+  n = n.replace(/^0+/, '').slice(0, 10);
+  const g = /^1[15]/.test(n) ? [2, 4, 4] : [3, 3, 4], partes = []; let i = 0;
+  for (const L of g) { if (i >= n.length) break; partes.push(n.slice(i, i + L)); i += L; }
+  return partes.join('-');
+}
+document.addEventListener('input', e => {
+  const c = e.target; if (!c.matches?.('input[type=tel], input[inputmode=tel]')) return;
+  const antes = c.value.slice(0, c.selectionStart ?? c.value.length).replace(/\D/g, '').length, nuevo = formatoTel(c.value);
+  if (nuevo === c.value) return;
+  c.value = nuevo; let pos = 0, cuenta = 0; while (pos < nuevo.length && cuenta < antes) { if (/\d/.test(nuevo[pos])) cuenta++; pos++; }
+  try { c.setSelectionRange(pos, pos); } catch (x) {}
+}, true);
 const URL_APP = 'app.html'; // la app del celular, en la misma dirección
 const DESTINO_LINK = '';
 
@@ -4030,7 +4047,7 @@ const VISTAS = {
     },
     luego: () => {
       const t = document.getElementById('f-socio-tel'), ay = document.getElementById('f-socio-tel-ayuda');
-      const mostrar = () => { const n = normalizarTel(t.value); ay.textContent = t.value ? (n ? 'WhatsApp: ' + telLegible(n) : 'Con código de área. Ej: 11 5555-1234') : 'Con código de área. Ej: 11 5555-1234'; };
+      const mostrar = () => { const n = normalizarTel(t.value); ay.textContent = t.value ? (n ? 'WhatsApp: ' + telLegible(n) : 'Con código de área. Ej: 11-5555-1234') : 'Con código de área. Ej: 11-5555-1234'; };
       t.addEventListener('input', mostrar); mostrar();
       document.getElementById('f-socio').addEventListener('submit', e => { e.preventDefault(); ACCIONES['guardar-socio'](); });
     }
@@ -4096,7 +4113,7 @@ const VISTAS = {
 const CAMPOS_SOCIO = [
   { s: 'Datos personales' }, { k: 'nombre', l: 'Nombre', req: 1, attrs: 'autocomplete="off"' }, { k: 'apellido', l: 'Apellido', req: 1, attrs: 'autocomplete="off"' },
   { k: 'dni', l: 'DNI', req: 1, ayuda: 'Solo números, sin puntos.', attrs: 'inputmode="numeric" maxlength="10"' }, { k: 'nacimiento', l: 'Fecha de nacimiento', tipo: 'date' },
-  { s: 'Contacto' }, { k: 'tel', l: 'Celular (WhatsApp)', req: 1, tipo: 'tel', ayuda: 'Con código de área. Ej: 11 5555-1234' }, { k: 'email', l: 'Email (opcional)', tipo: 'email' },
+  { s: 'Contacto' }, { k: 'tel', l: 'Celular (WhatsApp)', req: 1, tipo: 'tel', ayuda: 'Con código de área. Ej: 11-5555-1234' }, { k: 'email', l: 'Email (opcional)', tipo: 'email' },
   { k: 'emergNombre', l: 'Contacto de emergencia: nombre' }, { k: 'emergTel', l: 'Contacto de emergencia: teléfono', tipo: 'tel' },
   { s: 'Salud' }, { k: 'aptoVence', l: 'Vencimiento del apto médico', tipo: 'date' }, { k: 'observaciones', l: 'Lesiones / observaciones', tipo: 'textarea' },
   { s: 'Membresía' }, { k: 'alta', l: 'Fecha de alta', tipo: 'date', req: 1 },
@@ -4976,7 +4993,7 @@ Object.assign(VISTAS, {
 });
 const CAMPOS_PROFE = [
   { k: 'nombre', l: 'Nombre y apellido', req: 1, completo: 1, attrs: 'maxlength="50" autocomplete="off"' },
-  { k: 'telefono', l: 'Teléfono', tipo: 'tel', ayuda: 'Con código de área. Ej: 11 5555-1234' },
+  { k: 'telefono', l: 'Teléfono', tipo: 'tel', ayuda: 'Con código de área. Ej: 11-5555-1234' },
   { k: 'rol', l: 'Rol', req: 1, tipo: 'select', opts: () => Object.entries(ROLES) },
   { k: 'activo', l: 'Estado', tipo: 'select', opts: () => [['si', 'Activo'], ['no', 'Inactivo']] }
 ];
@@ -5235,7 +5252,7 @@ Object.assign(VISTAS, {
           <div class="campo completo" data-campo="sede"><span class="eyebrow" style="margin-bottom:6px">1 · Elegí tu sede *</span><div class="elegir-sede">${SEDES.map(s => `<label class="opcion" style="--sede:${s.color}"><input type="radio" name="sede" value="${s.id}"${sel === s.id ? ' checked' : ''}><span><b>${esc(s.nombre)}</b><br><small class="muted">${esc(s.direccion)}</small></span></label>`).join('')}</div><p class="error" id="r-sede-error"></p></div>
           <h2 class="seccion">2 · Tus datos</h2>
           ${campoTexto('r-nombre', 'Nombre *', '', 'autocomplete="given-name"')}${campoTexto('r-apellido', 'Apellido *', '', 'autocomplete="family-name"')}
-          ${campoTexto('r-dni', 'DNI *', '', 'inputmode="numeric" maxlength="10"')}${campoTexto('r-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11 5555-1234"')}
+          ${campoTexto('r-dni', 'DNI *', '', 'inputmode="numeric" maxlength="10"')}${campoTexto('r-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11-5555-1234"')}
           <div class="campo completo"><label for="r-email">Email (opcional)</label><input id="r-email" type="email" autocomplete="email"><p class="error" id="r-email-error"></p></div>
           <h2 class="seccion">3 · Contanos un poco</h2>
           <div class="campo"><label for="r-exp">¿Hiciste CrossFit antes?</label><select id="r-exp"><option>Nunca</option><option>Un poco</option><option>Sí, vengo de otro box</option></select></div>
@@ -5767,20 +5784,21 @@ function vPrimerDueno() {
   return `<div class="acceso">${logo('grande')}<span class="franja"></span><h1>Puesta en marcha</h1>
     <p class="muted" style="max-width:380px;margin:0">La base de datos está vacía. Creá el perfil del <b>primer dueño</b>: queda intocable. El segundo dueño lo nombrás después desde Usuarios.</p>
     <form id="f-primero" novalidate>
-      ${['nombre:Nombre', 'apellido:Apellido', 'dni:DNI', 'tel:Celular'].map(x => { const [k, t] = x.split(':'); return `<div class="campo"><label for="pd-${k}">${t}</label><input id="pd-${k}" type="text"${k === 'dni' ? ' inputmode="numeric" maxlength="10" placeholder="Sin puntos"' : k === 'tel' ? ' inputmode="tel"' : ''}><p class="error" id="pd-${k}-error"></p></div>`; }).join('')}
+      ${['nombre:Nombre', 'apellido:Apellido', 'dni:DNI', 'tel:Celular', 'email:Email'].map(x => { const [k, t] = x.split(':'); return `<div class="campo"><label for="pd-${k}">${t}</label><input id="pd-${k}" type="text"${k === 'dni' ? ' inputmode="numeric" maxlength="10" placeholder="Sin puntos"' : k === 'tel' ? ' inputmode="tel" placeholder="11-5555-1234"' : k === 'email' ? ' type="email" autocomplete="email"' : ''}><p class="error" id="pd-${k}-error"></p></div>`; }).join('')}
       <div class="campo"><label for="pd-clave">Contraseña (al menos 6 caracteres)</label><input id="pd-clave" type="password" autocomplete="new-password"><p class="error" id="pd-clave-error"></p></div>
       <button class="btn btn-pri ancho">Crear perfil de dueño</button></form></div>`;
 }
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'f-primero') return; e.preventDefault();
   const v = k => document.getElementById('pd-' + k).value.trim(), err = {}, dni = soloDigitos(v('dni'));
-  ['nombre', 'apellido', 'tel'].forEach(k => { if (!v(k)) err[k] = 'Completalo.'; });
+  ['nombre', 'apellido', 'tel', 'email'].forEach(k => { if (!v(k)) err[k] = 'Completalo.'; });
+  if (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) err.email = 'El email no parece válido.';
   if (dni.length < 7 || dni.length > 8) err.dni = 'El DNI tiene 7 u 8 números.';
   if (document.getElementById('pd-clave').value.length < 6) err.clave = 'Al menos 6 caracteres.';
-  ['nombre', 'apellido', 'dni', 'tel', 'clave'].forEach(k => { document.getElementById(`pd-${k}-error`).textContent = err[k] || ''; document.getElementById('pd-' + k).parentElement.classList.toggle('invalido', !!err[k]); });
+  ['nombre', 'apellido', 'dni', 'tel', 'email', 'clave'].forEach(k => { document.getElementById(`pd-${k}-error`).textContent = err[k] || ''; document.getElementById('pd-' + k).parentElement.classList.toggle('invalido', !!err[k]); });
   if (Object.keys(err).length) return;
   const b = e.target.querySelector('.btn-pri'); b.disabled = true; b.textContent = 'Creando…';
-  try { const u = await crearUsuario({ dueno: true, dni, nombre: v('nombre'), apellido: v('apellido'), tel: v('tel'), clave: document.getElementById('pd-clave').value, sede: 'moron' });
+  try { const u = await crearUsuario({ dueno: true, dni, nombre: v('nombre'), apellido: v('apellido'), tel: v('tel'), email: v('email'), clave: document.getElementById('pd-clave').value, sede: 'moron' });
     vista = { n: 'sedes' }; render(); avisar(`Listo, ${u.nombre}. Ya sos dueño.`); }
   catch (x) { b.disabled = false; b.textContent = 'Crear perfil de dueño'; document.getElementById('pd-clave-error').textContent = x.message; }
 });
