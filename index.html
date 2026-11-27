@@ -4095,8 +4095,11 @@ const VISTAS = {
           <label class="btn btn-sec" for="cfg-importar" style="margin:0">Importar respaldo (JSON)</label><input id="cfg-importar" type="file" accept="application/json,.json" hidden></div>
         <p class="nota">Si abrís la app desde el link de Claude, las descargas pueden estar bloqueadas. Desde la copia en tu compu funcionan.</p></div>
 
-      <div class="bloque"><h2>Datos de ejemplo</h2><p class="muted">Cada sede arranca con socios, planes, pagos, WOD y ventas ficticios para mostrarla. Los datos se guardan solo en este navegador.</p>
+      <div class="bloque"><h2>Datos de ejemplo</h2><p class="muted">Cada sede arranca con socios, planes, pagos, WOD y ventas ficticios para mostrarla. Ojo: reemplaza los datos reales de ${esc(nombreSede())}.</p>
         <div class="acciones"><button class="btn btn-sec" data-act="cargar-ejemplo">Cargar datos de ejemplo</button><button class="btn btn-peligro" data-act="borrar-todo">Borrar todo y empezar de cero</button></div></div>
+      <div class="bloque"><h2>Clases de prueba <span class="tag">Las dos sedes</span></h2><p class="muted">Carga profes, horarios de clases y planes ficticios en Morón y Haedo para probar las reservas desde el celu. No toca nada de lo real y se borra con un toque.</p>
+        ${(n => n ? `<p class="nota">Hay ${n} registros de prueba cargados.</p>` : '')(cuentaPrueba())}
+        <div class="acciones"><button class="btn btn-sec" data-act="cargar-prueba">Cargar clases de prueba</button><button class="btn btn-peligro" data-act="borrar-prueba">Borrar lo de prueba</button></div></div>
     </section>`; },
     luego: () => {
       const col = document.getElementById('cfg-acento'), hex = document.getElementById('cfg-acento-hex');
@@ -5713,6 +5716,22 @@ const ACCIONES = {
     if (!ok(pv) || !ok(gr)) return;
     guardarConfig({ diasPorVencer: +pv.value, diasGracia: +gr.value, renovacion: document.querySelector('[name=cfg-ren]:checked').value }); avisar('Reglas guardadas. Los estados se recalcularon.');
   },
+  'cargar-prueba': async () => {
+    if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan profes, clases y planes ficticios en Morón y Haedo, marcados como <b>de prueba</b>. Lo real no se toca.', ok: 'Cargar' })) return;
+    SEDES.forEach(x => { const d = obtenerDatos(x.id), e = datosEjemplo(d.config, x.id);
+      ['profes', 'clases', 'planes'].forEach(col => e[col].forEach(r => { const id = 'prueba-' + r.id; if (d[col].some(y => y.id === id)) return;
+        d[col].push({ ...r, id, prueba: true, ...(r.profeId ? { profeId: 'prueba-' + r.profeId } : {}), creado: Date.now() }); }));
+      guardarDatos(d); });
+    render(); avisar('Clases de prueba cargadas en las dos sedes.'); },
+  'borrar-prueba': async () => {
+    if (!cuentaPrueba()) return avisar('No hay nada de prueba cargado.');
+    if (!await confirmar({ titulo: 'Borrar lo de prueba', texto: `Se borran ${cuentaPrueba()} registros de prueba (profes, clases, planes y las reservas y pagos hechos sobre ellos) de las dos sedes. Lo real no se toca.`, ok: 'Borrar', peligro: true })) return;
+    SEDES.forEach(x => { const d = obtenerDatos(x.id), clases = new Set(d.clases.filter(c => c.prueba).map(c => c.id)), planes = new Set(d.planes.filter(p => p.prueba).map(p => p.id));
+      ['profes', 'clases', 'planes'].forEach(col => { d[col] = d[col].filter(r => !r.prueba); });
+      d.reservas = d.reservas.filter(r => !clases.has(r.claseId)); d.pagos = d.pagos.filter(p => !planes.has(p.planId));
+      d.socios.forEach(so => { if (planes.has(so.planId)) so.planId = ''; });
+      guardarDatos(d); });
+    render(); avisar('Listo: se borró todo lo de prueba.'); },
   'cargar-ejemplo': async () => { if (await confirmar({ titulo: 'Cargar datos de ejemplo', texto: `Se reemplazan todos los datos de ${esc(nombreSede())} (socios, planes, pagos, clases, WOD, caja y kiosco) por los ficticios de muestra. La otra sede, la marca y los usuarios no se tocan.`, ok: 'Cargar ejemplo', peligro: true }))
     { guardarDatos(datosEjemplo(obtenerDatos().config, sedeActual)); avisar(`Datos de ejemplo cargados en ${nombreSede()}.`); render(); } },
   'borrar-todo': async () => { if (await confirmar({ titulo: 'Borrar todos los datos', texto: `Se borra todo lo de ${esc(nombreSede())} (socios, planes, pagos, clases, profes, WOD, caja y kiosco) para empezar con datos reales. La otra sede, la marca, la contraseña y las reglas se mantienen. No se puede deshacer.`, ok: 'Borrar todo', peligro: true }))
@@ -5803,6 +5822,7 @@ document.addEventListener('submit', async e => {
   catch (x) { b.disabled = false; b.textContent = 'Crear perfil de dueño'; document.getElementById('pd-clave-error').textContent = x.message; }
 });
 
+const cuentaPrueba = () => SEDES.reduce((t, x) => { const d = obtenerDatos(x.id); return t + ['profes', 'clases', 'planes'].reduce((u, c) => u + d[c].filter(r => r.prueba).length, 0); }, 0);
 /* Eventos globales */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act],[data-socio],[data-tab],[data-pago]'); if (!b || b.closest('.capa')) return;
