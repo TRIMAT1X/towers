@@ -566,6 +566,81 @@ html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.foto-grande{animation:none}}
 .perfil-foto{display:flex;flex-direction:column;align-items:center;gap:4px}.perfil-foto .foto-botones{justify-content:center}
 .barra nav .av{margin-left:4px}
+
+.est-seccion{display:flex;flex-direction:column;gap:10px}
+.est-tit{display:flex;align-items:center;gap:10px;border-left:4px solid var(--acento);padding-left:10px}
+.est-frase{margin:0}
+.mets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.met{background:var(--panel);border:1px solid var(--linea);border-radius:var(--radio);padding:14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.met-cab{display:flex;align-items:center;gap:6px}.met-cab b{font-size:.95rem}
+.met-i{width:30px;height:30px;border-radius:50%;border:1px solid var(--linea);background:transparent;color:var(--suave);display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.met-i svg{width:16px;height:16px}.met.abierta .met-i,.met-i:hover{color:var(--texto);border-color:var(--suave)}
+.spark{width:84px;height:28px;margin-left:auto;flex:none}.spark polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.met-per{margin:0;font-size:.82rem}
+.met-val{font-family:var(--f-titulo);font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.met-comp{margin:0;font-size:.85rem}
+.met-ayuda{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel-2);font-size:.88rem;color:var(--texto)}
+.kpi-comp{font-size:.82rem}
+.lc{position:relative;margin-top:10px}
+.lc svg{width:100%;height:auto;display:block;overflow:visible}
+.lc-grilla{stroke:var(--linea);stroke-width:1;opacity:.6}.lc-grilla.cero{opacity:1}
+.lc-eje{fill:var(--tenue);font-size:12px;font-family:var(--f-texto)}
+.lc-linea{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.lc-linea.guion{stroke-dasharray:7 5}
+.lc-punto{stroke:var(--panel);stroke-width:2}
+.lc-marca{stroke-width:3}.lc-marca.guion{stroke-dasharray:4 3}
+.lc-fin{fill:var(--texto);font-size:13px;font-weight:600;font-family:var(--f-texto)}
+.lc-cruz{stroke:var(--suave);stroke-width:1;stroke-dasharray:3 3}
+.lc-col{fill:transparent;cursor:crosshair;outline:none}.lc-col:focus-visible{fill:color-mix(in srgb,var(--texto) 8%,transparent)}
+.lc-tip{position:absolute;top:0;transform:translateX(-50%);background:var(--carbon);border:1px solid var(--linea);border-radius:10px;padding:8px 10px;font-size:.85rem;pointer-events:none;display:flex;flex-direction:column;gap:3px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:2}
+.lc-tip span{display:flex;align-items:center;gap:6px}.lc-tip span b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
+.lc-tip i{width:10px;height:10px;border-radius:3px;flex:none}
+.lc-leyenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:.88rem;color:var(--suave)}
+.lc-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.lc-leyenda i{width:18px;height:0;border-top:3px solid var(--c);display:inline-block}.lc-leyenda i.guion{border-top-style:dashed}
+.barras-profe{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.bp-fila{display:grid;grid-template-columns:minmax(140px,200px) 1fr;gap:12px;align-items:center}
+.bp-barras{display:flex;flex-direction:column;gap:3px}
+.bp{display:flex;align-items:center;gap:8px}.bp i{height:10px;border-radius:0 4px 4px 0;min-width:2px;display:block}.bp b{font-size:.85rem;font-variant-numeric:tabular-nums}
+.tabla-scroll{overflow-x:auto;margin-top:10px}
+.tabla-est{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+.tabla-est th,.tabla-est td{padding:8px 10px;border-bottom:1px solid var(--linea);text-align:right;white-space:nowrap}
+.tabla-est th:first-child,.tabla-est td:first-child{text-align:left}
+.tabla-est th{font-weight:600;color:var(--suave);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.tabla-est tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--linea)}
+.tabla-est .estado{margin-left:6px;font-size:.72rem}
+.th-orden{background:none;border:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;padding:4px 0;min-height:32px}.th-orden.activo{color:var(--texto)}
+.link{background:none;border:0;padding:0;color:var(--texto);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.link svg{width:14px;height:14px}
+.notas{margin:14px 0 0;padding-left:18px;color:var(--suave);font-size:.86rem;display:flex;flex-direction:column;gap:4px}
+@media (max-width:620px){.bp-fila{grid-template-columns:1fr}.mets{grid-template-columns:1fr 1fr}.met-val{font-size:1.5rem}.spark{width:60px}}
+
+.paletas-caja{display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linea)}
+.paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.paleta{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:8px;border-radius:12px;border:1.5px solid var(--linea);background:var(--carbon);color:var(--texto);cursor:pointer;text-align:left;font:inherit}
+.paleta:hover{border-color:var(--suave)}.paleta[aria-pressed=true]{border-color:var(--p);box-shadow:0 0 0 2px color-mix(in srgb,var(--p) 40%,transparent)}
+.paleta-muestra{display:flex;width:100%;height:44px;border-radius:8px;overflow:hidden;margin-bottom:4px}
+.paleta-muestra i{flex:1;background:var(--p)}.paleta-muestra b{flex:1;display:grid;place-items:center;background:#171515;color:var(--p);font-family:var(--f-titulo);font-size:1.1rem}
+.paleta-n{font-weight:600;font-size:.9rem}.paleta small{color:var(--tenue);font-size:.75rem;font-variant-numeric:tabular-nums}
+.previa-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}.previa-cab .chips{margin:0}
+.previa{border:1px solid var(--linea);border-radius:14px;padding:16px;background:#0F0E0E;display:grid;place-items:center}
+.previa-contraste{margin:0;font-size:.9rem}.previa-contraste span{display:inline-flex;gap:6px;align-items:center}.previa-contraste svg{width:16px;height:16px;flex:none}
+.pv-logo{width:22px;height:22px;border-radius:50%;background:var(--acento);flex:none}
+.pv-btn{background:var(--acento);color:var(--sobre-acento);border-radius:8px;padding:5px 10px;font-family:var(--f-titulo);text-transform:uppercase;font-size:.75rem;letter-spacing:.04em;margin-left:auto}
+.pv-tag{border:1px solid var(--acento);color:var(--texto);background:color-mix(in srgb,var(--acento) 22%,transparent);border-radius:999px;padding:1px 8px;font-size:.7rem;margin-left:auto}
+.pv-pill{border:1px solid var(--acento);border-radius:999px;padding:0 8px;font-size:.7rem;margin-left:auto}
+.pv-celu{width:230px;border:6px solid #2A2626;border-radius:26px;padding:12px 10px;background:#0F0E0E;display:flex;flex-direction:column;gap:8px;font-size:.8rem}
+.pv-barra{display:flex;align-items:center;gap:8px;font-family:var(--f-titulo);text-transform:uppercase}
+.pv-eyebrow{margin:4px 0 0;color:var(--acento);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.pv-card{background:#201D1D;border:1px solid #3A3434;border-left:4px solid var(--acento);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px}.pv-card .pv-btn,.pv-card .pv-tag{margin-left:0;align-self:flex-start}
+.pv-tabs{display:flex;justify-content:space-between;border-top:1px solid #3A3434;padding-top:8px;color:var(--tenue);font-size:.7rem}
+.pv-tabs .activa,.pv-lado .activa,.pv-tabsh .activa{color:var(--texto);box-shadow:inset 0 2px 0 var(--acento)}
+.pv-pc{width:min(100%,520px);display:grid;grid-template-columns:120px 1fr;border:1px solid #3A3434;border-radius:10px;overflow:hidden;font-size:.82rem}
+.pv-lado{background:#171515;display:flex;flex-direction:column;gap:2px;padding:10px 8px;color:var(--suave)}.pv-lado span{padding:5px 8px;border-radius:6px}
+.pv-lado .activa{box-shadow:inset 3px 0 0 var(--acento);background:color-mix(in srgb,var(--acento) 16%,transparent)}
+.pv-main{padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#0F0E0E}
+.pv-tabsh{display:flex;gap:12px;color:var(--tenue);font-size:.75rem;border-bottom:1px solid #3A3434}.pv-tabsh span{padding:4px 0}.pv-tabsh .activa{box-shadow:inset 0 -2px 0 var(--acento)}
+.pv-fila{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #2A2626}
+.pv-av{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--acento);display:grid;place-items:center;font-size:.6rem;font-family:var(--f-titulo)}
 </style>
 </head>
 <body>
@@ -4021,7 +4096,7 @@ const MODULOS = [
   { id: 'kiosco', t: 'Kiosco', d: 'Vender bebidas con un toque', diario: 1 }, { id: 'socios', t: 'Socios', d: 'Buscar, ver fichas y vencimientos', diario: 1 },
   { id: 'wod', t: 'WOD', d: 'Rutina del día y biblioteca' }, { id: 'clases', t: 'Clases', d: 'Grilla, reservas y cupos' },
   { id: 'caja', t: 'Caja', d: 'Entró, salió y resultado' }, { id: 'pagos', t: 'Pagos', d: 'Cobros y deudores' },
-  { id: 'interesados', t: 'Interesados', d: 'Los que se anotaron en la web' }, { id: 'panel', t: 'Panel', d: 'Números de la sede' },
+  { id: 'interesados', t: 'Interesados', d: 'Los que se anotaron en la web' }, { id: 'panel', t: 'Panel', d: 'Números de la sede' }, { id: 'estadisticas', t: 'Estadísticas', d: 'Mes a mes, explicado' },
   { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
   { id: 'config', t: 'Configuración', d: 'Marca, reglas y respaldo' }
 ];
@@ -4115,6 +4190,7 @@ const VISTAS = {
           <div class="acciones"><label class="btn btn-sec" for="cfg-logo" style="margin:0">Subir logo</label><input id="cfg-logo" type="file" accept="image/*" hidden><button class="btn btn-sec" data-act="logo-original">Logo original</button></div></div>
         <div class="grid-2"><div class="campo"><label for="cfg-nombre">Nombre de la marca *</label><input id="cfg-nombre" type="text" value="${esc(c.nombre)}" maxlength="40"><p class="error" id="cfg-nombre-error"></p></div>
         <div class="campo"><label for="cfg-acento-hex">Color de acento</label><div class="color-fila"><input id="cfg-acento" type="color" value="${c.acento}" aria-label="Elegir color"><input id="cfg-acento-hex" type="text" value="${c.acento}" maxlength="7"></div><p class="error" id="cfg-acento-error"></p></div></div>
+        ${bloquePaletas(c.acento)}
         <div class="form-acciones"><button class="btn btn-sec" data-act="marca-original">Restaurar marca original</button><button class="btn btn-pri" data-act="guardar-marca">Guardar marca</button></div></div>
 
       <div class="bloque"><h2>Acceso <span class="tag">Las dos sedes</span></h2><p class="muted">Ya no hay una contraseña única: cada persona entra con su DNI y su contraseña (la misma de la app del celular). Quién entra a la gestión depende de su rango.</p>
@@ -5069,7 +5145,7 @@ Object.assign(VISTAS, {
         .filter(x => x.hace === null || x.hace > N).sort((a, b) => (b.hace ?? 1e4) - (a.hace ?? 1e4));
       const mini = (arr, txt) => arr.length ? `<div class="mini-lista">${arr.slice(0, 6).map(x => `<button class="mini" data-socio="${x.s.id}"><span>${esc(x.s.apellido)}, ${esc(x.s.nombre)}</span><span class="muted">${txt(x)}</span></button>`).join('')}${arr.length > 6 ? `<span class="muted mas">y ${arr.length - 6} más</span>` : ''}</div>` : '<p class="muted" style="margin:0">Nadie por ahora.</p>';
       return `<section class="wrap">${volver('menu', 'Inicio')}
-        <div class="cab"><div><p class="eyebrow">${esc(nombreSede())} · ${DIAS[diaSemana(hoy)]} ${fFecha(hoy)} · se calcula al momento</p><h1>Panel</h1></div><button class="btn btn-sec" data-ir="combinado"${sedesStaff(staffActual()).length < SEDES.length ? ' hidden' : ''}>${ic('comparar')}Comparar con la otra sede</button></div>
+        <div class="cab"><div><p class="eyebrow">${esc(nombreSede())} · ${DIAS[diaSemana(hoy)]} ${fFecha(hoy)} · se calcula al momento</p><h1>Panel</h1></div><button class="btn btn-sec" data-ir="estadisticas">${ic('estadisticas')}Estadísticas</button><button class="btn btn-sec" data-ir="combinado"${sedesStaff(staffActual()).length < SEDES.length ? ' hidden' : ''}>${ic('comparar')}Comparar con la otra sede</button></div>
         <div class="kpis">
           <div class="kpi"><p class="eyebrow">Socios activos</p><span class="grande">${activos.length}</span><span class="muted">Al día + por vencer, de ${d.socios.filter(s => s.situacion !== 'baja').length} socios</span></div>
           <div class="kpi k-pv"><p class="eyebrow">Por vencer · 7 días</p><span class="grande">${porVencer7.length}</span><span class="muted">Hay que avisarles</span></div>
@@ -5422,6 +5498,7 @@ Object.assign(VISTAS, {
           <div class="kpi"><p class="eyebrow">Entró en el mes</p><span class="grande">${fPesos(suma('entro'))}</span><span class="muted">Cuotas + kiosco de las dos</span></div>
           <div class="kpi"><p class="eyebrow">Resultado del mes</p><span class="grande ${suma('resultado') < 0 ? 't-vencido' : ''}">${fPesos(suma('resultado'))}</span><span class="muted">Entró ${fPesos(suma('entro'))} · salió ${fPesos(suma('gastos'))}</span></div></div>
         <div class="leyenda">${SEDES.map(s => `<span><i style="background:${s.color}"></i>${esc(s.nombre)}</span>`).join('')}</div>
+        ${lineasCombinadas(E.mes)}
         <div class="bloque"><h2>Sede contra sede</h2><div class="comp">${comparacion}</div></div>
         <div class="bloque"><h2>Lo que entró por mes</h2><p class="muted" style="margin:0">Cuotas + kiosco, últimos 6 meses. Pasá el mouse o tocá una barra para ver el monto.</p>
           <div class="col-chart" role="img" aria-label="Ingresos por mes y por sede">${meses.map((m, j) => `<div class="col-mes"><div class="col-par">${SEDES.map((s, i) => `<span class="col" style="height:${Math.max(2, Math.round(serie[j][i] / maxS * 100))}%;background:${s.color}" title="${esc(s.nombre)} · ${mesTexto(m)}: ${fPesos(serie[j][i])}" tabindex="0"></span>`).join('')}</div><small>${MESES_CAP[deISO(m).getMonth()].slice(0, 3)}</small></div>`).join('')}</div>
@@ -6285,6 +6362,270 @@ Object.assign(ACCIONES, {
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.av[data-act=ver-foto]')) { e.preventDefault(); verFoto(e.target.dataset.k, e.target.dataset.n); } });
 /** Botones para cambiar o quitar una foto. */
 const botonesFoto = (clave, nombre) => `<span class="foto-botones"><button type="button" class="btn btn-sec btn-chico" data-act="subir-foto" data-k="${esc(clave)}" data-n="${esc(nombre)}">${ic('editar')}${fotoDe(clave) ? 'Cambiar foto' : 'Subir foto'}</button>${fotoDe(clave) ? `<button type="button" class="btn btn-sec btn-chico" data-act="quitar-foto" data-k="${esc(clave)}">Quitar</button>` : ''}</span>`;
+
+
+/* =====================================================================
+   ESTADÍSTICAS DE LA SEDE (gestión)
+   - Cada sede tiene las suyas: Resumen (tarjetas con explicación), Socios mes a mes y Profes.
+   - La vista de las dos sedes muestra 3 líneas: Morón, Haedo y las dos juntas.
+   - Todo se calcula al momento con los datos de la sede; nada se guarda aparte.
+   ===================================================================== */
+const estadoEst = { mes: '', tab: 'resumen', orden: 'dictadas', abiertas: new Set() };
+const COLOR_JUNTAS = '#3FB68B';
+const hastaDe = m => { const f = finMes(m), h = hoyISO(); return f < h ? f : h; };
+const fCorto = v => { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? `${sg}$ ${(a / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} M` : a >= 1e3 ? `${sg}$ ${Math.round(a / 1e3)} k` : `${sg}$ ${a}`; };
+const mesCorto = m => MESES_CAP[deISO(m).getMonth()].slice(0, 3);
+/** Tope del eje: 4 rayas con números redondos (1, 2, 2,5 o 5 por potencia de 10). */
+const escalaMax = m => { const r = Math.max(1, m) / 4, p = 10 ** Math.floor(Math.log10(r)); for (const f of [1, 2, 2.5, 5, 10]) if (f * p >= r) return Math.max(4, f * p * 4); };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+/** Vencimiento de la cuota tal como estaba en la fecha X (solo cuentan los pagos hechos hasta ese día). */
+function venceAl(pagos, X, renov) {
+  let v = null;
+  for (const p of pagos) { if (p.fecha > X) break;
+    if (p.tipo === 'ajuste') v = sumarDias(v || p.fecha, p.dias);
+    else if (renov === 'B' && v && p.fecha <= v) v = sumarDias(v, p.dias);
+    else v = sumarDias(p.fecha, p.dias); }
+  return v;
+}
+function pagosPorSocio(d) { const m = new Map(); d.pagos.filter(p => !p.anulado).sort(ordenPagos).forEach(p => { if (!m.has(p.socioId)) m.set(p.socioId, []); m.get(p.socioId).push(p); }); return m; }
+/** Socios activos en la fecha X: con la cuota al día o dentro de la tolerancia, dados de alta y sin baja. */
+function activosAl(d, X, pps) {
+  const g = +d.config.diasGracia || 0, hoy = hoyISO(), ids = new Set();
+  d.socios.forEach(s => {
+    if (s.alta && s.alta > X) return;
+    if (s.situacion === 'baja' && (!s.bajaFecha || s.bajaFecha <= X)) return;
+    if (X >= hoy && s.situacion === 'pausado') return;
+    const v = venceAl(pps.get(s.id) || [], X, d.config.renovacion);
+    if (v && difDias(X, v) >= -g) ids.add(s.id);
+  });
+  return ids;
+}
+/** Todos los números de una sede para un mes. `cache` evita recalcular dentro del mismo dibujo. */
+function numerosMes(sede, m, cache) {
+  const k = sede + '|' + m; if (cache[k]) return cache[k];
+  const d = obtenerDatos(sede), h = hastaDe(m), pps = cache['pps|' + sede] || (cache['pps|' + sede] = pagosPorSocio(d));
+  const caja = resumenCaja(m, h, d), ini = activosAl(d, sumarDias(m, -1), pps), fin = activosAl(d, h, pps);
+  const siguen = [...ini].filter(id => fin.has(id)).length;
+  const altas = d.socios.filter(s => s.alta >= m && s.alta <= h).length, bajas = d.socios.filter(s => s.situacion === 'baja' && s.bajaFecha >= m && s.bajaFecha <= h).length;
+  return cache[k] = { activos: fin.size, activosIni: ini.size, altas, bajas, neto: altas - bajas,
+    cuotas: caja.cuotas.total, cobros: caja.cuotas.cant, kiosco: caja.kiosco.total, entro: caja.entro, gastos: caja.salio, resultado: caja.resultado,
+    medio: fin.size ? Math.round(caja.cuotas.total / fin.size) : 0, retencion: ini.size ? pct(siguen, ini.size) : null, tasaBaja: ini.size ? pct(bajas, ini.size) : null,
+    pausa: m === inicioMes() ? d.socios.filter(s => s.situacion === 'pausado').length : null };
+}
+
+/* ---------- Gráficos ---------- */
+/** Gráfico de líneas en SVG. series: [{ nombre, color, valores, guion }]. Tocá o pasá el mouse para ver los números. */
+function graficoLineas({ series, meses, fmt = v => String(v), fmtEje = fmt, aria }) {
+  const W = 680, H = 250, pl = 58, pr = series.length > 1 ? 96 : 24, pt = 14, pb = 30, n = meses.length;
+  const todos = series.flatMap(s => s.valores), max = escalaMax(Math.max(1, ...todos)), min = Math.min(0, ...todos) < 0 ? -escalaMax(-Math.min(...todos)) : 0;
+  const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), y = v => pt + (max - v) / (max - min) * (H - pt - pb), paso = n > 1 ? (W - pl - pr) / (n - 1) : W - pl - pr;
+  const ticks = [0, 1, 2, 3, 4].map(t => min + (max - min) * t / 4);
+  const grilla = ticks.map(t => `<line class="lc-grilla${t === 0 ? ' cero' : ''}" x1="${pl}" x2="${W - pr + 6}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="lc-eje" x="${pl - 8}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${esc(fmtEje(t))}</text>`).join('');
+  const ejeX = meses.map((m, i) => (n <= 7 || i % 2 === (n - 1) % 2) ? `<text class="lc-eje" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${mesCorto(m)}</text>` : '').join('');
+  const lineas = series.map(s => `<path class="lc-linea${s.guion ? ' guion' : ''}" style="stroke:${s.color}" d="${s.valores.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}"/>`
+    + s.valores.map((v, i) => `<circle class="lc-punto${i === n - 1 ? ' ultimo' : ''}" style="fill:${s.color}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === n - 1 ? 5 : 4}"/>`).join('')).join('');
+  // nombres al final de cada línea, sin que se pisen
+  let fin = '';
+  if (series.length > 1) {
+    const pos = series.map(s => ({ s, y: y(s.valores[n - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < pos.length; i++) if (pos[i].y - pos[i - 1].y < 16) pos[i].y = pos[i - 1].y + 16;
+    fin = pos.map(p => `<line x1="${x(n - 1) + 8}" x2="${x(n - 1) + 18}" y1="${p.y.toFixed(1)}" y2="${p.y.toFixed(1)}" style="stroke:${p.s.color}" class="lc-marca${p.s.guion ? ' guion' : ''}"/><text class="lc-fin" x="${x(n - 1) + 22}" y="${(p.y + 4).toFixed(1)}">${esc(p.s.nombre)}</text>`).join('');
+  }
+  const cols = meses.map((m, i) => { const tip = `<b>${esc(mesTexto(m))}</b>` + series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.nombre)}<b>${esc(fmt(s.valores[i]))}</b></span>`).join('');
+    return `<rect class="lc-col" x="${(x(i) - paso / 2).toFixed(1)}" y="0" width="${paso.toFixed(1)}" height="${H}" data-i="${i}" data-x="${(x(i) / W * 100).toFixed(2)}" data-tip="${esc(tip)}" tabindex="0" aria-label="${esc(mesTexto(m) + ': ' + series.map(s => s.nombre + ' ' + fmt(s.valores[i])).join(', '))}"/>`; }).join('');
+  const leyenda = series.length > 1 ? `<div class="lc-leyenda">${series.map(s => `<span><i class="${s.guion ? 'guion' : ''}" style="--c:${s.color}"></i>${esc(s.nombre)}</span>`).join('')}</div>` : '';
+  return `${leyenda}<div class="lc" role="img" aria-label="${esc(aria || '')}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grilla}${ejeX}<line class="lc-cruz" y1="${pt}" y2="${H - pb}" x1="0" x2="0" hidden/>${lineas}${fin}${cols}</svg><div class="lc-tip" hidden></div></div>
+    <details class="tabla-datos"><summary>Ver como tabla</summary><table><thead><tr><th>Mes</th>${series.map(s => `<th>${esc(s.nombre)}</th>`).join('')}</tr></thead><tbody>${meses.map((m, i) => `<tr><td>${esc(mesTexto(m))}</td>${series.map(s => `<td>${esc(fmt(s.valores[i]))}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
+}
+function mostrarTip(col) {
+  const lc = col.closest('.lc'), tip = lc.querySelector('.lc-tip'), cruz = lc.querySelector('.lc-cruz'), xp = +col.dataset.x, W = 680;
+  tip.innerHTML = col.dataset.tip; tip.hidden = false; tip.style.left = Math.min(82, Math.max(18, xp)) + '%';
+  cruz.setAttribute('x1', xp / 100 * W); cruz.setAttribute('x2', xp / 100 * W); cruz.hidden = false;
+}
+function ocultarTip(lc) { if (!lc) return; lc.querySelector('.lc-tip').hidden = true; lc.querySelector('.lc-cruz').hidden = true; }
+document.addEventListener('pointerover', e => { const c = e.target.closest?.('.lc-col'); if (c) mostrarTip(c); });
+document.addEventListener('focusin', e => { const c = e.target.closest?.('.lc-col'); if (c) mostrarTip(c); });
+document.addEventListener('pointerout', e => { const lc = e.target.closest?.('.lc'); if (lc && !lc.contains(e.relatedTarget)) ocultarTip(lc); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.lc-col') && !e.relatedTarget?.closest?.('.lc-col')) ocultarTip(e.target.closest('.lc')); });
+
+/** Mini gráfico de tendencia para las tarjetas. */
+function sparkline(vals, color) {
+  const v = vals.map(x => x ?? 0), W = 84, H = 28, max = Math.max(...v), min = Math.min(...v), r = max - min || 1, n = v.length;
+  const pts = v.map((a, i) => [(i * (W - 6) / Math.max(1, n - 1) + 3).toFixed(1), (H - 4 - (a - min) / r * (H - 8)).toFixed(1)]);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts.map(p => p.join(',')).join(' ')}" style="stroke:${color}"/><circle cx="${pts[n - 1][0]}" cy="${pts[n - 1][1]}" r="3" style="fill:${color}"/></svg>`;
+}
+/** Texto que compara con el mes anterior. mejor: 'sube' o 'baja' (para saber si el cambio es bueno). */
+function comparar(act, ant, mesAnt, mejor, esPct) {
+  if (act == null) return '<span class="muted">Solo se puede ver el dato de hoy.</span>';
+  if (ant == null) return `<span class="muted">Todavía no hay datos de ${mesAnt} para comparar.</span>`;
+  if (act === ant) return `<span class="muted">Igual que en ${mesAnt}.</span>`;
+  const sube = act > ant, bien = mejor ? (sube === (mejor === 'sube')) : null, dif = esPct ? `${Math.abs(act - ant)} puntos` : ant === 0 ? (Math.abs(act) >= 1000 ? fPesos(Math.abs(act)) : Math.abs(act)) : `${Math.abs(Math.round((act - ant) / Math.abs(ant) * 100))} %`;
+  return `<span class="${bien === null ? 'muted' : bien ? 't-ok' : 't-vencido'}">${sube ? '▲' : '▼'} ${dif} ${sube ? 'más' : 'menos'} que en ${mesAnt}</span>`;
+}
+
+/* ---------- Tarjetas del resumen ---------- */
+const METRICAS = {
+  ingresos: { t: 'Ingresos', d: 'La plata que entra y cómo viene mes a mes.', m: [
+    { k: 'cuotas', t: 'Cobros de cuotas', f: 'p', mejor: 'sube', a: 'Todo lo que se cobró de cuotas en el mes. No incluye el kiosco.' },
+    { k: 'kiosco', t: 'Ventas del kiosco', f: 'p', mejor: 'sube', a: 'Lo que se vendió en el kiosco en el mes.' },
+    { k: 'entro', t: 'Entró en total', f: 'p', mejor: 'sube', a: 'Cuotas más kiosco. Es todo lo que entró, sin restarle los gastos.' },
+    { k: 'medio', t: 'Ingreso medio por socio', f: 'p', mejor: 'sube', a: 'Cobros de cuotas dividido los socios activos. Si sube, se venden planes más caros o se cobra mejor.' },
+    { k: 'resultado', t: 'Resultado', f: 'p', mejor: 'sube', a: 'Lo que entró menos lo que salió en gastos. Si da negativo, ese mes se gastó más de lo que entró.' }] },
+  socios: { t: 'Socios', d: 'Cuánta gente entrena, quién se suma y quién se va.', m: [
+    { k: 'activos', t: 'Socios activos', mejor: 'sube', a: 'Socios con la cuota al día o por vencer al cierre del mes (o hoy, si el mes está en curso).' },
+    { k: 'altas', t: 'Altas', mejor: 'sube', a: 'Socios nuevos que se dieron de alta en el mes.' },
+    { k: 'bajas', t: 'Bajas', mejor: 'baja', a: 'Socios dados de baja en el mes, incluidas las bajas automáticas por falta de pago.' },
+    { k: 'retencion', t: 'Retención', f: '%', mejor: 'sube', a: 'De los socios que estaban activos al empezar el mes, cuántos siguen activos al terminar. Cuanto más cerca de 100 %, mejor.' },
+    { k: 'tasaBaja', t: 'Tasa de baja', f: '%', mejor: 'baja', a: 'Bajas del mes sobre los socios activos al empezar el mes. Cuanto más baja, mejor.' },
+    { k: 'pausa', t: 'En pausa', a: 'Socios con la cuota pausada hoy. No cuentan como activos ni como bajas. Este dato solo existe para hoy.' }] }
+};
+const fmtMetrica = (v, f) => v == null ? '—' : f === 'p' ? fPesos(v) : f === '%' ? v + ' %' : String(v);
+function tarjetaMetrica(mt, mes, sede, cache, color) {
+  const meses = [5, 4, 3, 2, 1, 0].map(i => mesDesplazado(mes, -i)), vals = meses.map(m => numerosMes(sede, m, cache)[mt.k]);
+  const act = vals[5], ant = vals[4], abierta = estadoEst.abiertas.has(mt.k), enCurso = mes === inicioMes();
+  return `<article class="met${abierta ? ' abierta' : ''}"><div class="met-cab"><b>${mt.t}</b><button class="met-i" data-act="est-ayuda" data-k="${mt.k}" aria-expanded="${abierta}" aria-label="Qué es ${esc(mt.t)}" title="${esc(mt.a)}">${ic('info')}</button>${mt.k === 'pausa' ? '' : sparkline(vals, color)}</div>
+    <p class="met-per muted">${MESES_CAP[deISO(mes).getMonth()]}${enCurso ? ' · en curso' : ''}</p>
+    <span class="met-val${mt.f === 'p' && act < 0 ? ' t-vencido' : ''}">${fmtMetrica(act, mt.f)}</span>
+    <p class="met-comp">${comparar(act, ant, MESES[deISO(meses[4]).getMonth()], mt.mejor, mt.f === '%')}</p>
+    <p class="met-ayuda"${abierta ? '' : ' hidden'}>${mt.a}</p></article>`;
+}
+
+/* ---------- Profes ---------- */
+function numerosProfes(d, desde, hasta) {
+  const ahora = new Date(), por = new Map(d.profes.map(p => [p.id, { p, dictadas: 0, canceladas: 0, asist: 0, tipos: new Set() }]));
+  let total = 0, conProfe = 0, canceladas = 0, asist = 0;
+  for (let f = desde; f <= hasta; f = sumarDias(f, 1)) sesionesDelDia(f, d).forEach(s => {
+    if (s.inicio > ahora) return; total++;
+    const r = por.get(s.profeId); if (r) conProfe++;
+    if (s.cancelada) { canceladas++; if (r) r.canceladas++; return; }
+    asist += s.vinieron; if (r) { r.dictadas++; r.asist += s.vinieron; r.tipos.add(s.clase.tipo); }
+  });
+  return { total, conProfe, canceladas, asist, pctCanc: pct(canceladas, total), profes: [...por.values()].filter(x => x.p.activo || x.dictadas || x.canceladas) };
+}
+const semaforo = p => p <= 5 ? '<span class="estado e-aldia">' + ic('ok') + 'Bien</span>' : p <= 10 ? '<span class="estado e-porvencer">' + ic('reloj') + 'Atención</span>' : '<span class="estado e-vencido">' + ic('alerta') + 'Alto</span>';
+
+function vistaProfesEst(d, mes) {
+  const h = hastaDe(mes), dias = difDias(mes, h), ant = mesDesplazado(mes, -1), hAnt = [sumarDias(ant, dias), finMes(ant)].sort()[0];
+  const N = numerosProfes(d, mes, h), A = numerosProfes(d, ant, hAnt), mesAnt = MESES[deISO(ant).getMonth()];
+  const cmp = (a, b, mejor, esPct) => comparar(a, b, `el mismo tramo de ${mesAnt}`, mejor, esPct);
+  const kpi = (t, v, sub, comp, cls = '') => `<div class="kpi ${cls}"><p class="eyebrow">${t}</p><span class="grande">${v}</span><span class="muted">${sub}</span><span class="kpi-comp">${comp}</span></div>`;
+  const ord = estadoEst.orden, filas = N.profes.map(x => ({ ...x, pctC: pct(x.canceladas, x.dictadas + x.canceladas), media: x.dictadas ? Math.round(x.asist / x.dictadas * 10) / 10 : 0 }))
+    .sort((a, b) => ord === 'nombre' ? a.p.nombre.localeCompare(b.p.nombre) : (b[ord] - a[ord]) || a.p.nombre.localeCompare(b.p.nombre));
+  const maxB = Math.max(1, ...filas.map(x => Math.max(x.dictadas, x.canceladas)));
+  const th = (k, t) => `<th><button class="th-orden${ord === k ? ' activo' : ''}" data-act="est-orden" data-k="${k}">${t}${ord === k ? ' ▾' : ''}</button></th>`;
+  return `<p class="muted est-frase">Cuántas clases dio cada profe, cuántas se cancelaron y cuánta gente vino. Cuentan las clases que ya empezaron.</p>
+    <div class="kpis">
+      ${kpi('Clases con profe asignado', N.conProfe, `de ${N.total} clases del mes`, cmp(N.conProfe, A.conProfe, 'sube'))}
+      ${kpi('Clases canceladas', N.canceladas, 'en el mes', cmp(N.canceladas, A.canceladas, 'baja'))}
+      ${kpi('% de cancelación', N.pctCanc + ' %', semaforo(N.pctCanc), cmp(N.pctCanc, A.pctCanc, 'baja', true))}
+      ${kpi('Asistencias', N.asist, 'personas que vinieron a clases dadas', cmp(N.asist, A.asist, 'sube'))}</div>
+    <div class="bloque"><h2>Clases por profe</h2><div class="lc-leyenda"><span><i style="--c:var(--acento)"></i>Dadas</span><span><i style="--c:var(--tenue)"></i>Canceladas</span></div>
+      <div class="barras-profe">${filas.map(x => `<div class="bp-fila"><span class="con-av">${avatar(claveProfe(x.p.id), x.p.nombre, 'xs', 'profe')}<span>${esc(x.p.nombre)}</span></span>
+        <div class="bp-barras"><div class="bp"><i style="width:${x.dictadas / maxB * 100}%;background:var(--acento)" title="Dadas: ${x.dictadas}"></i><b>${x.dictadas}</b></div><div class="bp"><i style="width:${x.canceladas / maxB * 100}%;background:var(--tenue)" title="Canceladas: ${x.canceladas}"></i><b>${x.canceladas}</b></div></div></div>`).join('') || '<p class="muted">Todavía no hay profes cargados.</p>'}</div></div>
+    <div class="bloque"><h2>Resumen por profe</h2><p class="muted" style="margin:0">Tocá el título de una columna para ordenar.</p>
+      <div class="tabla-scroll"><table class="tabla-est"><thead><tr>${th('nombre', 'Profe')}<th>Clases que da</th>${th('dictadas', 'Dadas')}${th('canceladas', 'Canceladas')}${th('pctC', '% cancelación')}${th('asist', 'Asistencias')}${th('media', 'Media por clase')}</tr></thead>
+      <tbody>${filas.map(x => `<tr><td><span class="con-av">${avatar(claveProfe(x.p.id), x.p.nombre, 'xs', 'profe')}<button class="link" data-act="ver-profe" data-id="${x.p.id}">${esc(x.p.nombre)}</button></span></td><td class="muted">${[...x.tipos].map(esc).join(', ') || '—'}</td><td>${x.dictadas}</td><td>${x.canceladas}</td><td>${x.pctC} % ${x.dictadas + x.canceladas ? semaforo(x.pctC) : ''}</td><td>${x.asist}</td><td>${x.media.toLocaleString("es-AR")}</td></tr>`).join('')}</tbody></table></div>
+      <ul class="notas"><li><b>Dadas:</b> clases no canceladas que ya empezaron, incluidas las que dio como suplente.</li><li><b>% cancelación:</b> canceladas sobre el total de clases del profe. Hasta 5 % está bien, de 5 a 10 % hay que mirarlo, más de 10 % es alto.</li><li><b>Media por clase:</b> asistencias dividido clases dadas.</li><li>Las comparaciones son contra los mismos días de ${mesAnt}.</li></ul></div>`;
+}
+
+/* ---------- Vista ---------- */
+Object.assign(ICONOS, { estadisticas: '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>' });
+VISTAS.estadisticas = {
+  html: () => {
+    const E = estadoEst; if (!E.mes || E.mes > inicioMes()) E.mes = inicioMes();
+    const d = obtenerDatos(), sede = sedeActual, s = sedeInfo(sede), cache = {}, esActual = E.mes === inicioMes();
+    const tabs = [['resumen', 'Resumen'], ['socios', 'Socios mes a mes'], ['profes', 'Profes']];
+    let cuerpo = '';
+    if (E.tab === 'resumen') cuerpo = Object.values(METRICAS).map(g => `<div class="est-seccion"><div class="est-tit"><h2>${g.t}</h2><span class="tag">${g.m.length} números</span></div><p class="muted est-frase">${g.d} Tocá la <b>i</b> para ver qué significa cada uno.</p>
+      <div class="mets">${g.m.map(mt => tarjetaMetrica(mt, E.mes, sede, cache, s.color)).join('')}</div></div>`).join('');
+    else if (E.tab === 'socios') {
+      const meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(E.mes, i - 11)), nums = meses.map(m => numerosMes(sede, m, cache)), hoyN = numerosMes(sede, inicioMes(), cache);
+      const altas = nums.reduce((a, x) => a + x.altas, 0), bajas = nums.reduce((a, x) => a + x.bajas, 0);
+      cuerpo = `<p class="muted est-frase">Cómo viene la cantidad de socios en el último año: cuántos entrenan, cuántos se suman y cuántos se van.</p>
+        <div class="kpis">
+          <div class="kpi"><p class="eyebrow">Socios activos · hoy</p><span class="grande">${hoyN.activos}</span><button class="link" data-ir="socios">Ver en Socios ${ic('flecha')}</button></div>
+          <div class="kpi"><p class="eyebrow">Altas · últimos 12 meses</p><span class="grande t-ok">+${altas}</span><span class="muted">Socios nuevos</span></div>
+          <div class="kpi"><p class="eyebrow">Bajas · últimos 12 meses</p><span class="grande t-vencido">−${bajas}</span><span class="muted">Incluye falta de pago</span></div></div>
+        <div class="bloque est-graf" style="--sede:${s.color}"><h2>Socios activos por mes</h2><p class="muted" style="margin:0">Al cierre de cada mes. Pasá el mouse o tocá un mes para ver el número.</p>
+          ${graficoLineas({ series: [{ nombre: 'Activos', color: s.color, valores: nums.map(x => x.activos) }], meses, aria: `Socios activos por mes en ${s.nombre}` })}</div>
+        <div class="bloque"><h2>Movimiento mensual</h2><div class="tabla-scroll"><table class="tabla-est"><thead><tr><th>Mes</th><th>Activos</th><th>Altas</th><th>Bajas</th><th>Neto</th></tr></thead>
+          <tbody>${meses.map((m, i) => `<tr><td>${esc(mesTexto(m))}</td><td>${nums[i].activos}</td><td>${nums[i].altas}</td><td>${nums[i].bajas}</td><td class="${nums[i].neto > 0 ? 't-ok' : nums[i].neto < 0 ? 't-vencido' : ''}">${nums[i].neto > 0 ? '+' : ''}${nums[i].neto}</td></tr>`).reverse().join('')}</tbody>
+          <tfoot><tr><td>Total del período</td><td>—</td><td>${altas}</td><td>${bajas}</td><td class="${altas - bajas > 0 ? 't-ok' : altas - bajas < 0 ? 't-vencido' : ''}">${altas - bajas > 0 ? '+' : ''}${altas - bajas}</td></tr></tfoot></table></div>
+          <ul class="notas"><li><b>Activos:</b> socios con la cuota al día o dentro de los días de tolerancia al cierre del mes.</li><li><b>Neto:</b> altas menos bajas. Si es positivo, el box creció ese mes.</li><li>Un socio que se atrasa unos días y renueva dentro de la tolerancia no cuenta como baja. Los socios en pausa tampoco.</li></ul></div>`;
+    } else cuerpo = vistaProfesEst(d, E.mes);
+    return `<section class="wrap">${volver('menu', 'Inicio')}
+      <div class="cab"><div><p class="eyebrow">${esc(s.nombre)} · solo esta sede</p><h1>Estadísticas</h1></div>${sedesStaff(staffActual()).length >= SEDES.length ? `<button class="btn btn-sec" data-ir="combinado">${ic('comparar')}Ver las dos sedes</button>` : ''}</div>
+      <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" class="tab" aria-selected="${E.tab === k}" data-act="est-tab" data-k="${k}">${t}</button>`).join('')}</div>
+      <div class="nav-fecha"><button class="btn btn-sec btn-chico" data-act="est-mes" data-n="-1" aria-label="Mes anterior">${ic('atras')}</button><div class="nav-centro"><b>${mesTexto(E.mes)}</b>${esActual ? '<span class="tag tag-ahora">Este mes</span>' : '<button class="btn btn-sec btn-chico" data-act="est-mes" data-n="0">Este mes</button>'}</div><button class="btn btn-sec btn-chico flecha-der" data-act="est-mes" data-n="1" aria-label="Mes siguiente"${esActual ? ' disabled' : ''}>${ic('atras')}</button></div>
+      ${cuerpo}</section>`;
+  }
+};
+
+/* ---------- Las dos sedes: 3 líneas (Morón, Haedo y juntas) ---------- */
+const METRICAS_COMB = [['activos', 'Socios activos'], ['entro', 'Entró (cuotas + kiosco)'], ['altas', 'Altas'], ['bajas', 'Bajas']];
+function lineasCombinadas(mes) {
+  const k = estadoComb.metrica || 'activos', cache = {}, meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(mes, i - 11)), plata = k === 'entro';
+  const series = SEDES.map(s => ({ nombre: s.corto, color: s.color, valores: meses.map(m => numerosMes(s.id, m, cache)[k]) }));
+  series.push({ nombre: 'Juntas', color: COLOR_JUNTAS, guion: true, valores: meses.map((_, i) => series.reduce((a, s) => a + s.valores[i], 0)) });
+  return `<div class="bloque"><h2>Mes a mes: ${SEDES.map(s => esc(s.corto)).join(', ')} y las dos juntas</h2><p class="muted" style="margin:0">Cada sede con su color y la suma de las dos en verde, con línea punteada. Elegí qué querés ver.</p>
+    <div class="chips">${METRICAS_COMB.map(([x, t]) => `<button class="chip" aria-pressed="${x === k}" data-act="comb-metrica" data-k="${x}">${t}</button>`).join('')}</div>
+    ${graficoLineas({ series, meses, fmt: plata ? fPesos : String, fmtEje: plata ? fCorto : String, aria: `${METRICAS_COMB.find(x => x[0] === k)[1]} por mes: Morón, Haedo y juntas` })}</div>`;
+}
+
+Object.assign(ACCIONES, {
+  'est-tab': b => { estadoEst.tab = b.dataset.k; render(); },
+  'est-mes': b => { const n = +b.dataset.n, m = n === 0 ? inicioMes() : mesDesplazado(estadoEst.mes, n); if (m > inicioMes()) return; estadoEst.mes = m; render(); },
+  'est-ayuda': b => { const k = b.dataset.k, A = estadoEst.abiertas; A.has(k) ? A.delete(k) : A.add(k); const art = b.closest('.met'); art.classList.toggle('abierta', A.has(k)); art.querySelector('.met-ayuda').hidden = !A.has(k); b.setAttribute('aria-expanded', A.has(k)); },
+  'est-orden': b => { estadoEst.orden = b.dataset.k; render(); },
+  'comb-metrica': b => { estadoComb.metrica = b.dataset.k; render(); }
+});
+
+
+/* =====================================================================
+   PALETAS SUGERIDAS (Configuración → Marca)
+   - Un toque elige el color de acento; la vista previa muestra cómo queda en la app del celu y en la gestión.
+   - Avisa si el color se lee mal sobre el fondo oscuro. Se guarda con "Guardar marca", como siempre.
+   ===================================================================== */
+const PALETAS = [['Rojo Towers', '#E5504A'], ['Rojo profundo', '#C0392B'], ['Coral', '#FF6F59'], ['Naranja', '#F07A2E'],
+  ['Rosa intenso', '#E64C8C'], ['Malva', '#B565C9'], ['Violeta', '#7C6CF0'], ['Tierra', '#C8774A']];
+const estadoPaleta = { previa: 'app' };
+const luminancia = hex => { const [R, G, B] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * R + .7152 * G + .0722 * B; };
+const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+const sobreAcento = hex => luminancia(hex) > .45 ? '#111111' : '#FFFFFF';
+function bloquePaletas(actual) {
+  const a = String(actual || '').toUpperCase();
+  return `<div class="paletas-caja"><p class="eyebrow">Paletas sugeridas</p><p class="muted" style="margin:0">Tocá una para probarla. Se ve al instante acá abajo; recién queda para todos cuando tocás <b>Guardar marca</b>.</p>
+    <div class="paletas">${PALETAS.map(([n, c]) => `<button type="button" class="paleta" data-act="paleta" data-c="${c}" aria-pressed="${a === c}" style="--p:${c};--sp:${sobreAcento(c)}"><span class="paleta-muestra"><i></i><b>Aa</b></span><span class="paleta-n">${n}</span><small>${c}</small></button>`).join('')}</div>
+    <div class="previa-cab"><p class="eyebrow">Vista previa</p><div class="chips"><button type="button" class="chip" data-act="previa" data-k="app" aria-pressed="${estadoPaleta.previa === 'app'}">App del celu</button><button type="button" class="chip" data-act="previa" data-k="gestion" aria-pressed="${estadoPaleta.previa === 'gestion'}">Gestión</button></div></div>
+    <div class="previa" id="previa-marca">${previaMarca()}</div><p class="previa-contraste" id="previa-contraste">${/^#[0-9a-f]{6}$/i.test(a) ? textoContraste(a) : ''}</p></div>`;
+}
+function previaMarca() {
+  return estadoPaleta.previa === 'app'
+    ? `<div class="pv-celu"><div class="pv-barra"><span class="pv-logo"></span><b>${esc(general().nombre)}</b><span class="pv-pill">Morón</span></div>
+        <p class="pv-eyebrow">Hoy · Clases</p><div class="pv-card"><b>18:00 · CrossFit</b><span>12 / 18 anotados</span><span class="pv-btn">Reservar</span></div>
+        <div class="pv-card"><b>19:00 · Open Box</b><span>Estás anotado</span><span class="pv-tag">Mi clase</span></div>
+        <div class="pv-tabs"><span class="activa">Inicio</span><span>Clases</span><span>Pagos</span><span>Perfil</span></div></div>`
+    : `<div class="pv-pc"><div class="pv-lado"><span class="pv-logo"></span><span class="activa">Socios</span><span>Clases</span><span>Caja</span><span>Kiosco</span></div>
+        <div class="pv-main"><div class="pv-barra"><b>Socios</b><span class="pv-btn">Nuevo socio</span></div><div class="pv-tabsh"><span class="activa">Todos</span><span>Por vencer</span><span>Vencidos</span></div>
+        <div class="pv-fila"><span class="pv-av">AP</span>Ana Prueba<span class="pv-tag">Al día</span></div><div class="pv-fila"><span class="pv-av">BG</span>Beto Gómez<span class="pv-tag">Al día</span></div></div></div>`;
+}
+/** Aplica el color en vivo (sin guardar) y actualiza la vista previa y el aviso de contraste. */
+function probarColor(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return; hex = hex.toUpperCase();
+  const r = document.documentElement.style; r.setProperty('--acento', hex); r.setProperty('--sobre-acento', sobreAcento(hex));
+  const col = document.getElementById('cfg-acento'), txt = document.getElementById('cfg-acento-hex');
+  if (col && col.value.toUpperCase() !== hex) col.value = hex; if (txt && txt.value.toUpperCase() !== hex) txt.value = hex;
+  document.querySelectorAll('.paleta').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === hex));
+  const p = document.getElementById('previa-contraste'); if (!p) return;
+  p.innerHTML = textoContraste(hex);
+}
+const textoContraste = hex => contraste(hex, '#0F0E0E') >= 3 ? `<span class="t-ok">${ic('ok')}Se lee bien sobre el fondo oscuro.</span>` : `<span class="t-porvencer">${ic('alerta')}Este color es muy oscuro para el fondo de la app: los textos y bordes en ese color se van a leer mal. Probá uno más claro.</span>`;
+document.addEventListener('input', e => { if (e.target.id === 'cfg-acento' || e.target.id === 'cfg-acento-hex') probarColor(e.target.value); });
+Object.assign(ACCIONES, {
+  paleta: b => probarColor(b.dataset.c),
+  previa: b => { estadoPaleta.previa = b.dataset.k; document.querySelectorAll('[data-act=previa]').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === b.dataset.k)); document.getElementById('previa-marca').innerHTML = previaMarca(); }
+});
 
 </script>
 
