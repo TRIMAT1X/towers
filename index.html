@@ -4561,7 +4561,7 @@ function actualizarPagos() {
   const d = obtenerDatos(), f = filtroPagos, q = f.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), qd = q.replace(/\D/g, '');
   const lista = d.pagos.filter(p => (!f.desde || p.fecha >= f.desde) && (!f.hasta || p.fecha <= f.hasta) && (!f.medio || (p.medio === f.medio && p.tipo !== 'ajuste'))
     && (!q || (() => { const s = d.socios.find(x => x.id === p.socioId); return s && (`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q) || (qd && s.dni.includes(qd))); })()))
-    .sort((a, b) => ordenPagos(b, a));
+    .sort((a, b) => (b.creado || 0) - (a.creado || 0) || ordenPagos(b, a));
   const validos = lista.filter(p => !p.anulado && p.tipo !== 'ajuste');
   document.getElementById('fp-resumen').innerHTML = `${lista.length} movimiento${lista.length === 1 ? '' : 's'} · cobrado en el período: <b style="color:var(--texto)">${fPesos(validos.reduce((t, p) => t + p.monto, 0))}</b>`;
   document.getElementById('fp-lista').innerHTML = lista.map(p => renglonPago(p, d, true)).join('') || '<p class="vacio" style="border:0">No hay pagos con esos filtros.</p>';
