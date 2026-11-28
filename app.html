@@ -4421,7 +4421,7 @@ const VISTAS = {
       if (!u) return avisar('No se pudo crear el perfil. Probá de nuevo.');
       const yaSocio = !!nube.alta?.yaSocio;
       fijarSedeApp(sede);
-      entrar(u, yaSocio ? `¡Listo! Encontramos tu ficha de socio en ${sedeInfo(sede).nombre}.` : '¡Listo! Ya tenés tu perfil.');
+      entrar(u, null); vista = { n: 'bienvenida', yaSocio }; render(); window.scrollTo(0, 0);
     })
   },
 
@@ -4914,7 +4914,46 @@ Object.assign(ACCIONES, {
 });
 
 /** Datos de "Mis datos" que son obligatorios. Si falta alguno, la app pide completarlos antes de seguir. */
-const faltanDatos = u => !!u && ['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel'].some(k => !String(u[k] || '').trim());
+const faltanDatos = u => !!u && !(u.rango !== 'usuario' && !SEDES.some(x => socioDe(u, x.id))) && ['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel'].some(k => !String(u[k] || '').trim());
+
+/* ---------- Formularios vacíos: nada de autocompletar con datos de otra cuenta ---------- */
+function sinAutocompletar(form) {
+  if (!form) return; form.setAttribute('autocomplete', 'off');
+  const ins = [...form.querySelectorAll('input:not([type=radio]):not([type=checkbox])')];
+  ins.forEach(i => { i.setAttribute('autocomplete', i.type === 'password' ? 'new-password' : 'off'); i.setAttribute('autocorrect', 'off'); i.setAttribute('autocapitalize', i.id.includes('nombre') || i.id.includes('apellido') || i.id === 'cr-en' ? 'words' : 'off');
+    ['focus', 'keydown', 'pointerdown'].forEach(ev => i.addEventListener(ev, () => { i.dataset.toco = '1'; })); });
+  // Lo que el navegador mete solo (sin que la persona toque el campo) se borra.
+  const limpiar = () => ins.forEach(i => { if (!i.dataset.toco && i.value) i.value = ''; });
+  [0, 150, 600, 1500, 3000].forEach(t => setTimeout(limpiar, t));
+}
+['ingreso', 'crear'].forEach(k => { const l = VISTAS[k].luego;
+  VISTAS[k].luego = (...a) => { l?.(...a); sinAutocompletar(document.getElementById(k === 'ingreso' ? 'f-ingreso' : 'f-crear')); }; });
+
+/* ---------- Bienvenida después de crear el perfil: la foto es opcional ---------- */
+VISTAS.bienvenida = {
+  html: (v, u) => { const s = sedeInfo(sedeActual), n = nombreUsuario(u), tiene = fotoDe(u.dni);
+    return `<section class="pant bienvenida"><div class="tarjeta destacada centro" style="--sede:${s.color}">
+      <p class="eyebrow">${ic('ok')} Perfil creado</p><h1>¡Listo, ${esc(u.nombre)}!</h1>
+      <span>${v.yaSocio ? `Encontramos tu ficha de socio en <b>${esc(s.nombre)}</b>.` : `Ya estás inscripto en <b>${esc(s.nombre)}</b>.`}</span>
+      <div class="perfil-foto" style="margin:14px auto">${avatar(u.dni, n, 'xl')}</div>
+      <span class="muted">${tiene ? 'Así te van a ver los profes y tus compañeros.' : '¿Querés poner una foto de perfil? Es opcional: la podés subir ahora o más tarde desde Perfil.'}</span>
+      <div class="botones" style="justify-content:center;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-sec" data-act="subir-foto" data-k="${esc(u.dni)}" data-n="${esc(n)}">${ic('editar')}${tiene ? 'Cambiar foto' : 'Subir foto'}</button>
+        <button class="btn btn-pri" data-ir="inicio">${tiene ? 'Ir al inicio' : 'Más tarde'}</button></div>
+      <small class="muted">El plan y el primer pago los arreglás en recepción.</small></div></section>`; }
+};
+
+/* ---------- Cuenta del staff sin ficha de alumno ---------- */
+const _noSocioOriginal = noSocio;
+noSocio = function (u) {
+  if (!u || u.rango === 'usuario' || SEDES.some(x => socioDe(u, x.id))) return _noSocioOriginal(u);
+  const s = sedeInfo(sedeActual);
+  return `<div class="tarjeta destacada"><p class="eyebrow">${chipRango(u)}</p><b class="t-grande">Esta es una cuenta del staff</b>
+    <span class="muted">Con esta cuenta manejás el box desde la gestión. Para probar la app como alumno, creá un perfil aparte con otro DNI, o sumá esta cuenta como alumno de ${esc(s.nombre)}.</span>
+    <a class="btn btn-pri" href="${URL_GESTION}"${typeof DESTINO_LINK === 'string' ? DESTINO_LINK : ''}>${ic('panel')}Ir a la gestión</a>
+    <button class="btn btn-sec" data-act="sumarme">${ic('mas')}Sumarme como alumno de ${esc(s.corto)}</button></div>`;
+};
+
 </script>
 </body>
 </html>
