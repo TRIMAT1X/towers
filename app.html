@@ -4933,7 +4933,7 @@ function sinAutocompletar(form) {
 VISTAS.bienvenida = {
   html: (v, u) => { const s = sedeInfo(sedeActual), n = nombreUsuario(u), tiene = fotoDe(u.dni);
     return `<section class="pant bienvenida"><div class="tarjeta destacada centro" style="--sede:${s.color}">
-      <p class="eyebrow">${ic('ok')} Perfil creado</p><h1>¡Listo, ${esc(u.nombre)}!</h1>
+      <p class="eyebrow">Perfil creado</p><h1>¡Listo, ${esc(u.nombre)}!</h1>
       <span>${v.yaSocio ? `Encontramos tu ficha de socio en <b>${esc(s.nombre)}</b>.` : `Ya estás inscripto en <b>${esc(s.nombre)}</b>.`}</span>
       <div class="perfil-foto" style="margin:14px auto">${avatar(u.dni, n, 'xl')}</div>
       <span class="muted">${tiene ? 'Así te van a ver los profes y tus compañeros.' : '¿Querés poner una foto de perfil? Es opcional: la podés subir ahora o más tarde desde Perfil.'}</span>
