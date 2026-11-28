@@ -691,8 +691,17 @@ html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
 .paleta{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:8px;border-radius:12px;border:1.5px solid var(--linea);background:var(--carbon);color:var(--texto);cursor:pointer;text-align:left;font:inherit}
 .paleta:hover{border-color:var(--suave)}.paleta[aria-pressed=true]{border-color:var(--p);box-shadow:0 0 0 2px color-mix(in srgb,var(--p) 40%,transparent)}
 .paleta-muestra{display:flex;width:100%;height:44px;border-radius:8px;overflow:hidden;margin-bottom:4px}
-.paleta-muestra i{flex:1;background:var(--p)}.paleta-muestra b{flex:1;display:grid;place-items:center;background:#171515;color:var(--p);font-family:var(--f-titulo);font-size:1.1rem}
+.paleta-muestra i{flex:1;background:var(--p)}.paleta-muestra b{flex:1;display:grid;place-items:center;background:var(--carbon);color:var(--p);font-family:var(--f-titulo);font-size:1.1rem}
 .paleta-n{font-weight:600;font-size:.9rem}.paleta small{color:var(--tenue);font-size:.75rem;font-variant-numeric:tabular-nums}
+.fondos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fondo-op{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:8px;border-radius:12px;border:1.5px solid var(--linea);background:var(--carbon);color:var(--texto);cursor:pointer;font:inherit;text-align:left}
+.fondo-op[aria-pressed=true]{border-color:var(--acento);box-shadow:0 0 0 2px var(--acento-suave)}
+.fondo-muestra{width:100%;height:54px;border-radius:8px;border:1px solid var(--linea);display:flex;flex-direction:column;gap:5px;padding:8px}.fondo-muestra i{height:10px;border-radius:4px;box-shadow:inset 3px 0 0 var(--acento)}
+:root[data-fondo=gris]{--fondo:#1F1F22;--carbon:#262629;--panel:#2E2E32;--panel-2:#38383D;--linea:#4A4A50;--ba-f:#29292C}
+:root[data-fondo=blanco]{color-scheme:light;--fondo:#F6F4F3;--carbon:#FFFFFF;--panel:#FFFFFF;--panel-2:#EFECEB;--linea:#DAD4D2;--texto:#1A1717;--suave:#57504E;--tenue:#736B69;
+  --acento-hover:color-mix(in srgb,var(--acento) 85%,#000);--acento-suave:color-mix(in srgb,var(--acento) 12%,transparent);
+  --ok-f:#E2F4E9;--ok-b:#2F9E5C;--ok-t:#16613A;--pv-f:#FBF0CF;--pv-b:#C9A227;--pv-t:#6E5300;--ve-f:#FCE3E1;--ve-b:#C43B3B;--ve-t:#9A1C1C;
+  --sp-t:#3E4858;--pa-f:#E8EBEF;--pa-t:#3B4149;--ba-f:#F0EDEC;--ba-b:#A9A2A0;--ba-t:#5F5856}
 .pv-muestra{display:flex;flex-direction:column;gap:8px}
 .pv-card{background:var(--panel);border:1px solid var(--linea);border-left:4px solid var(--acento);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.pv-card .btn{align-self:flex-start;pointer-events:none}
 </style>
@@ -4471,7 +4480,7 @@ const VISTAS = {
       const item = (ir, icono, t, d) => `<button class="item" data-ir="${ir}">${ic(icono)}<span><b>${t}</b><small class="muted">${d}</small></span>${ic('flecha')}</button>`;
       return `<section class="pant"><div class="perfil-cab"><div class="perfil-foto">${avatar(u.dni, nombreUsuario(u), 'xl')}${botonesFoto(u.dni, nombreUsuario(u))}</div><div><h1>${esc(nombreUsuario(u))}</h1><div class="fila-chips">${chipRango(u) || '<span class="rango">Usuario</span>'}${sedes.map(x => `<span class="sede-mini" style="--sede:${x.color}">${esc(x.corto)}</span>`).join('')}</div></div></div>
         <dl class="datos-perfil"><div><dt>DNI</dt><dd class="num">${fDNI(u.dni)}</dd></div><div><dt>Alta</dt><dd>${MESES_CAP[a.getMonth()].slice(0, 3)}. ${a.getFullYear()}</dd></div><div><dt>Celular</dt><dd>${esc(u.tel || '—')}</dd></div></dl>
-        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-color', 'editar', 'Color de la app', 'Elegí tu color, solo en este teléfono')}${item('avisos', 'campana', 'Avisos del box', 'Mensajes y novedades')}
+        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-color', 'editar', 'Colores de la app', 'Fondo y color, solo en este teléfono')}${item('avisos', 'campana', 'Avisos del box', 'Mensajes y novedades')}
           ${entraAGestion(u) ? `<a class="item" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}<span><b>Panel de gestión</b><small class="muted">Para ${RANGOS[u.rango].t.toLowerCase()}s y dueños</small></span>${ic('flecha')}</a>` : ''}</div>
         <a class="btn btn-sec ancho" href="${URL_GESTION}"${DESTINO_LINK}>${ic('casa')}Inicio del box (web)</a><button class="btn btn-sec ancho" data-act="salir">${ic('salir')}Cerrar sesión</button></section>`;
     }
@@ -4863,16 +4872,25 @@ const luminancia = hex => { const [R, G, B] = [1, 3, 5].map(i => parseInt(hex.sl
 const sobreAcento = hex => luminancia(hex) > .45 ? '#111111' : '#FFFFFF';
 // El color propio pisa al de la marca cada vez que se dibuja la app
 const _marcaBox = aplicarMarcaApp;
-aplicarMarcaApp = function () { _marcaBox(); const c = colorPropio(); if (c) { const r = document.documentElement.style; r.setProperty('--acento', c); r.setProperty('--sobre-acento', sobreAcento(c)); } };
+const CLAVE_FONDO = 'towers-fondo-app', FONDOS = [['negro', 'Negro', '#0F0E0E', '#201D1D'], ['gris', 'Gris oscuro', '#1F1F22', '#2E2E32'], ['blanco', 'Blanco', '#F6F4F3', '#FFFFFF']];
+const fondoPropio = () => { try { const f = localStorage.getItem(CLAVE_FONDO); return FONDOS.some(x => x[0] === f) ? f : 'negro'; } catch (e) { return 'negro'; } };
+aplicarMarcaApp = function () { _marcaBox(); const c = colorPropio(), r = document.documentElement;
+  if (c) { r.style.setProperty('--acento', c); r.style.setProperty('--sobre-acento', sobreAcento(c)); }
+  const f = fondoPropio(); if (r.dataset.fondo !== f) { r.dataset.fondo = f; document.querySelector('meta[name=theme-color]')?.setAttribute('content', f === 'blanco' ? '#FFFFFF' : f === 'gris' ? '#262629' : '#171515'); } };
 VISTAS['perfil-color'] = {
   html: () => { const propio = colorPropio(), box = String(general().acento || '#E5504A').toUpperCase();
     const op = (n, c, valor, sel) => `<button type="button" class="paleta" data-act="color-app" data-c="${valor}" aria-pressed="${sel}" style="--p:${c}"><span class="paleta-muestra"><i></i><b>Aa</b></span><span class="paleta-n">${n}</span></button>`;
-    return `<section class="pant">${volverA('perfil')}<h1>Color de la app</h1>
-      <p class="muted" style="margin:0">Elegí el color que más te guste. Se cambia al instante y queda <b>solo en este teléfono</b>: no cambia nada para los demás.</p>
+    return `<section class="pant">${volverA('perfil')}<h1>Colores de la app</h1>
+      <p class="muted" style="margin:0">Elegí el fondo y el color que más te gusten. Se cambia al instante y queda <b>solo en este teléfono</b>: no cambia nada para los demás.</p>
+      <h2 class="eyebrow" style="margin:6px 0 0">Fondo</h2>
+      <div class="fondos">${FONDOS.map(([k, n, f, p]) => `<button type="button" class="fondo-op" data-act="fondo-app" data-f="${k}" aria-pressed="${fondoPropio() === k}"><span class="fondo-muestra" style="background:${f}"><i style="background:${p}"></i><i style="background:${p}"></i></span><span class="paleta-n">${n}</span></button>`).join('')}</div>
+      <h2 class="eyebrow" style="margin:6px 0 0">Color</h2>
       <div class="paletas">${op('Original del box', box, '', !propio)}${PALETAS.filter(([, c]) => c !== box).map(([n, c]) => op(n, c, c, propio === c)).join("")}</div>
       <div class="pv-muestra"><p class="eyebrow">Así se ve</p><div class="pv-card"><b>18:00 · CrossFit</b><span class="muted">12 / 18 anotados</span><span class="btn btn-pri btn-chico" aria-hidden="true">Reservar</span></div></div></section>`; }
 };
 Object.assign(ACCIONES, {
+  'fondo-app': b => { try { b.dataset.f === 'negro' ? localStorage.removeItem(CLAVE_FONDO) : localStorage.setItem(CLAVE_FONDO, b.dataset.f); } catch (e) { return avisar('Este navegador no deja guardar el fondo.'); }
+    render(); avisar('Fondo cambiado en este teléfono.'); },
   'color-app': b => { try { b.dataset.c ? localStorage.setItem(CLAVE_COLOR, b.dataset.c) : localStorage.removeItem(CLAVE_COLOR); } catch (e) { return avisar('Este navegador no deja guardar el color.'); }
     render(); avisar(b.dataset.c ? 'Color cambiado en este teléfono.' : 'Volviste al color del box.'); }
 });
