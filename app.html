@@ -704,6 +704,8 @@ html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
   --sp-t:#3E4858;--pa-f:#E8EBEF;--pa-t:#3B4149;--ba-f:#F0EDEC;--ba-b:#A9A2A0;--ba-t:#5F5856}
 .pv-muestra{display:flex;flex-direction:column;gap:8px}
 .pv-card{background:var(--panel);border:1px solid var(--linea);border-left:4px solid var(--acento);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.pv-card .btn{align-self:flex-start;pointer-events:none}
+.mes-grupo{margin-top:12px}.mes-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 2px;border-bottom:1px solid var(--linea);margin-bottom:6px}
+.mes-cab b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -4472,7 +4474,9 @@ const VISTAS = {
         ${tarjetaCuota(s, d)}
         <div class="mini-datos una"><div><span class="eyebrow">Mi plan</span><b>${plan ? esc(plan.nombre) : 'Sin plan'}</b><small class="muted">${plan ? fPesos(plan.precio) + (plan.duracion === 1 ? ' por día' : ' por mes') : 'Lo elegís en recepción'}</small></div></div>
         <h2 class="seccion">Mis cuotas <span class="n">${pagos.length}</span></h2>
-        <div class="renglones cl-cuerpo">${lista}</div>
+        ${pagos.length ? Object.entries(pagos.reduce((m, p) => ((m[p.fecha.slice(0, 7)] ||= []).push(p), m), {})).map(([k, l]) => { const f = deISO(k + '-01');
+          return `<div class="mes-grupo"><div class="mes-cab"><b>${MESES_CAP[f.getMonth()]} ${f.getFullYear()}</b><span class="muted">${fPesos(l.filter(p => !p.anulado && p.tipo !== 'ajuste').reduce((a, p) => a + p.monto, 0))}</span></div>
+          <div class="renglones">${l.map(p => { const pl = d.planes.find(x => x.id === p.planId); return `<div class="renglon${p.anulado ? ' anulado' : ''}"><span class="izq"><b>${p.tipo === 'ajuste' ? 'Ajuste' : esc(pl?.nombre || 'Cuota')}${p.anulado ? '<span class="tag">Anulado</span>' : ''}</b><small class="muted">${fFecha(p.fecha)} · ${p.tipo === 'ajuste' ? esc(p.nota || '') + ` (${p.dias > 0 ? '+' : ''}${p.dias} días)` : MEDIOS[p.medio] || ''}</small></span><span class="monto">${p.tipo === 'ajuste' ? '—' : fPesos(p.monto)}</span></div>`; }).join('')}</div></div>`; }).join('') : '<p class="vacio">Todavía no hay pagos a tu nombre.</p>'}
         <p class="nota">Los pagos y las compras los registra recepción y quedan a tu nombre. Medios: efectivo o transferencia.</p></section>`;
     }
   },

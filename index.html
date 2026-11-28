@@ -619,6 +619,16 @@ html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 .link svg{width:14px;height:14px}
 .notas{margin:14px 0 0;padding-left:18px;color:var(--suave);font-size:.86rem;display:flex;flex-direction:column;gap:4px}
 @media (max-width:620px){.bp-fila{grid-template-columns:1fr}.mets{grid-template-columns:1fr 1fr}.met-val{font-size:1.5rem}.spark{width:60px}}
+
+.tabs-mes{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:4px 0 6px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.tab-mes{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 14px;border-radius:10px;border:1px solid var(--linea);background:var(--panel);color:var(--suave);cursor:pointer;font:inherit;scroll-snap-align:start;min-height:44px}
+.tab-mes b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em;font-size:.95rem;color:var(--texto)}.tab-mes small{font-size:.75rem}
+.tab-mes[aria-selected=true]{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}.tab-mes[aria-selected=true] b,.tab-mes[aria-selected=true] small{color:var(--sobre-acento)}
+.resumen-mes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0}
+.resumen-mes .desglose{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin-top:6px;font-size:.92rem}
+.dia-grupo{margin-top:14px}.dia-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 2px;border-bottom:1px solid var(--linea);margin-bottom:6px}
+.mes-grupo{margin-top:16px}.mes-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 2px;border-bottom:1px solid var(--linea);margin-bottom:6px}
+.mes-cab b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -4272,7 +4282,8 @@ function tabCuotas(s, d, e) {
   if (!ps.length) return '<p class="vacio">Sin pagos registrados.</p>';
   const validos = ps.filter(p => !p.anulado);
   return `<p class="muted" style="margin:0 0 10px">Vencimiento calculado con ${validos.length} ${validos.length === 1 ? 'movimiento' : 'movimientos'} (regla ${d.config.renovacion}): <b style="color:var(--texto)">${fFecha(e.vence)}</b>. Tocá un pago para ver el detalle o anularlo.</p>
-    <div class="renglones">${ps.map(p => renglonPago(p, d, false)).join('')}</div>`;
+    ${Object.entries(ps.reduce((m, p) => ((m[p.fecha.slice(0, 7)] ||= []).push(p), m), {})).map(([k, l]) => `<div class="mes-grupo"><div class="mes-cab"><b>${mesTexto(k + '-01')}</b><span class="muted">${fPesos(l.filter(p => !p.anulado && p.tipo !== 'ajuste').reduce((a, p) => a + p.monto, 0))}</span></div>
+      <div class="renglones">${l.map(p => renglonPago(p, d, false)).join('')}</div></div>`).join('')}`;
 }
 const ESTADOS_RES = { reservada: 'Reservada', asistio: 'Asistió', ausente: 'Ausente', cancelada: 'Cancelada' };
 function tabAsistencia(s, d) {
@@ -4498,18 +4509,19 @@ Object.assign(VISTAS, {
   pagos: {
     html: ({ tab = 'listado' }) => {
       const d = obtenerDatos(), hoy = hoyISO(), ini = hoy.slice(0, 8) + '01';
-      if (!filtroPagos.desde) { filtroPagos.desde = ini; filtroPagos.hasta = hoy; }
+      if (!filtroPagos.mes || filtroPagos.mes > inicioMes()) filtroPagos.mes = inicioMes(); const mesSel = filtroPagos.mes;
       const card = (tit, t) => `<div class="total-card"><p class="eyebrow">${tit}</p><span class="grande">${fPesos(t.total)}</span><span class="muted">${t.cant} ${t.cant === 1 ? 'cobro' : 'cobros'}</span>
         <div class="desglose">${Object.entries(MEDIOS).map(([k, n]) => `<span>${n}</span><b>${fPesos(t[k])}</b>`).join('')}</div></div>`;
       const deudores = d.socios.map(s => ({ s, e: estadoSocio(s, d) })).filter(x => x.e.deudor).sort((a, b) => a.e.dias - b.e.dias);
       const tabs = [['listado', 'Pagos'], ['deudores', `Deudores (${deudores.length})`]];
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><h1>Pagos</h1><button class="btn btn-pri" data-ir="pago">${ic('pago')}Registrar pago</button></div>
-        <div class="totales">${card(`Hoy · ${fFecha(hoy)}`, totalesPorMedio(hoy, hoy))}${card(`${MESES_CAP[deISO(hoy).getMonth()]} ${hoy.slice(0, 4)}`, totalesPorMedio(ini, hoy))}</div>
+        ${tab === 'deudores' ? '' : pestanasMes(mesSel, 'pagos-mes', d)}
+        <div class="totales">${card(`Hoy · ${fFecha(hoy)}`, totalesPorMedio(hoy, hoy))}${card(`${mesTexto(mesSel)}${mesSel === inicioMes() ? ' · en curso' : ''}`, totalesPorMedio(mesSel, hastaMes(mesSel)))}</div>
         <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join('')}</div>
         <div role="tabpanel">${tab === 'deudores' ? vDeudores(deudores, d) : `
-          <div class="filtros-pagos"><div class="campo"><label for="fp-desde">Desde</label><input id="fp-desde" type="date" value="${filtroPagos.desde}"></div>
-            <div class="campo"><label for="fp-hasta">Hasta</label><input id="fp-hasta" type="date" value="${filtroPagos.hasta}"></div>
+          <h2 class="seccion">Detalle de ${mesTexto(mesSel)}</h2>
+          <div class="filtros-pagos">
             <div class="campo"><label for="fp-medio">Medio</label><select id="fp-medio"><option value="">Todos</option>${Object.entries(MEDIOS).map(([k, t]) => `<option value="${k}"${filtroPagos.medio === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
             <div class="campo"><label for="fp-q">Socio</label><input id="fp-q" type="search" placeholder="Nombre o DNI" value="${esc(filtroPagos.q)}"></div></div>
           <p class="muted" id="fp-resumen" style="margin:12px 0 8px"></p><div class="renglones" id="fp-lista"></div>`}</div></section>`;
@@ -4517,7 +4529,7 @@ Object.assign(VISTAS, {
     luego: ({ tab = 'listado' }) => {
       if (tab !== 'listado') return;
       const set = (id, k, ev = 'input') => document.getElementById(id).addEventListener(ev, e => { filtroPagos[k] = e.target.value; actualizarPagos(); });
-      set('fp-desde', 'desde', 'change'); set('fp-hasta', 'hasta', 'change'); set('fp-medio', 'medio', 'change'); set('fp-q', 'q');
+      set('fp-medio', 'medio', 'change'); set('fp-q', 'q');
       actualizarPagos();
     }
   },
@@ -4559,11 +4571,11 @@ function vDeudores(lista, d) {
 }
 function actualizarPagos() {
   const d = obtenerDatos(), f = filtroPagos, q = f.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), qd = q.replace(/\D/g, '');
-  const lista = d.pagos.filter(p => (!f.desde || p.fecha >= f.desde) && (!f.hasta || p.fecha <= f.hasta) && (!f.medio || (p.medio === f.medio && p.tipo !== 'ajuste'))
+  const lista = d.pagos.filter(p => p.fecha >= f.mes && p.fecha <= finMes(f.mes) && (!f.medio || (p.medio === f.medio && p.tipo !== 'ajuste'))
     && (!q || (() => { const s = d.socios.find(x => x.id === p.socioId); return s && (`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q) || (qd && s.dni.includes(qd))); })()))
     .sort((a, b) => (b.creado || 0) - (a.creado || 0) || ordenPagos(b, a));
   const validos = lista.filter(p => !p.anulado && p.tipo !== 'ajuste');
-  document.getElementById('fp-resumen').innerHTML = `${lista.length} movimiento${lista.length === 1 ? '' : 's'} · cobrado en el período: <b style="color:var(--texto)">${fPesos(validos.reduce((t, p) => t + p.monto, 0))}</b>`;
+  document.getElementById('fp-resumen').innerHTML = `${lista.length} movimiento${lista.length === 1 ? '' : 's'} · cobrado en el mes: <b style="color:var(--texto)">${fPesos(validos.reduce((t, p) => t + p.monto, 0))}</b>`;
   document.getElementById('fp-lista').innerHTML = lista.map(p => renglonPago(p, d, true)).join('') || '<p class="vacio" style="border:0">No hay pagos con esos filtros.</p>';
 }
 /** Arma el pago con lo cargado en el formulario; devuelve null si falta algo para calcular. */
@@ -5618,7 +5630,7 @@ Object.assign(VISTAS, {
     html: () => {
       const d = obtenerDatos(), hoy = hoyISO(), E = estadoKiosco, tHoy = totalesKiosco(hoy, hoy, d), tMes = totalesKiosco(inicioMes(), hoy, d);
       const ventasHoy = d.ventas.filter(v => v.fecha === hoy).sort((a, b) => b.hora.localeCompare(a.hora));
-      const tabs = [['vender', 'Vender'], ['hoy', `Ventas de hoy (${ventasHoy.filter(v => !v.anulada).length})`], ...(nivel(staffActual()) >= 2 ? [['productos', 'Productos y stock']] : [])];
+      const tabs = [['vender', 'Vender'], ['hoy', 'Ventas'], ...(nivel(staffActual()) >= 2 ? [['productos', 'Productos y stock']] : [])];
       if (E.tab === 'productos' && nivel(staffActual()) < 2) E.tab = 'vender';
       let cuerpo = '';
       if (E.tab === 'vender') {
@@ -5632,7 +5644,8 @@ Object.assign(VISTAS, {
             <div class="medios" role="radiogroup" aria-label="Medio de pago">${Object.entries(MEDIOS).map(([k, t]) => `<label class="opcion"><input type="radio" name="k-medio" value="${k}"${E.medio === k ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
             <button class="btn btn-pri ancho btn-cobrar" data-act="k-cobrar"${ticket.length ? '' : ' aria-disabled="true"'}>${ic('ok')}Cobrar ${fPesos(total)}</button>${ticket.length ? '<button class="btn btn-sec ancho" data-act="k-vaciar">Vaciar</button>' : ''}</aside></div>`;
       } else if (E.tab === 'hoy') {
-        cuerpo = `<div class="renglones">${ventasHoy.map(v => `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b><small class="muted con-av" style="gap:6px">${MEDIOS[v.medio]} · vendió ${(u => u ? avatar(u.dni, v.vendedor, 'xs') : '')(usuarioPorId(v.vendedorId))}${esc(v.vendedor || '—')}</small></span><span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`).join('') || '<p class="vacio" style="border:0">Hoy no hubo ventas todavía.</p>'}</div>`;
+        if (!E.mes || E.mes > inicioMes()) E.mes = inicioMes();
+        cuerpo = pestanasMes(E.mes, 'kiosco-mes', d) + ventasDelMes(d, E.mes);
       } else {
         cuerpo = `<div class="cab"><p class="muted" style="margin:0">Precio, stock y color del botón. El stock baja solo con cada venta.</p><button class="btn btn-pri btn-chico" data-act="k-producto">${ic('mas')}Nuevo producto</button></div>
           <div class="renglones">${d.productos.map(p => `<button class="renglon${p.activo ? '' : ' anulado'}" data-act="k-producto" data-id="${p.id}"><span class="izq" style="flex-direction:row;align-items:center;gap:10px"><i class="punto" style="background:${p.color}"></i><span style="display:flex;flex-direction:column"><b>${esc(p.nombre)}${p.activo ? '' : '<span class="tag">Oculto</span>'}</b><small class="muted">${p.stock == null ? 'Sin control de stock' : `Stock: ${p.stock}`}</small></span></span><span class="monto">${fPesos(p.precio)}</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no hay productos.</p>'}</div>`;
@@ -5678,18 +5691,17 @@ Object.assign(VISTAS, {
       // Movimientos: cuotas una por una, kiosco agrupado por día, gastos uno por uno
       const movs = [];
       if (E.filtro !== 'salio') {
-        d.pagos.filter(p => !p.anulado && p.tipo !== 'ajuste' && p.fecha >= ini && p.fecha <= hasta).forEach(p => movs.push({ f: p.fecha, tipo: 'entro', t: `Cuota · ${nombreSocio(p.socioId, d)}`, det: MEDIOS[p.medio], monto: p.monto, pago: p.id }));
-        const porDia = {}; d.ventas.filter(v => !v.anulada && v.fecha >= ini && v.fecha <= hasta).forEach(v => { (porDia[v.fecha] ||= { n: 0, total: 0 }); porDia[v.fecha].n++; porDia[v.fecha].total += v.total; });
-        Object.entries(porDia).forEach(([f, x]) => movs.push({ f, tipo: 'entro', t: `Kiosco · ${x.n} ${x.n === 1 ? 'venta' : 'ventas'}`, det: 'Total del día', monto: x.total }));
+        d.pagos.filter(p => p.tipo !== 'ajuste' && p.fecha >= ini && p.fecha <= hasta).forEach(p => movs.push({ f: p.fecha, c: p.creado || 0, tipo: 'entro', t: `Cuota · ${nombreSocio(p.socioId, d)}`, det: `${d.planes.find(x => x.id === p.planId)?.nombre || 'Cuota'} · ${MEDIOS[p.medio]}${p.anulado && p.anuladoMotivo ? ' · anulado: ' + p.anuladoMotivo : ''}`, monto: p.monto, pago: p.id, anulado: p.anulado }));
+        d.ventas.filter(v => v.fecha >= ini && v.fecha <= hasta).forEach(v => movs.push({ f: v.fecha, h: v.hora, tipo: 'entro', t: `Kiosco · ${v.items.map(i => `${i.cant} × ${i.nombre}`).join(', ')}`, det: `${v.hora} · ${MEDIOS[v.medio]} · vendió ${v.vendedor || '—'}`, monto: v.total, anulado: v.anulada, kiosco: true }));
       }
       if (E.filtro !== 'entro') d.gastos.filter(g => g.fecha >= ini && g.fecha <= hasta).forEach(g => movs.push({ f: g.fecha, tipo: 'salio', t: g.concepto, det: `${g.categoria} · ${MEDIOS[g.medio]}`, monto: g.monto, gasto: g.id, anulado: g.anulado, kiosco: g.categoria === 'Compra para el kiosco' }));
       movs.forEach(m => { if (m.kiosco === undefined) m.kiosco = m.t.startsWith('Kiosco'); });
-      movs.sort((a, b) => b.f.localeCompare(a.f) || (a.tipo === 'salio' ? -1 : 1));
+      movs.sort((a, b) => b.f.localeCompare(a.f) || (b.h || '').localeCompare(a.h || '') || (b.c || 0) - (a.c || 0) || (a.tipo === 'salio' ? -1 : 1));
       const filtros = [['todo', 'Todo'], ['entro', 'Entró'], ['salio', 'Salió']];
       const fila = m => `<${m.pago || m.gasto ? 'button' : 'div'} class="renglon mov-${m.tipo}${m.anulado ? ' anulado' : ''}"${m.pago ? ` data-pago="${m.pago}"` : m.gasto ? ` data-act="ver-gasto" data-id="${m.gasto}"` : ''}><span class="izq"><b>${esc(m.t)}${m.anulado ? '<span class="tag">Anulado</span>' : ''}</b><small class="muted">${fFecha(m.f)} · ${esc(m.det)}</small></span><span class="der"><span class="tag tag-${m.tipo}">${m.tipo === 'entro' ? 'Entró' : 'Salió'}</span><span class="monto">${fPesos(m.monto)}</span></span></${m.pago || m.gasto ? 'button' : 'div'}>`;
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">El cierre de ${esc(nombreSede())}, mes por mes</p><h1>Caja</h1></div><button class="btn btn-pri" data-act="nuevo-gasto">${ic('mas')}Cargar gasto</button></div>
-        <div class="nav-fecha"><button class="btn btn-sec btn-chico" data-act="caja-mes" data-n="-1" aria-label="Mes anterior">${ic('atras')}</button><div class="nav-centro"><b>${mesTexto(ini)}</b>${esActual ? '<span class="tag tag-ahora">Este mes</span>' : ''}</div><button class="btn btn-sec btn-chico flecha-der" data-act="caja-mes" data-n="1" aria-label="Mes siguiente"${esActual ? ' disabled' : ''}>${ic('atras')}</button></div>
+        ${pestanasMes(ini, 'caja-mes-ir', d)}
         <div class="caja-tres">
           <div class="caja-n" style="--c:${C_ENTRO}"><p class="eyebrow">Entró</p><span class="grande">${fPesos(r.entro)}</span><div class="desglose"><span>Cuotas</span><b>${fPesos(r.cuotas.total)}</b><span>Kiosco</span><b>${fPesos(r.kiosco.total)}</b></div></div>
           <div class="caja-n" style="--c:${C_SALIO}"><p class="eyebrow">Salió</p><span class="grande">${fPesos(r.salio)}</span><div class="desglose">${cats.slice(0, 2).map(([c, v]) => `<span>${esc(c)}</span><b>${fPesos(v)}</b>`).join('') || '<span>Sin gastos</span><b></b>'}</div></div>
@@ -5701,12 +5713,12 @@ Object.assign(VISTAS, {
           <div class="bloque ancho-total"><h2>Últimos 6 meses</h2><div class="leyenda"><span><i style="background:${C_ENTRO}"></i>Entró</span><span><i style="background:${C_SALIO}"></i>Salió</span></div>
             <div class="col-chart" role="img" aria-label="Entró y salió por mes">${meses.map((m, j) => `<div class="col-mes${m === ini ? ' actual' : ''}"><div class="col-par"><span class="col" style="height:${Math.max(2, Math.round(serie[j].entro / maxS * 100))}%;background:${C_ENTRO}" title="Entró en ${mesTexto(m)}: ${fPesos(serie[j].entro)}" tabindex="0"></span><span class="col" style="height:${Math.max(2, Math.round(serie[j].salio / maxS * 100))}%;background:${C_SALIO}" title="Salió en ${mesTexto(m)}: ${fPesos(serie[j].salio)}" tabindex="0"></span></div><small>${MESES_CAP[deISO(m).getMonth()].slice(0, 3)}</small></div>`).join('')}</div>
             <details class="tabla-datos"><summary>Ver como tabla</summary><table><thead><tr><th>Mes</th><th>Entró</th><th>Salió</th><th>Resultado</th></tr></thead><tbody>${meses.map((m, j) => `<tr><td>${mesTexto(m)}</td><td>${fPesos(serie[j].entro)}</td><td>${fPesos(serie[j].salio)}</td><td>${fPesos(serie[j].entro - serie[j].salio)}</td></tr>`).join('')}</tbody></table></details></div></div>
-        <h2>Movimientos de ${MESES[deISO(ini).getMonth()]}</h2>
+        <h2>Detalle de ${MESES[deISO(ini).getMonth()]}: todos los movimientos</h2>
         <div class="chips">${filtros.map(([k, t]) => `<button class="chip" aria-pressed="${E.filtro === k}" data-act="caja-filtro" data-f="${k}">${t}</button>`).join('')}</div>
         ${[[false, 'Cuotas', 'Cuotas cobradas y gastos del box', 'No hay cuotas ni gastos en este mes.'], [true, 'Kiosco', 'Ventas del kiosco y compras para el kiosco', 'No hay movimientos del kiosco en este mes.']].map(([k, tit, sub, vacio]) => {
           const ls = movs.filter(m => m.kiosco === k), en = ls.filter(m => m.tipo === 'entro' && !m.anulado).reduce((t, m) => t + m.monto, 0), sa = ls.filter(m => m.tipo === 'salio' && !m.anulado).reduce((t, m) => t + m.monto, 0);
           return `<div class="mov-grupo"><div class="mov-cab"><div><h3>${tit}</h3><small class="muted">${sub}</small></div><div class="mov-tot">${E.filtro !== 'salio' ? `<span>Entró <b style="color:${C_ENTRO}">${fPesos(en)}</b></span>` : ''}${E.filtro !== 'entro' ? `<span>Salió <b style="color:${C_SALIO}">${fPesos(sa)}</b></span>` : ''}${E.filtro === 'todo' ? `<span>Resultado <b class="${en - sa < 0 ? 't-vencido' : ''}">${fPesos(en - sa)}</b></span>` : ''}</div></div>
-            <div class="renglones">${ls.slice(0, 80).map(fila).join('') || `<p class="vacio" style="border:0">${vacio}</p>`}</div>${ls.length > 80 ? `<p class="muted">Se muestran los 80 más recientes de ${ls.length}.</p>` : ''}</div>`; }).join('')}</section>`;
+            <div class="renglones">${ls.map(fila).join('') || `<p class="vacio" style="border:0">${vacio}</p>`}</div></div>`; }).join('')}</section>`;
     }
   }
 });
@@ -6605,6 +6617,43 @@ Object.assign(ACCIONES, {
 });
 
 document.addEventListener('change', e => { if (e.target.id !== 'kp-sinstock') return; const i = document.getElementById('kp-stock'); i.disabled = e.target.checked; if (e.target.checked) { i.value = ''; marcarError(document, 'kp-stock', ''); } else i.focus(); });
+
+/* =====================================================================
+   PLATA POR MES: pestañas para elegir el mes (la más nueva primero), resumen arriba y detalle completo abajo.
+   ===================================================================== */
+const primerMovimiento = d => [...d.pagos.map(p => p.fecha), ...d.ventas.map(v => v.fecha), ...(d.gastos || []).map(g => g.fecha)].filter(Boolean).sort()[0] || hoyISO();
+function pestanasMes(sel, act, d) {
+  const hoy = inicioMes(), desde = inicioMes(primerMovimiento(d)), meses = [];
+  for (let m = hoy; m >= desde || meses.length < 6; m = mesDesplazado(m, -1)) meses.push(m);
+  return `<div class="tabs-mes" role="tablist" aria-label="Elegí el mes">${meses.map(m => { const f = deISO(m);
+    return `<button class="tab-mes" role="tab" aria-selected="${m === sel}" data-act="${act}" data-m="${m}"><b>${MESES_CAP[f.getMonth()]}</b><small>${f.getFullYear()}${m === hoy ? ' · en curso' : ''}</small></button>`; }).join('')}</div>`;
+}
+const hastaMes = m => { const f = finMes(m), h = hoyISO(); return f < h ? f : h; };
+/** Una venta del kiosco, con todo su detalle. Solo las de hoy se pueden anular desde acá. */
+function filaVenta(v, conFecha) {
+  return `<div class="renglon${v.anulada ? ' anulado' : ''}"><span class="izq"><b class="num">${conFecha ? fFecha(v.fecha) + ' · ' : ''}${v.hora} · ${v.items.map(i => `${i.cant} × ${esc(i.nombre)}`).join(', ')}${v.anulada ? '<span class="tag">Anulada</span>' : ''}</b>
+    <small class="muted con-av" style="gap:6px">${MEDIOS[v.medio]}${v.socioId ? ' · a nombre de ' + esc(nombreSocio(v.socioId)) : ''} · vendió ${(u => u ? avatar(u.dni, v.vendedor, 'xs') : '')(usuarioPorId(v.vendedorId))}${esc(v.vendedor || '—')}</small></span>
+    <span class="der"><span class="monto">${fPesos(v.total)}</span>${v.anulada || v.fecha !== hoyISO() ? '' : `<button class="btn btn-sec btn-chico" data-act="k-anular" data-id="${v.id}">Anular</button>`}</span></div>`;
+}
+function ventasDelMes(d, mes) {
+  const hasta = hastaMes(mes), vs = d.ventas.filter(v => v.fecha >= mes && v.fecha <= hasta).sort((a, b) => b.fecha.localeCompare(a.fecha) || b.hora.localeCompare(a.hora));
+  const t = totalesKiosco(mes, hasta, d), porProd = {};
+  vs.filter(v => !v.anulada).forEach(v => v.items.forEach(i => { const x = porProd[i.nombre] ||= { cant: 0, total: 0 }; x.cant += i.cant; x.total += i.cant * (i.precio || 0); }));
+  const dias = {}; vs.forEach(v => (dias[v.fecha] ||= []).push(v));
+  const anuladas = vs.filter(v => v.anulada).length;
+  return `<div class="resumen-mes"><div class="kpi"><p class="eyebrow">Vendido en ${MESES[deISO(mes).getMonth()]}</p><span class="grande">${fPesos(t.total)}</span><span class="muted">${t.cant} ${t.cant === 1 ? 'venta' : 'ventas'} · ${t.unidades} unidades${anuladas ? ` · ${anuladas} anulada${anuladas === 1 ? '' : 's'}` : ''}</span></div>
+      <div class="kpi"><p class="eyebrow">Por medio de pago</p><div class="desglose">${Object.entries(MEDIOS).map(([k, n]) => `<span>${n}</span><b>${fPesos(t[k])}</b>`).join('')}</div></div>
+      <div class="kpi"><p class="eyebrow">Por producto</p><div class="desglose">${Object.entries(porProd).sort((a, b) => b[1].cant - a[1].cant).map(([n, x]) => `<span>${x.cant} × ${esc(n)}</span><b>${fPesos(x.total)}</b>`).join('') || '<span class="muted">Sin ventas</span><b></b>'}</div></div></div>
+    <h2 class="seccion">Detalle de ventas</h2>
+    ${Object.entries(dias).map(([f, l]) => `<div class="dia-grupo"><div class="dia-cab"><b>${DIAS[diaSemana(f)]} ${fFecha(f)}</b><span class="muted">${(n => n + (n === 1 ? ' venta' : ' ventas'))(l.filter(v => !v.anulada).length)} · ${fPesos(l.filter(v => !v.anulada).reduce((a, v) => a + v.total, 0))}</span></div>
+      <div class="renglones">${l.map(v => filaVenta(v)).join('')}</div></div>`).join('') || '<p class="vacio">No hubo ventas en este mes.</p>'}`;
+}
+Object.assign(ACCIONES, {
+  'pagos-mes': b => { filtroPagos.mes = b.dataset.m; render(); },
+  'caja-mes-ir': b => { estadoCaja.mes = b.dataset.m; render(); },
+  'kiosco-mes': b => { estadoKiosco.mes = b.dataset.m; render(); }
+});
+
 </script>
 
 </body>
