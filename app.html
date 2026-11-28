@@ -706,6 +706,14 @@ html.guardando::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;
 .pv-card{background:var(--panel);border:1px solid var(--linea);border-left:4px solid var(--acento);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.pv-card .btn{align-self:flex-start;pointer-events:none}
 .mes-grupo{margin-top:12px}.mes-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 2px;border-bottom:1px solid var(--linea);margin-bottom:6px}
 .mes-cab b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
+
+*{-webkit-tap-highlight-color:transparent}
+button,a,label,summary,[role=button],[data-act],[data-ir],.tile,.renglon,.chip,.tab,.tab-mes,.item,.paleta,.fondo-op{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus:not(:focus-visible){outline:none}
+::selection{background:color-mix(in srgb,var(--acento) 35%,transparent);color:inherit}
+button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:transform .12s ease,filter .12s ease,background-color .15s ease}
+@media (hover:none){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:scale(.97);filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:none}}
 </style>
 </head>
 <body>
