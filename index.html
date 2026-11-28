@@ -4096,7 +4096,7 @@ const VISTAS = {
       <div class="filtros"><div class="buscador">${ic('buscar')}<label for="buscar" class="eyebrow" style="position:absolute;left:-9999px">Buscar socio</label><input id="buscar" type="search" placeholder="Buscar por nombre o DNI" value="${esc(filtro.q)}" autocomplete="off"></div>
         <div class="chips" id="chips" role="group" aria-label="Filtrar por estado"></div>
         <div class="fila-sel"><div class="campo"><label for="f-plan">Plan</label><select id="f-plan"><option value="">Todos los planes</option>${d.planes.map(p => `<option value="${p.id}"${filtro.plan === p.id ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></div>
-        <div class="campo"><label for="f-orden">Ordenar</label><select id="f-orden"><option value="vence">Vencimiento más cercano</option><option value="nombre"${filtro.orden === 'nombre' ? ' selected' : ''}>Apellido (A-Z)</option></select></div></div></div>
+        <div class="campo"><label for="f-orden">Ordenar</label><select id="f-orden"><option value="vence">Por vencer, vencidos y al día primero</option><option value="nombre"${filtro.orden === 'nombre' ? ' selected' : ''}>Apellido (A-Z)</option></select></div></div></div>
       <div class="lista" id="lista-socios"></div></section>`; },
     luego: () => {
       actualizarSocios();
@@ -4241,10 +4241,10 @@ function actualizarSocios() {
   const sinTilde = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   let lista = todos.filter(x => (filtro.estado === 'todos' || x.e.clave === filtro.estado) && (!filtro.plan || x.s.planId === filtro.plan)
     && (!q || sinTilde(`${x.s.nombre} ${x.s.apellido} ${x.s.apellido} ${x.s.nombre}`).includes(q) || x.s.dni.includes(q.replace(/\D/g, '') || '§')));
-  // Orden "vencimiento más cercano": sin pagos y vencidos (más atraso) primero, después los que vencen antes; pausados y bajas al final
-  const peso = x => x.e.clave === 'baja' ? 3e6 : x.e.clave === 'pausado' ? 2e6 : x.e.dias === null ? -1e6 : x.e.dias;
+  // Orden: primero por vencer, después vencidos (más atraso primero) y al día (vence antes primero); pausados, "sin pagos" (solo se anotaron en la app) y bajas al final
+  const GRUPO = { porvencer: 0, vencido: 1, aldia: 2, pausado: 3, sinpagos: 4, baja: 5 }, grupo = x => GRUPO[x.e.clave] ?? 3;
   const nom = x => sinTilde(x.s.apellido + ' ' + x.s.nombre);
-  lista.sort(filtro.orden === 'nombre' ? (a, b) => nom(a).localeCompare(nom(b)) : (a, b) => peso(a) - peso(b) || nom(a).localeCompare(nom(b)));
+  lista.sort(filtro.orden === 'nombre' ? (a, b) => (grupo(a) >= 4) - (grupo(b) >= 4) || nom(a).localeCompare(nom(b)) : (a, b) => grupo(a) - grupo(b) || (a.e.dias ?? 0) - (b.e.dias ?? 0) || nom(a).localeCompare(nom(b)));
   const cab = `<div class="fila-cab" aria-hidden="true"><span>Socio</span><span>Plan</span><span>Último pago</span><span>Vence</span><span>Días</span><span>Estado</span><span>Teléfono</span></div>`;
   document.getElementById('lista-socios').innerHTML = lista.length ? cab + lista.map(({ s, e, up, plan }) => `<button class="fila" data-socio="${s.id}">
     <span class="c-nom con-av">${avatar(s.dni, `${s.nombre} ${s.apellido}`, 's')}<span style="display:flex;flex-direction:column;min-width:0"><strong>${esc(s.apellido)}, ${esc(s.nombre)}</strong><small>DNI ${fDNI(s.dni)}<span class="solo-movil"> · ${esc(s.tel)}</span></small></span></span>
@@ -4381,7 +4381,7 @@ function verPago(id) {
   const capa = document.createElement('div'); capa.className = 'capa';
   const fila = (t, v) => v ? `<dt>${t}</dt><dd>${v}</dd>` : '';
   capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="pg-t"><h2 id="pg-t">${p.tipo === 'ajuste' ? 'Ajuste de días' : 'Pago'} · ${fPesos(p.monto)}</h2>
-    ${p.anulado ? `<div class="alerta">${ic('cruz')}<span>Anulado${p.anuladoFecha ? ' el ' + fFecha(p.anuladoFecha) : ''}. No cuenta para el vencimiento ni para los totales.</span></div>` : ''}
+    ${p.anulado ? `<div class="alerta">${ic('cruz')}<span>Anulado${p.anuladoFecha ? ' el ' + fFecha(p.anuladoFecha) : ''}${p.anuladoHora ? ' a las ' + p.anuladoHora : ''}${p.anuladoPor ? ' por <b>' + esc(p.anuladoPor) + '</b>' : ''}.${p.anuladoMotivo ? ' Motivo: “' + esc(p.anuladoMotivo) + '”.' : ''} No cuenta para el vencimiento ni para los totales.</span></div>` : ''}
     <dl class="dlg-lista">${fila('Socio', esc(nombreSocio(p.socioId, d)))}${fila('Fecha', fFecha(p.fecha))}${p.tipo === 'ajuste' ? fila('Días', (p.dias > 0 ? '+' : '') + p.dias) : fila('Plan', esc(plan?.nombre || '—')) + fila('Cubre', p.dias + ' días') + fila('Medio', MEDIOS[p.medio])}${fila(p.tipo === 'ajuste' ? 'Motivo' : 'Nota', esc(p.nota))}</dl>
     ${p.comprobante ? `<div class="comp-previa" style="flex-direction:column;align-items:stretch">${vistaComprobante(p.comprobante, true)}</div>` : p.medio === 'transferencia' && p.tipo !== 'ajuste' ? '<p class="muted">Sin comprobante adjunto.</p>' : ''}
     <div class="botones">${s ? '<button class="btn btn-sec" data-x="socio">Ver socio</button>' : ''}${!p.anulado ? '<button class="btn btn-peligro" data-x="anular">Anular</button>' : ''}<button class="btn btn-sec" data-x="cerrar">Cerrar</button></div></div>`;
@@ -4393,9 +4393,17 @@ function verPago(id) {
     if (x === 'anular') {
       const antes = calcularVencimiento(p.socioId, d), despues = simularVencimiento(p.socioId, { anular: p.id }, d);
       capa.remove();
-      if (await confirmar({ titulo: 'Anular pago', texto: `¿Anular el ${p.tipo === 'ajuste' ? 'ajuste' : 'pago'} de ${esc(nombreSocio(p.socioId, d))} del ${fFecha(p.fecha)} (${fPesos(p.monto)})? ${despues ? `El vencimiento pasa del ${fFecha(antes)} al ${fFecha(despues)}.` : 'Se queda sin pagos válidos, así que pasa a “Sin pagos”.'} El pago queda registrado como anulado.`, ok: 'Anular', peligro: true })) {
-        p.anulado = true; p.anuladoFecha = hoyISO(); guardarDatos(d); render(); avisar('Pago anulado. Vencimiento recalculado.');
-      }
+      const dlg = dialogo(`<h2>Anular ${p.tipo === 'ajuste' ? 'ajuste' : 'pago'}</h2><p>¿Anular el ${p.tipo === 'ajuste' ? 'ajuste' : 'pago'} de <b>${esc(nombreSocio(p.socioId, d))}</b> del ${fFecha(p.fecha)} (${fPesos(p.monto)})? ${despues ? `El vencimiento pasa del ${fFecha(antes)} al ${fFecha(despues)}.` : 'Se queda sin pagos válidos, así que pasa a “Sin pagos”.'} El pago queda registrado como anulado, con tu nombre y el motivo.</p>
+        <div class="campo"><label for="an-motivo">¿Por qué lo anulás? *</label><textarea id="an-motivo" rows="3" maxlength="200" placeholder="Ej: se cargó dos veces por error"></textarea><p class="error" id="an-motivo-error"></p></div>
+        <div class="botones"><button class="btn btn-sec" data-x="cerrar">Cancelar</button><button class="btn btn-peligro" data-x="ok">Anular</button></div>`, (y, c) => {
+        if (y !== 'ok') return;
+        const m = c.querySelector('#an-motivo').value.trim();
+        if (!marcarError(c, 'an-motivo', m.length < 3 ? 'Escribí el motivo: es obligatorio para anular.' : '')) return c.querySelector('#an-motivo').focus();
+        const u = staffActual(), t = new Date();
+        Object.assign(p, { anulado: true, anuladoFecha: hoyISO(), anuladoHora: pad(t.getHours()) + ':' + pad(t.getMinutes()), anuladoMotivo: m, anuladoPor: `${u?.nombre || ''} ${u?.apellido || ''}`.trim(), anuladoPorId: u?.id || '' });
+        guardarDatos(d); render(); avisar('Pago anulado. Vencimiento recalculado.'); return true;
+      });
+      setTimeout(() => dlg.querySelector('#an-motivo')?.focus(), 50);
     }
   });
   document.body.append(capa);
@@ -5641,14 +5649,15 @@ function formProducto(id) {
   const d = obtenerDatos(), p = id ? d.productos.find(x => x.id === id) : { nombre: '', precio: '', stock: '', color: COLORES_PROD[d.productos.length % COLORES_PROD.length], activo: true };
   dialogo(`<h2>${id ? 'Editar producto' : 'Nuevo producto'}</h2>
     ${campoTexto('kp-nombre', 'Nombre *', p.nombre, 'maxlength="30"')}${campoTexto('kp-precio', 'Precio ($) *', fMiles(p.precio), 'inputmode="numeric"')}
-    <div class="campo"><label for="kp-stock">Stock (opcional)</label><input id="kp-stock" type="number" min="0" max="9999" inputmode="numeric" value="${p.stock ?? ''}"><span class="ayuda">Vacío = no se controla el stock.</span><p class="error" id="kp-stock-error"></p></div>
+    <div class="campo"><label for="kp-stock">Stock *</label><input id="kp-stock" type="number" min="0" max="9999" inputmode="numeric" value="${p.stock ?? ''}"${id && p.stock == null ? ' disabled' : ''}><span class="ayuda">Cuántas unidades hay ahora. Baja sola con cada venta.</span><p class="error" id="kp-stock-error"></p>
+      <label class="opcion" style="margin-top:6px"><input type="checkbox" id="kp-sinstock"${id && p.stock == null ? ' checked' : ''}><span>No llevar control de stock de este producto</span></label></div>
     <div class="campo"><span class="eyebrow" style="margin-bottom:6px">Color del botón</span><div class="colores">${COLORES_PROD.map(c => `<label class="color-op" style="--c:${c}"><input type="radio" name="kp-color" value="${c}"${c === p.color ? ' checked' : ''} aria-label="Color ${c}"></label>`).join('')}</div></div>
     <label class="opcion"><input type="checkbox" id="kp-activo"${p.activo ? ' checked' : ''}><span>Mostrar en el kiosco</span></label>
     <div class="botones"><button class="btn btn-sec" data-x="cerrar">Cancelar</button><button class="btn btn-pri" data-x="ok">Guardar</button></div>`, (x, capa) => {
     if (x !== 'ok') return;
-    const nombre = capa.querySelector('#kp-nombre').value.trim(), precio = leerMonto(capa.querySelector('#kp-precio').value), st = capa.querySelector('#kp-stock').value;
+    const nombre = capa.querySelector('#kp-nombre').value.trim(), precio = leerMonto(capa.querySelector('#kp-precio').value), sinStock = capa.querySelector('#kp-sinstock').checked, st = sinStock ? '' : capa.querySelector('#kp-stock').value;
     const ok = [marcarError(capa, 'kp-nombre', !nombre ? 'Poné un nombre.' : d.productos.some(y => y.id !== id && sinTildes(y.nombre) === sinTildes(nombre)) ? 'Ya hay un producto con ese nombre.' : ''),
-      marcarError(capa, 'kp-precio', precio ? '' : 'Poné un precio mayor a 0.'), marcarError(capa, 'kp-stock', st === '' || (+st >= 0 && +st <= 9999) ? '' : 'Un número de 0 a 9999.')].every(Boolean);
+      marcarError(capa, 'kp-precio', precio ? '' : 'Poné un precio mayor a 0.'), marcarError(capa, 'kp-stock', sinStock ? '' : st === '' ? 'Poné cuántas unidades hay, o marcá "No llevar control de stock".' : (+st >= 0 && +st <= 9999 && Number.isInteger(+st)) ? '' : 'Un número entero de 0 a 9999.')].every(Boolean);
     if (!ok) return;
     guardarRegistro('productos', { id: id || nuevoId(), nombre, precio, stock: st === '' ? null : +st, color: capa.querySelector('[name=kp-color]:checked')?.value || COLORES_PROD[0], activo: capa.querySelector('#kp-activo').checked });
     avisar(id ? 'Producto actualizado.' : 'Producto creado.'); render(); return true;
@@ -6595,6 +6604,7 @@ Object.assign(ACCIONES, {
   'comb-metrica': b => { estadoComb.metrica = b.dataset.k; render(); }
 });
 
+document.addEventListener('change', e => { if (e.target.id !== 'kp-sinstock') return; const i = document.getElementById('kp-stock'); i.disabled = e.target.checked; if (e.target.checked) { i.value = ''; marcarError(document, 'kp-stock', ''); } else i.focus(); });
 </script>
 
 </body>

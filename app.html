@@ -3676,7 +3676,7 @@ async function crearUsuario(v) {
     const e = esperarCambioSesion(); let fin; nube.creando = new Promise(r => { fin = r; });
     try {
       const cred = await FB.createUserWithEmailAndPassword(fbAuth, correoDe(v.dni), v.clave);
-      const u = { dni: v.dni, nombre: v.nombre, apellido: v.apellido, tel: v.tel || '', email: v.email || '', nacimiento: v.nacimiento || '', emergNombre: '', emergTel: '',
+      const u = { dni: v.dni, nombre: v.nombre, apellido: v.apellido, tel: v.tel || '', email: v.email || '', nacimiento: v.nacimiento || '', emergNombre: v.emergNombre || '', emergTel: v.emergTel || '',
         sede: v.sede || 'moron', rango: v.dueno ? 'dueno' : 'usuario', intocable: !!v.dueno, alta: hoyISO(), notif: { ...NOTIF_INICIAL }, creado: Date.now() };
       const b = FB.writeBatch(fbDb); b.set(ref('usuarios', cred.user.uid), u);
       if (v.dueno) b.set(ref('general', 'estado'), { duenos: [cred.user.uid], creado: Date.now() });
@@ -4383,8 +4383,10 @@ const VISTAS = {
         ${campo('cr-dni', 'DNI *', '', 'inputmode="numeric" maxlength="10" placeholder="Sin puntos"', 'Es tu usuario para entrar.')}
         ${campo('cr-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11-5555-1234"')}
         ${campo('cr-email', 'Email *', '', 'type="email" autocomplete="email" placeholder="nombre@gmail.com"')}
-        ${campo('cr-nac', 'Fecha de nacimiento', '', 'type="date"')}
-        <h2 class="seccion">3 · Tu contraseña</h2>
+        ${campo('cr-nac', 'Fecha de nacimiento *', '', 'type="date"')}
+        <h2 class="seccion">3 · Contacto de emergencia</h2><p class="muted" style="margin:-6px 0 0">A quién llamamos si te pasa algo entrenando.</p>
+        ${campo('cr-en', 'Nombre y apellido *', '', 'autocomplete="off"')}${campo('cr-et', 'Teléfono *', '', 'inputmode="tel" placeholder="Ej: 11-5555-1234"')}
+        <h2 class="seccion">4 · Tu contraseña</h2>
         ${campoClave('cr-clave', 'Contraseña *', 'new-password', 'Al menos 6 caracteres.')}${campoClave('cr-clave2', 'Repetí la contraseña *', 'new-password')}
         <div class="campo" data-campo="cr-ok"><label class="opcion"><input type="checkbox" id="cr-ok"><span>Acepto que ${esc(general().nombre)} guarde mis datos para gestionar mi cuota y mis clases. <small class="muted">(Política de privacidad: a redactar antes de la versión real.)</small></span></label><p class="error" id="cr-ok-error"></p></div>
         <button class="btn btn-pri ancho">${ic('ok')}Crear mi perfil</button></form></section>`,
@@ -4396,13 +4398,15 @@ const VISTAS = {
       if (!dni) err['cr-dni'] = 'Completá tu DNI.'; else if (dni.length < 7 || dni.length > 8) err['cr-dni'] = 'El DNI tiene 7 u 8 números.';
       if (!tel) err['cr-tel'] = 'Completá tu celular.'; else if (!normalizarTel(tel)) err['cr-tel'] = 'Poné código de área y número (ej. 11 5555-1234).';
       if (!val('cr-email')) err['cr-email'] = 'Completá tu email.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('cr-email'))) err['cr-email'] = 'El email no parece válido.';
-      if (val('cr-nac') && val('cr-nac') > hoyISO()) err['cr-nac'] = 'La fecha no puede ser futura.';
+      if (!val('cr-nac')) err['cr-nac'] = 'Completá tu fecha de nacimiento.'; else if (val('cr-nac') > hoyISO()) err['cr-nac'] = 'La fecha no puede ser futura.';
+      if (!val('cr-en')) err['cr-en'] = 'Completá el nombre de tu contacto de emergencia.';
+      if (!val('cr-et')) err['cr-et'] = 'Completá el teléfono de tu contacto de emergencia.'; else if (!normalizarTel(val('cr-et'))) err['cr-et'] = 'Poné código de área y número.';
       if (clave.length < 6) err['cr-clave'] = 'Usá al menos 6 caracteres.';
       if (document.getElementById('cr-clave2').value !== clave) err['cr-clave2'] = 'Las contraseñas no coinciden.';
       if (!document.getElementById('cr-ok').checked) err['cr-ok'] = 'Necesitamos tu OK para guardar tus datos.';
-      if (!mostrarErrores(['cr-sede', 'cr-nombre', 'cr-apellido', 'cr-dni', 'cr-tel', 'cr-email', 'cr-nac', 'cr-clave', 'cr-clave2', 'cr-ok'], err)) return;
+      if (!mostrarErrores(['cr-sede', 'cr-nombre', 'cr-apellido', 'cr-dni', 'cr-tel', 'cr-email', 'cr-nac', 'cr-en', 'cr-et', 'cr-clave', 'cr-clave2', 'cr-ok'], err)) return;
       let u;
-      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac') })); }
+      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac'), emergNombre: val('cr-en'), emergTel: val('cr-et') })); }
       catch (x) { return mostrarErrores(['cr-dni', 'cr-clave'], /DNI/.test(x.message) ? { 'cr-dni': x.message } : { 'cr-clave': x.message }); }
       if (!u) return avisar('No se pudo crear el perfil. Probá de nuevo.');
       const yaSocio = !!nube.alta?.yaSocio;
@@ -4486,12 +4490,12 @@ const VISTAS = {
     }
   },
   'perfil-datos': {
-    html: (v, u) => `<section class="pant">${volverA('perfil')}<h1>Mis datos</h1><form id="f-datos" class="form-app" novalidate>
+    html: (v, u) => `<section class="pant">${faltanDatos(u) ? `<div class="alerta aviso">${ic('info')}<span>Para seguir, completá tus datos. Todos son obligatorios: así el box te puede contactar y sabe a quién llamar si te pasa algo.</span></div>` : volverA('perfil')}<h1>Mis datos</h1><form id="f-datos" class="form-app" novalidate>
       <fieldset class="grupo"><legend>${ic('perfil')}Perfil</legend>${campo('pd-nombre', 'Nombre *', u.nombre, 'autocomplete="given-name"')}${campo('pd-apellido', 'Apellido *', u.apellido, 'autocomplete="family-name"')}</fieldset>
       <fieldset class="grupo"><legend>${ic('wa')}Contacto</legend>${campo('pd-tel', 'Celular (WhatsApp) *', u.tel, 'inputmode="tel" autocomplete="tel"')}${campo('pd-email', 'Email *', u.email, 'type="email" autocomplete="email"')}</fieldset>
-      <fieldset class="grupo"><legend>${ic('alerta')}Contacto de emergencia</legend>${campo('pd-en', 'Nombre', u.emergNombre)}${campo('pd-et', 'Teléfono', u.emergTel, 'inputmode="tel"')}</fieldset>
-      <fieldset class="grupo"><legend>${ic('id')}Datos personales</legend>${campo('pd-nac', 'Fecha de nacimiento', u.nacimiento, 'type="date"')}${campo('pd-dni', 'DNI', fDNI(u.dni), 'disabled', 'El DNI es tu usuario: para cambiarlo, pedilo en recepción.')}</fieldset>
-      <div class="botones-fijos"><button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button><button class="btn btn-pri">Guardar</button></div></form>
+      <fieldset class="grupo"><legend>${ic('alerta')}Contacto de emergencia</legend>${campo('pd-en', 'Nombre y apellido *', u.emergNombre)}${campo('pd-et', 'Teléfono *', u.emergTel, 'inputmode="tel"')}</fieldset>
+      <fieldset class="grupo"><legend>${ic('id')}Datos personales</legend>${campo('pd-nac', 'Fecha de nacimiento *', u.nacimiento, 'type="date"')}${campo('pd-dni', 'DNI', fDNI(u.dni), 'disabled', 'El DNI es tu usuario: para cambiarlo, pedilo en recepción.')}</fieldset>
+      <div class="botones-fijos">${faltanDatos(u) ? '' : '<button type="button" class="btn btn-sec" data-ir="perfil">Cancelar</button>'}<button class="btn btn-pri">Guardar</button></div></form>
       <button class="link chico" data-ir="perfil-notif" style="align-self:center;margin-top:28px;opacity:.6">Preferencias de notificaciones</button></section>`,
     luego: (v, u) => document.getElementById('f-datos').addEventListener('submit', e => { e.preventDefault();
       const err = {}, tel = val('pd-tel');
@@ -4499,11 +4503,12 @@ const VISTAS = {
       if (!val('pd-apellido')) err['pd-apellido'] = 'Completá tu apellido.';
       if (!tel) err['pd-tel'] = 'Completá tu celular.'; else if (!normalizarTel(tel)) err['pd-tel'] = 'Poné código de área y número (ej. 11 5555-1234).';
       if (!val('pd-email')) err['pd-email'] = 'Completá tu email.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('pd-email'))) err['pd-email'] = 'El email no parece válido.';
-      if (val('pd-et') && !normalizarTel(val('pd-et'))) err['pd-et'] = 'Poné código de área y número.';
-      if (val('pd-nac') && val('pd-nac') > hoyISO()) err['pd-nac'] = 'La fecha no puede ser futura.';
-      if (!mostrarErrores(['pd-nombre', 'pd-apellido', 'pd-tel', 'pd-email', 'pd-et', 'pd-nac'], err)) return;
+      if (!val('pd-en')) err['pd-en'] = 'Completá el nombre de tu contacto de emergencia.';
+      if (!val('pd-et')) err['pd-et'] = 'Completá el teléfono de tu contacto de emergencia.'; else if (!normalizarTel(val('pd-et'))) err['pd-et'] = 'Poné código de área y número.';
+      if (!val('pd-nac')) err['pd-nac'] = 'Completá tu fecha de nacimiento.'; else if (val('pd-nac') > hoyISO()) err['pd-nac'] = 'La fecha no puede ser futura.';
+      if (!mostrarErrores(['pd-nombre', 'pd-apellido', 'pd-tel', 'pd-email', 'pd-en', 'pd-et', 'pd-nac'], err)) return;
       guardarPerfil(u, { nombre: val('pd-nombre'), apellido: val('pd-apellido'), tel, email: val('pd-email'), emergNombre: val('pd-en'), emergTel: val('pd-et'), nacimiento: val('pd-nac') });
-      avisar('Datos guardados.'); ir('perfil');
+      avisar('Datos guardados.'); ir(v.completar ? 'inicio' : 'perfil');
     })
   },
   'perfil-clave': {
@@ -4631,6 +4636,7 @@ function render() {
     app.innerHTML = banda + VISTAS[vista.n].html(vista); VISTAS[vista.n].luego?.(vista); return;
   }
   if (!VISTAS[vista.n] || ['ingreso', 'crear'].includes(vista.n)) vista = { n: 'inicio' };
+  if (faltanDatos(u) && vista.n !== 'perfil-datos') vista = { n: 'perfil-datos', completar: true };
   sedeActual = sedeApp(u);
   const v = VISTAS[vista.n];
   app.innerHTML = banda + cabecera(u) + `<main>${v.html(vista, u)}</main>` + tabbar();
@@ -4895,6 +4901,8 @@ Object.assign(ACCIONES, {
     render(); avisar(b.dataset.c ? 'Color cambiado en este teléfono.' : 'Volviste al color del box.'); }
 });
 
+/** Datos de "Mis datos" que son obligatorios. Si falta alguno, la app pide completarlos antes de seguir. */
+const faltanDatos = u => !!u && ['nombre', 'apellido', 'tel', 'email', 'nacimiento', 'emergNombre', 'emergTel'].some(k => !String(u[k] || '').trim());
 </script>
 </body>
 </html>
