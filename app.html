@@ -734,6 +734,30 @@ button,a,label,summary,[role=button],[data-act],[data-ir],.tile,.renglon,.chip,.
 button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:transform .12s ease,filter .12s ease,background-color .15s ease}
 @media (hover:none){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:scale(.97);filter:brightness(1.12)}}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:none}}
+/* Contacto de cada sede (Instagram y teléfono) */
+.contacto-sede{display:flex;flex-wrap:wrap;gap:8px 14px}
+.contacto-sede a{display:inline-flex;align-items:center;gap:6px;color:var(--texto);text-decoration:none;font-weight:600}
+.contacto-sede a:hover{color:var(--acento)}
+.contacto-sede svg{width:18px;height:18px;color:var(--acento)}
+/* Declaración jurada y deslinde */
+.deslinde{max-height:260px;overflow:auto;background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
+.deslinde b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
+.deslinde ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.deslinde p{margin:8px 0 0}
+.contacto-app{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;margin-top:4px}
+.contacto-app>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.contacto-fila{display:flex;flex-direction:column;gap:4px;padding-top:8px}
+.avisos-grande{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;padding:16px 18px;border-radius:16px;border:2px solid var(--acento);background:color-mix(in srgb,var(--acento) 14%,var(--panel));color:var(--texto);text-align:left;cursor:pointer;font:inherit}
+.avisos-grande>svg:first-child{width:40px;height:40px;color:var(--acento);flex:none}
+.avisos-grande>svg:last-child{margin-left:auto;flex:none;width:22px;height:22px;color:var(--suave)}
+.avisos-grande span:not(.burbuja){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.avisos-grande b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.05em;font-size:1.35rem}
+.avisos-grande small{color:var(--suave);font-size:.95rem}
+.avisos-grande .burbuja{min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--acento);color:var(--sobre-acento);display:grid;place-items:center;font-weight:700}
+.btn-pagar{margin-top:6px;min-height:52px;font-size:1.05rem}.btn-pagar small{font-size:.75em;opacity:.85;text-transform:none;letter-spacing:0}
+.insistir{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.insistir>svg{width:52px;height:52px;color:var(--acento)}
+.insistir p{margin:0}
 </style>
 </head>
 <body>
@@ -3418,14 +3442,14 @@ const CLAVES_MARCA = Object.keys(MARCA_INICIAL);
 /* Reglas: cada sede tiene las suyas */
 const CONFIG_INICIAL = {
   ...MARCA_INICIAL,
-  diasPorVencer: 7, diasGracia: 0, renovacion: 'A',
+  diasPorVencer: 7, diasGracia: 0, renovacion: 'mes',
   horasCancelar: 2, vencidosAlReservar: 'avisar', diasInactivo: 14,
   tiposClase: ['CrossFit (WOD)', 'Weightlifting', 'Gimnásticos', 'Open Box']
 };
 /* Las sedes. Agregar una tercera = sumar una fila acá (y sus datos de ejemplo). */
 const SEDES = [
-  { id: 'moron', nombre: 'Morón Centro', corto: 'Morón', color: 'var(--acento)', direccion: 'Dirección a confirmar · Morón' },
-  { id: 'haedo', nombre: 'Haedo', corto: 'Haedo', color: '#4C8DF6', direccion: 'Dirección a confirmar · Haedo' }
+  { id: 'moron', nombre: 'Morón Centro', corto: 'Morón', color: 'var(--acento)', direccion: 'Dirección a confirmar · Morón', instagram: 'towers_moroncentro', tel: '' },
+  { id: 'haedo', nombre: 'Haedo', corto: 'Haedo', color: '#4C8DF6', direccion: 'Dirección a confirmar · Haedo', instagram: 'towers_haedo_centro', tel: '' }
 ];
 const sedeInfo = id => SEDES.find(s => s.id === id);
 
@@ -3707,7 +3731,7 @@ async function crearUsuario(v) {
     try {
       const cred = await FB.createUserWithEmailAndPassword(fbAuth, correoDe(v.dni), v.clave);
       const u = { dni: v.dni, nombre: v.nombre, apellido: v.apellido, tel: v.tel || '', email: v.email || '', nacimiento: v.nacimiento || '', emergNombre: v.emergNombre || '', emergTel: v.emergTel || '',
-        sede: v.sede || 'moron', rango: v.dueno ? 'dueno' : 'usuario', intocable: !!v.dueno, alta: hoyISO(), notif: { ...NOTIF_INICIAL }, creado: Date.now() };
+        sede: v.sede || 'moron', rango: v.dueno ? 'dueno' : 'usuario', intocable: !!v.dueno, alta: hoyISO(), ...(v.deslinde ? { deslinde: v.deslinde } : {}), notif: { ...NOTIF_INICIAL }, creado: Date.now() };
       const b = FB.writeBatch(fbDb); b.set(ref('usuarios', cred.user.uid), u);
       if (v.dueno) b.set(ref('general', 'estado'), { duenos: [cred.user.uid], creado: Date.now() });
       try { await b.commit(); } catch (err) { await cred.user.delete().catch(() => {}); throw err; }
@@ -3757,15 +3781,40 @@ const ordenPagos = (a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a
  *  - Pago de ajuste (cortesía o corrección, con motivo): suma (o resta, si es negativo)
  *    sus días al vencimiento vigente; si todavía no había vencimiento, cuenta desde su fecha.
  *  Cada pago guarda los días que cubría el plan al cobrarlo, así cambiar un plan no altera el pasado. */
-function calcularVencimiento(socioId, d = obtenerDatos()) {
-  const pagos = d.pagos.filter(p => p.socioId === socioId && !p.anulado).sort(ordenPagos);
-  let vence = null;
+/* Regla 1 y 2 (cambio de Thomas, 06/12/2026) · CUOTAS POR MES CALENDARIO.
+   - Los planes mensuales (30 días) cubren un mes calendario y se pagan del 1 al 10.
+   - Un pago cubre el mes de su fecha; si ese mes ya estaba pago, cubre el siguiente (pago adelantado).
+   - Vence el 10 del mes siguiente al cubierto: hasta ese día puede pagar el mes nuevo sin atraso.
+   - El que entra o vuelve (no pagó el mes anterior) y paga después del 10 abona la parte
+     proporcional a los días que quedan del mes (Registrar pago lo calcula solo; se puede cambiar).
+     Las clases del plan de ese mes también son proporcionales.
+   - Pase diario (1 día) y ajustes de días siguen contando días. */
+const DIA_LIMITE = 10;
+const esMensual = p => p.tipo !== 'ajuste' && (+p.dias || 0) >= 28;
+const mesDe = f => f.slice(0, 7);
+const mesSig = m => { let [y, n] = m.split('-').map(Number); if (++n > 12) { n = 1; y++; } return `${y}-${pad(n)}`; };
+const mesAnt = m => { let [y, n] = m.split('-').map(Number); if (--n < 1) { n = 12; y--; } return `${y}-${pad(n)}`; };
+const diasDelMes = m => { const [y, n] = m.split('-').map(Number); return new Date(y, n, 0).getDate(); };
+/** Recorre los pagos válidos (ordenados) → { vence, mes (último mes cubierto 'AAAA-MM'), ultimo (último pago) }. */
+function cuotaInfo(pagos) {
+  let vence = null, mes = null, ultimo = null;
   for (const p of pagos) {
     if (p.tipo === 'ajuste') vence = sumarDias(vence || p.fecha, p.dias);
-    else if (d.config.renovacion === 'B' && vence && p.fecha <= vence) vence = sumarDias(vence, p.dias);
-    else vence = sumarDias(p.fecha, p.dias);
+    else if (esMensual(p)) { mes = mes && mes >= mesDe(p.fecha) ? mesSig(mes) : mesDe(p.fecha); vence = `${mesSig(mes)}-${pad(DIA_LIMITE)}`; ultimo = p; }
+    else { vence = sumarDias(p.fecha, p.dias); ultimo = p; }
   }
-  return vence;
+  return { vence, mes, ultimo };
+}
+const cuotaSocio = (socioId, d = obtenerDatos()) => cuotaInfo(d.pagos.filter(p => p.socioId === socioId && !p.anulado).sort(ordenPagos));
+function calcularVencimiento(socioId, d = obtenerDatos()) { return cuotaSocio(socioId, d).vence; }
+/** Monto sugerido al cobrar un plan en una fecha: completo, o proporcional si entra/vuelve después del 10. */
+function montoSugerido(socioId, plan, fecha, d = obtenerDatos()) {
+  const precio = +plan?.precio || 0;
+  if (!plan || !fecha || (+plan.duracion || 0) < 28) return { monto: precio };
+  const { mes } = cuotaSocio(socioId, d), m = mesDe(fecha), dia = +fecha.slice(8);
+  if ((mes && mes >= mesAnt(m)) || dia <= DIA_LIMITE) return { monto: precio };
+  const diasMes = diasDelMes(m), dias = diasMes - dia + 1;
+  return { monto: Math.round(precio * dias / diasMes / 100) * 100, proporcional: { dias, diasMes } };
 }
 
 const ESTADOS = {
@@ -3780,14 +3829,14 @@ const ESTADOS = {
  *  - Al día: vence en más de N días.
  *  Activos = Al día + Por vencer. Deudores = Vencidos. */
 function estadoSocio(s, d = obtenerDatos(), hoy = hoyISO()) {
-  const c = d.config, vence = calcularVencimiento(s.id, d);
+  const c = d.config, info = cuotaSocio(s.id, d), vence = info.vence;
   const dias = vence ? difDias(hoy, vence) : null; // días restantes; negativo = días de atraso
   let clave;
   if (s.situacion === 'baja') clave = 'baja';
   else if (s.situacion === 'pausado') clave = 'pausado';
   else if (!vence) clave = 'sinpagos';
   else if (dias < -c.diasGracia) clave = 'vencido';
-  else if (dias <= c.diasPorVencer) clave = 'porvencer';
+  else if (dias <= c.diasPorVencer || (info.mes && dias >= 0 && mesDe(vence) === mesDe(hoy))) clave = 'porvencer'; // del 1 al 10 del mes que no pagó
   else clave = 'aldia';
   return { clave, vence, dias, enGracia: clave === 'porvencer' && dias < 0, activo: clave === 'aldia' || clave === 'porvencer', deudor: clave === 'vencido' };
 }
@@ -4014,9 +4063,12 @@ const clasesDelPlan = p => !p ? 0 : p.clasesMes != null && p.clasesMes !== '' ? 
 function creditosPlan(s, d = obtenerDatos()) {
   const p = d.planes.find(x => x.id === s.planId), total = clasesDelPlan(p), e = estadoSocio(s, d);
   if (!p || !total || !e.vence) return null;
-  const desde = sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const info = cuotaSocio(s.id, d), mensual = info.mes && info.ultimo && esMensual(info.ultimo);
+  // Mes calendario: del 1 del mes pago hasta el vencimiento (el 10 del siguiente). Si pagó proporcional, clases proporcionales.
+  const desde = mensual ? sumarDias(`${info.mes}-01`, -1) : sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const pr = mensual && info.ultimo.proporcional, tot = pr ? Math.max(1, Math.round(total * pr.dias / pr.diasMes)) : total;
   const usadas = d.reservas.filter(r => r.socioId === s.id && r.estado !== 'cancelada' && r.fecha > desde && r.fecha <= hasta).length;
-  return { total, usadas, quedan: Math.max(0, total - usadas), desde, hasta };
+  return { total: tot, usadas, quedan: Math.max(0, tot - usadas), desde, hasta };
 }
 /** Regla 5 · VALIDAR UNA RESERVA. Devuelve { bloqueos, avisos }:
  *  - Bloquea: clase cancelada ese día, clase terminada, cupo lleno, socio ya anotado, socio dado de baja,
@@ -4205,9 +4257,9 @@ const marcarError = (capa, id, txt) => { const e = capa.querySelector('#' + id +
    - Versión real: la contraseña la maneja Firebase Authentication (nadie la ve, ni los dueños).
    ===================================================================== */
 const RANGOS = {
-  usuario: { t: 'Usuario', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
-  empleado: { t: 'Empleado', n: 1, d: 'Además entra a la gestión de las sedes.' },
-  jefe: { t: 'Jefe', n: 2, d: 'Da rango de Usuario o Empleado. No tiene poder sobre otro jefe.' },
+  usuario: { t: 'Atleta', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
+  empleado: { t: 'Coach', n: 1, d: 'Además entra a la gestión de las sedes.' },
+  jefe: { t: 'Jefe', n: 2, d: 'Da rango de Atleta o Coach. No tiene poder sobre otro jefe.' },
   jefemas: { t: 'Jefe+', n: 3, d: 'Puede modificar a todos, menos a los dueños.' },
   dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
 };
@@ -4264,7 +4316,7 @@ function socioDe(u, sede, crear) {
   const d = obtenerDatos(sede); let s = d.socios.find(x => x.dni === u.dni);
   if (!s && crear) {
     s = { id: nuevoId(), nombre: u.nombre, apellido: u.apellido, dni: u.dni, tel: u.tel || '', email: u.email || '', nacimiento: u.nacimiento || '',
-      emergNombre: u.emergNombre || '', emergTel: u.emergTel || '', aptoVence: '', observaciones: '', alta: hoyISO(), planId: '', situacion: 'activo', origen: 'app', creado: Date.now() };
+      emergNombre: u.emergNombre || '', emergTel: u.emergTel || '', aptoVence: '', observaciones: '', alta: hoyISO(), planId: '', situacion: 'activo', origen: 'app', creado: Date.now(), ...(u.deslinde ? { deslinde: u.deslinde } : {}) };
     d.socios.push(s); guardarDatos(d);
   }
   return s || null;
@@ -4375,7 +4427,8 @@ function tarjetaCuota(s, d) {
   return `<div class="tarjeta cuota c-${e.clave}"><div class="fila-sp"><span class="eyebrow">Mi cuota</span>${insignia(e.clave)}</div>
     <b class="t-grande num">${e.vence ? (e.dias < 0 ? 'Venció el ' : 'Vence el ') + fFecha(e.vence) : 'Sin pagos registrados'}</b>
     <span>${textoDias(e)}${plan ? ` · <span class="muted">${esc(plan.nombre)}</span>` : ''}</span>
-    ${debe ? `<span class="muted">Para renovar, pagá en recepción (efectivo o transferencia).</span>` : ''}</div>`;
+    ${debe ? `<span class="muted">Para renovar, pagá en recepción (efectivo o transferencia).</span>` : ''}
+    ${plan ? (m => `<button class="btn btn-pri ancho btn-pagar" data-act="pagar-cuota" data-monto="${m.monto}">${ic('pago')}Pagar ${fPesos(m.monto)}${m.proporcional ? ' <small>(proporcional)</small>' : ''}</button>`)(montoSugerido(s.id, plan, hoyISO(), d)) : ''}</div>`;
 }
 
 const VISTAS = {
@@ -4390,6 +4443,7 @@ const VISTAS = {
       <div class="separador"><span>¿Primera vez?</span></div>
       <button class="btn btn-sec ancho" data-ir="crear">${ic('mas')}Crear perfil</button>
       <p class="muted centro chico">Alumnos, profes y dueños entran acá con el mismo DNI y contraseña.</p>
+      <div class="contacto-app">${SEDES.map(s => `<div><span class="eyebrow">${esc(s.nombre)}</span>${contactoSede(s)}</div>`).join('')}</div>
       </section>`,
     luego: () => document.getElementById('f-ingreso').addEventListener('submit', async e => { e.preventDefault();
       const dni = soloDigitos(val('in-dni')), clave = document.getElementById('in-clave').value, err = {};
@@ -4418,6 +4472,9 @@ const VISTAS = {
         ${campo('cr-en', 'Nombre y apellido *', '', 'autocomplete="off"')}${campo('cr-et', 'Teléfono *', '', 'inputmode="tel" placeholder="Ej: 11-5555-1234"')}
         <h2 class="seccion">4 · Tu contraseña</h2>
         ${campoClave('cr-clave', 'Contraseña *', 'new-password', 'Al menos 6 caracteres.')}${campoClave('cr-clave2', 'Repetí la contraseña *', 'new-password')}
+        <h2 class="seccion">5 · Declaración jurada *</h2>${htmlDeslinde()}
+        <div class="campo" data-campo="cr-dj"><label class="opcion"><input type="checkbox" id="cr-dj"><span>Leí la declaración jurada y el deslinde de responsabilidad, y los acepto.</span></label><p class="error" id="cr-dj-error"></p></div>
+        ${campo('cr-firma', 'Firma: escribí tu nombre y apellido *', '', 'autocomplete="off"')}
         <div class="campo" data-campo="cr-ok"><label class="opcion"><input type="checkbox" id="cr-ok"><span>Acepto que ${esc(general().nombre)} guarde mis datos para gestionar mi cuota y mis clases. <small class="muted">(Política de privacidad: a redactar antes de la versión real.)</small></span></label><p class="error" id="cr-ok-error"></p></div>
         <button class="btn btn-pri ancho">${ic('ok')}Crear mi perfil</button></form></section>`,
     luego: () => document.getElementById('f-crear').addEventListener('submit', async e => { e.preventDefault();
@@ -4433,10 +4490,11 @@ const VISTAS = {
       if (!val('cr-et')) err['cr-et'] = 'Completá el teléfono de tu contacto de emergencia.'; else if (!normalizarTel(val('cr-et'))) err['cr-et'] = 'Poné código de área y número.';
       if (clave.length < 6) err['cr-clave'] = 'Usá al menos 6 caracteres.';
       if (document.getElementById('cr-clave2').value !== clave) err['cr-clave2'] = 'Las contraseñas no coinciden.';
+      const firma = validarDeslinde('cr-dj', 'cr-firma', val('cr-nombre'), val('cr-apellido'), err);
       if (!document.getElementById('cr-ok').checked) err['cr-ok'] = 'Necesitamos tu OK para guardar tus datos.';
-      if (!mostrarErrores(['cr-sede', 'cr-nombre', 'cr-apellido', 'cr-dni', 'cr-tel', 'cr-email', 'cr-nac', 'cr-en', 'cr-et', 'cr-clave', 'cr-clave2', 'cr-ok'], err)) return;
+      if (!mostrarErrores(['cr-sede', 'cr-nombre', 'cr-apellido', 'cr-dni', 'cr-tel', 'cr-email', 'cr-nac', 'cr-en', 'cr-et', 'cr-clave', 'cr-clave2', 'cr-dj', 'cr-firma', 'cr-ok'], err)) return;
       let u;
-      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac'), emergNombre: val('cr-en'), emergTel: val('cr-et') })); }
+      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac'), emergNombre: val('cr-en'), emergTel: val('cr-et'), deslinde: datosDeslinde(firma) })); }
       catch (x) { return mostrarErrores(['cr-dni', 'cr-clave'], /DNI/.test(x.message) ? { 'cr-dni': x.message } : { 'cr-clave': x.message }); }
       if (!u) return avisar('No se pudo crear el perfil. Probá de nuevo.');
       const yaSocio = !!nube.alta?.yaSocio;
@@ -4455,7 +4513,7 @@ const VISTAS = {
         const prox = proximasReservas(s, d)[0];
         cuerpo += tarjetaCuota(s, d)
           + (aptoVencido(s) ? `<div class="alerta">${ic('alerta')}<span>Tu apto médico venció el ${fFecha(s.aptoVence)}. Traé uno nuevo a recepción.</span></div>` : '')
-          + `<div class="tarjeta"><span class="eyebrow">Mi próxima clase</span>${prox ? `<b class="t-grande">${DIAS[diaSemana(prox.fecha)]} ${fFecha(prox.fecha).slice(0, 5)} · ${prox.clase.hora}</b><span>${esc(prox.clase.tipo)} · <span class="muted">${esc(nombreProfe(prox.profeId, d))}</span></span>` : '<span class="muted">No tenés clases reservadas.</span>'}
+          + `<div class="tarjeta"><span class="eyebrow">Mi próxima clase</span>${prox ? `<b class="t-grande">${DIAS[diaSemana(prox.fecha)]} ${fFecha(prox.fecha).slice(0, 5)} · ${prox.clase.hora}</b><span>${esc(tituloClase(prox.clase))} · <span class="muted">${esc(nombreProfe(prox.profeId, d))}</span></span>` : '<b class="t-grande" style="color:var(--acento)">No te anotaste a ninguna clase</b><span class="muted">Reservá tu lugar antes de que se llenen.</span>'}
             <button class="btn btn-pri" data-ir="clases">${ic('clases')}${prox ? 'Ver clases' : 'Reservar una clase'}</button></div>`;
       }
       cuerpo += `<details class="tarjeta wod"${wod ? ' open' : ''}><summary><span class="eyebrow">WOD de hoy</span><b>${wod ? esc(wod.titulo) : 'Todavía no se publicó'}</b></summary>${wod ? wod.bloques.map(b => `<div class="wod-b"><span class="tag">${esc(b.tipo)}</span><pre>${esc(b.texto)}</pre></div>`).join('') : ''}</details>`;
@@ -4516,8 +4574,10 @@ const VISTAS = {
       const item = (ir, icono, t, d) => `<button class="item" data-ir="${ir}">${ic(icono)}<span><b>${t}</b><small class="muted">${d}</small></span>${ic('flecha')}</button>`;
       return `<section class="pant"><div class="perfil-cab"><div class="perfil-foto">${avatar(u.dni, nombreUsuario(u), 'xl')}${botonesFoto(u.dni, nombreUsuario(u))}</div><div><h1>${esc(nombreUsuario(u))}</h1><div class="fila-chips">${chipRango(u) || '<span class="rango">Usuario</span>'}${sedes.map(x => `<span class="sede-mini" style="--sede:${x.color}">${esc(x.corto)}</span>`).join('')}</div></div></div>
         <dl class="datos-perfil"><div><dt>DNI</dt><dd class="num">${fDNI(u.dni)}</dd></div><div><dt>Alta</dt><dd>${MESES_CAP[a.getMonth()].slice(0, 3)}. ${a.getFullYear()}</dd></div><div><dt>Celular</dt><dd>${esc(u.tel || '—')}</dd></div></dl>
-        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-color', 'editar', 'Colores de la app', 'Fondo y color, solo en este teléfono')}${item('avisos', 'campana', 'Avisos del box', 'Mensajes y novedades')}
+        ${(n => `<button class="avisos-grande" data-ir="avisos">${ic('campana')}<span><b>Avisos del box</b><small>${n ? `Tenés ${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'}` : 'Mensajes y novedades del box'}</small></span>${n ? `<span class="burbuja">${n}</span>` : ''}${ic('flecha')}</button>`)(avisosSinLeer(u).length)}
+        <div class="items">${item('perfil-datos', 'perfil', 'Mis datos', 'Contacto, emergencia y datos personales')}${item('perfil-clave', 'candado', 'Cambiar contraseña', 'La que usás para entrar')}${item('perfil-color', 'editar', 'Colores de la app', 'Fondo y color, solo en este teléfono')}
           ${entraAGestion(u) ? `<a class="item" href="${URL_GESTION}"${DESTINO_LINK}>${ic('panel')}<span><b>Panel de gestión</b><small class="muted">Para ${RANGOS[u.rango].t.toLowerCase()}s y dueños</small></span>${ic('flecha')}</a>` : ''}</div>
+        <div class="tarjeta"><span class="eyebrow">Contacto del box</span>${SEDES.map(s => `<div class="contacto-fila"><b>${esc(s.nombre)}</b>${contactoSede(s)}</div>`).join('')}</div>
         <a class="btn btn-sec ancho" href="${URL_GESTION}"${DESTINO_LINK}>${ic('casa')}Inicio del box (web)</a><button class="btn btn-sec ancho" data-act="salir">${ic('salir')}Cerrar sesión</button></section>`;
     }
   },
@@ -4601,7 +4661,7 @@ function tarjetaClase(ses, s, d) {
   else acc = s ? `<button class="btn btn-pri btn-chico" data-act="reservar" data-clase="${ses.clase.id}" data-fecha="${ses.fecha}">Reservar</button>` : '';
   return `<article class="cl-card${ses.cancelada ? ' cancelada' : ''}${ses.terminada && !mia ? ' pasada' : ''}${mia && !ses.cancelada ? ' mia' : ''}" style="--tipo:${colorTipo(ses.clase.tipo)}">
     <div class="cl-hora"><b class="num">${ses.clase.hora}</b><small class="muted">${ses.clase.duracion || 60} min</small>${ses.enCurso ? '<span class="tag tag-ahora">Ahora</span>' : ''}</div>
-    <div class="cl-info"><b>${esc(ses.clase.tipo)}</b><small class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' · suplente' : ''}</small>${ses.cancelada ? `<small class="muted">${esc(ses.ex.motivo || 'Sin clase este día')}</small>` : barraOcupacion(ses) + genteClase(ses, d)}</div>
+    <div class="cl-info"><b>${esc(tituloClase(ses.clase))}</b><small class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' · suplente' : ''}</small>${ses.cancelada ? `<small class="muted">${esc(ses.ex.motivo || 'Sin clase este día')}</small>` : barraOcupacion(ses) + genteClase(ses, d)}</div>
     <div class="cl-acc">${acc}</div></article>`;
 }
 function misReservas(s, d, prox) {
@@ -4612,7 +4672,7 @@ function misReservas(s, d, prox) {
   return `<div class="mini-datos">${(cr => cr ? `<div><span class="eyebrow">Clases de tu plan</span><b class="num">${cr.quedan} de ${cr.total}</b><small class="muted">disponibles hasta el ${fFecha(cr.hasta).slice(0, 5)}</small></div>` : `<div><span class="eyebrow">Esta semana</span><b class="num">${semana}</b><small class="muted">clases reservadas</small></div>`)(estadoSocio(s, d).activo && creditosPlan(s, d))}<div><span class="eyebrow">Fuiste en ${MESES[deISO(hoy).getMonth()]}</span><b class="num">${mes}</b><small class="muted">${mes === 1 ? 'vez' : 'veces'}</small></div></div>
     <h2 class="sub">Próximas</h2><div class="cl-lista">${prox.map(x => tarjetaClase(x, s, d).replace('<div class="cl-hora">', `<div class="cl-hora"><small class="dia-txt">${x.fecha === hoy ? 'Hoy' : DIAS_CORTO[diaSemana(x.fecha)] + ' ' + fFecha(x.fecha).slice(0, 5)}</small>`)).join('') || '<p class="vacio">No tenés clases reservadas. <button class="link" data-act="tab-clases" data-t="reservar">Reservar una</button></p>'}</div>
     <h2 class="sub">Últimas clases</h2><div class="renglones">${hist.map(r => { const c = d.clases.find(x => x.id === r.claseId), [t, cl, i] = ER[r.estado] || ER.reservada;
-      return `<div class="renglon"><span class="izq"><b class="num">${DIAS_CORTO[diaSemana(r.fecha)]} ${fFecha(r.fecha)}</b><small class="muted">${c ? `${c.hora} · ${esc(c.tipo)}` : 'Clase eliminada'}</small></span><span class="estado ${cl}">${ic(i)}${t}</span></div>`; }).join('') || '<p class="vacio">Sin clases en los últimos 60 días.</p>'}</div>`;
+      return `<div class="renglon"><span class="izq"><b class="num">${DIAS_CORTO[diaSemana(r.fecha)]} ${fFecha(r.fecha)}</b><small class="muted">${c ? `${c.hora} · ${esc(tituloClase(c))}` : 'Clase eliminada'}</small></span><span class="estado ${cl}">${ic(i)}${t}</span></div>`; }).join('') || '<p class="vacio">Sin clases en los últimos 60 días.</p>'}</div>`;
 }
 
 /* ---------- Acciones ---------- */
@@ -4627,6 +4687,8 @@ function hacerReservaApp(s, ses) {
   guardarDatos(d);
 }
 const ACCIONES = {
+  // Pagar la cuota desde la app: más adelante abre Mercado Pago y el pago se registra solo. Por ahora, aviso.
+  'pagar-cuota': b => dialogo(`<h2>Pagar desde la app</h2><p>Muy pronto vas a poder pagar tu cuota de <b>${fPesos(+b.dataset.monto)}</b> con Mercado Pago desde acá, y se registra sola.</p><p class="muted">Por ahora pagá en recepción (efectivo o transferencia).</p><div class="botones"><button class="btn btn-pri" data-x="cerrar">Entendido</button></div>`, () => {}),
   ojo: b => { const i = document.getElementById(b.dataset.for); const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); b.classList.toggle('on', ver); },
   olvide: () => dialogo(`<h2>¿Olvidaste tu contraseña?</h2><p>Avisale a recepción. Por seguridad nadie puede ver tu contraseña: te borran el acceso y volvés a tocar <b>Crear perfil</b> con el mismo DNI. Tus pagos, reservas y compras quedan, porque están a nombre de tu DNI.</p><div class="botones"><button class="btn btn-pri" data-x="cerrar">Entendido</button></div>`, () => {}),
   salir: async () => { if (await preguntar({ titulo: 'Cerrar sesión', texto: 'Para volver a entrar vas a necesitar tu DNI y tu contraseña.', si: 'Cerrar sesión' })) { vista = { n: 'ingreso' }; await salirDeCuenta(); render(); } },
@@ -4675,6 +4737,7 @@ function render() {
   v.luego?.(vista, u);
   setTimeout(revisarNotificaciones, 0);
   setTimeout(autoPrueba, 0);
+  setTimeout(insistirAlEntrar, 500);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ir],[data-act]'); if (!b || b.closest('.capa')) return;
@@ -4768,7 +4831,7 @@ function tarjetasAviso(u) {
   let h = '';
   if (puedeNotificar() && Notification.permission === 'default') h += `<div class="tarjeta destacada"><span class="eyebrow">Notificaciones</span><b>Activá los avisos del box</b><span class="muted">Te avisamos de tus clases, cambios de horario y novedades.</span><button class="btn btn-pri" data-act="permiso-notif">${ic('campana')}Activar notificaciones</button></div>`;
   else if (puedeNotificar() && Notification.permission === 'denied') h += `<div class="alerta">${ic('alerta')}<span>Tenés las notificaciones bloqueadas para esta app. Activalas desde los ajustes del navegador (candado al lado de la dirección → Notificaciones → Permitir).</span></div>`;
-  clasesDeHoy(u).slice(0, 2).forEach(c => { h += `<div class="tarjeta hoy-clase"><span class="eyebrow">Hoy · ${c.ses.clase.hora}</span><b>${esc(c.ses.clase.tipo)} con ${esc(c.profe)}</b><span>¡Te esperamos!</span></div>`; });
+  clasesDeHoy(u).slice(0, 2).forEach(c => { h += `<div class="tarjeta hoy-clase"><span class="eyebrow">Hoy · ${c.ses.clase.hora}</span><b>${esc(tituloClase(c.ses.clase))} con ${esc(c.profe)}</b><span>¡Te esperamos!</span></div>`; });
   return h;
 }
 Object.assign(ACCIONES, {
@@ -4973,6 +5036,109 @@ noSocio = function (u) {
     <a class="btn btn-pri" href="${URL_GESTION}"${typeof DESTINO_LINK === 'string' ? DESTINO_LINK : ''}>${ic('panel')}Ir a la gestión</a>
     <button class="btn btn-sec" data-act="sumarme">${ic('mas')}Sumarme como alumno de ${esc(s.corto)}</button></div>`;
 };
+
+/* =====================================================================
+   CONTACTO DE LAS SEDES: Instagram y teléfono (SEDES[].instagram / .tel).
+   El teléfono está vacío por ahora: cuando se cargue, aparece solo.
+   ===================================================================== */
+Object.assign(ICONOS, {
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',
+  tel: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'
+});
+function contactoSede(s) {
+  const tel = String(s.tel || '').trim();
+  const partes = [s.instagram ? `<a href="https://www.instagram.com/${encodeURIComponent(s.instagram)}/" target="_blank" rel="noopener">${ic('instagram')}@${esc(s.instagram)}</a>` : '',
+    tel ? `<a href="tel:${tel.replace(/[^\d+]/g, '')}">${ic('tel')}${esc(tel)}</a>` : ''].filter(Boolean);
+  return partes.length ? `<div class="contacto-sede">${partes.join('')}</div>` : '';
+}
+
+/* =====================================================================
+   DECLARACIÓN JURADA Y DESLINDE DE RESPONSABILIDAD (al registrarse).
+   BORRADOR: que lo revise un abogado antes de usarlo de verdad.
+   Se guarda quién la aceptó, cuándo, la firma (nombre y apellido) y la versión del texto.
+   ===================================================================== */
+const DESLINDE = { version: '2026-12-06', puntos: [
+  'Estoy en buen estado de salud y en condiciones físicas y psíquicas para hacer actividad física intensa (CrossFit, levantamiento de pesas, ejercicios gimnásticos, de resistencia y de alta intensidad).',
+  'No tengo enfermedades, lesiones ni condiciones (cardíacas, respiratorias, articulares u otras) que me impidan entrenar. Si tengo alguna, se la voy a contar al staff antes de empezar.',
+  'Me comprometo a presentar el apto médico vigente cuando el box me lo pida y a avisar cualquier cambio en mi salud.',
+  'Conozco los riesgos propios de esta actividad (golpes, caídas, lesiones musculares o articulares, entre otros) y los asumo de forma voluntaria.',
+  'Voy a seguir las indicaciones de los coaches, usar el equipamiento de forma correcta y respetar las normas del box.',
+  'Libero a Towers, a sus dueños, coaches y empleados de toda responsabilidad por lesiones o daños que pueda sufrir entrenando y que no se deban a su culpa o negligencia, y por la pérdida de objetos personales.',
+  'Todos los datos que informo son verdaderos.'] };
+const htmlDeslinde = () => `<div class="deslinde" tabindex="0" role="region" aria-label="Declaración jurada y deslinde de responsabilidad"><b>Declaración jurada y deslinde de responsabilidad</b>
+  <p>Declaro bajo juramento que:</p><ol>${DESLINDE.puntos.map(p => `<li>${esc(p.replace('Towers', general().nombre))}</li>`).join('')}</ol></div>`;
+const normNombre = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Revisa el tilde y la firma (tiene que ser el nombre y apellido que puso arriba). */
+function validarDeslinde(idOk, idFirma, nombre, apellido, err) {
+  const firma = document.getElementById(idFirma).value.trim();
+  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar la declaración jurada.';
+  if (!firma) err[idFirma] = 'Firmá escribiendo tu nombre y apellido.';
+  else if (normNombre(firma) !== normNombre(`${nombre} ${apellido}`)) err[idFirma] = 'Escribí tu nombre y apellido igual que arriba.';
+  return firma;
+}
+const datosDeslinde = firma => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now() });
+const textoDeslinde = x => x ? `Firmada el ${fFecha(x.fecha)}${x.hora ? ' a las ' + x.hora : ''} · “${esc(x.firma)}”` : '';
+
+/* =====================================================================
+   NOMBRES (pedido de Thomas, 06/12/2026): en pantalla se lee
+   Head coach (antes Dueño), Coach (antes Profe/Profesor/Empleado) y Atleta (antes Socio/Alumno/Usuario).
+   Los datos, permisos y reglas no cambian: solo el texto que se ve.
+   No toca lo que escribe la gente (campos, WOD, avisos).
+   ===================================================================== */
+const NOMBRES_NUEVOS = [
+  ['Dueños', 'Head coaches'], ['dueños', 'head coaches'], ['Dueño', 'Head coach'], ['dueño', 'head coach'], ['DUEÑO', 'HEAD COACH'],
+  ['Profesores', 'Coaches'], ['profesores', 'coaches'], ['Profesor', 'Coach'], ['profesor', 'coach'],
+  ['Profes', 'Coaches'], ['profes', 'coaches'], ['Profe', 'Coach'], ['profe', 'coach'], ['PROFES', 'COACHES'], ['PROFE', 'COACH'],
+  ['Empleados', 'Coaches'], ['empleados', 'coaches'], ['Empleado', 'Coach'], ['empleado', 'coach'],
+  ['Socios', 'Atletas'], ['socios', 'atletas'], ['Socio', 'Atleta'], ['socio', 'atleta'], ['Socia', 'Atleta'], ['socia', 'atleta'], ['SOCIOS', 'ATLETAS'], ['SOCIO', 'ATLETA'],
+  ['Usuario', 'Atleta'], ['usuario', 'atleta'], ['Alumnos', 'Atletas'], ['alumnos', 'atletas'], ['Alumno', 'Atleta'], ['alumno', 'atleta'], ['Alumna', 'Atleta'], ['alumna', 'atleta']
+];
+const _reNombres = new RegExp(`(?<![\\p{L}\\d_-])(${NOMBRES_NUEVOS.map(x => x[0]).join('|')})(?![\\p{L}\\d_-])`, 'gu'), _mapaNombres = new Map(NOMBRES_NUEVOS);
+const nombresNuevos = t => t.replace(_reNombres, m => _mapaNombres.get(m) || m);
+const NO_TRADUCIR = 'pre,textarea,input,script,style,.wod-b,.aviso-texto,[data-sin-traducir]';
+function traducirNombres(raiz) {
+  if (!raiz) return;
+  if (raiz.nodeType === 3) { const p = raiz.parentElement; if (p && !p.closest(NO_TRADUCIR)) { const n = nombresNuevos(raiz.nodeValue); if (n !== raiz.nodeValue) raiz.nodeValue = n; } return; }
+  if (raiz.nodeType !== 1 || raiz.closest?.(NO_TRADUCIR)) return;
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); let nodo;
+  while ((nodo = w.nextNode())) { const p = nodo.parentElement; if (!p || p.closest(NO_TRADUCIR)) continue; const n = nombresNuevos(nodo.nodeValue); if (n !== nodo.nodeValue) nodo.nodeValue = n; }
+  [raiz, ...raiz.querySelectorAll('[placeholder],[title],[aria-label]')].forEach(el => ['placeholder', 'title', 'aria-label'].forEach(at => { const v = el.getAttribute?.(at); if (v) { const n = nombresNuevos(v); if (n !== v) el.setAttribute(at, n); } }));
+}
+new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') traducirNombres(m.target); else m.addedNodes.forEach(traducirNombres); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+traducirNombres(document.body);
+const _tituloDoc = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
+Object.defineProperty(document, 'title', { get() { return _tituloDoc.get.call(this); }, set(v) { _tituloDoc.set.call(this, nombresNuevos(String(v))); } });
+
+/* Título de una clase según la hora (pedido de Thomas 06/12/2026): ya no se muestra el tipo (Weightlifting, etc.). */
+const tituloClase = c => { const h = parseInt(String(c?.hora || '').slice(0, 2), 10); return isNaN(h) ? 'Clase' : h < 12 ? 'Clase de la mañana' : h < 18 ? 'Clase de la tarde' : 'Clase de la noche'; };
+
+/* =====================================================================
+   AL ENTRAR (pedidos de Thomas 06/12/2026): insistir con
+   1) las notificaciones: si no están activadas, se piden de nuevo cada vez que se abre la app
+      (el navegador no deja obligarlas; en iPhone solo andan con la app instalada en el inicio);
+   2) las clases: si no está anotado a ninguna, "No te anotaste a ninguna clase" con acceso directo.
+   ===================================================================== */
+let _insistido = false, _ocultaDesde = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) _ocultaDesde = Date.now(); else if (_ocultaDesde && Date.now() - _ocultaDesde > 30 * 60000) { _insistido = false; setTimeout(insistirAlEntrar, 600); } });
+const esIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const appInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function insistirAlEntrar() {
+  const u = usuarioActual(); if (!u || _insistido || vista.n !== 'inicio' || faltanDatos(u) || document.querySelector('.capa')) return;
+  _insistido = true;
+  const clases = () => { const s = socioDe(u, sedeActual), d = obtenerDatos(); if (!s || esVetado(s.dni) || !estadoSocio(s, d).activo || proximasReservas(s, d).length) return;
+    dialogo(`<div class="insistir">${ic('clases')}<h2>No te anotaste a ninguna clase</h2><p>Reservá tu lugar ahora, antes de que se llenen.</p></div>
+      <div class="botones"><button class="btn btn-sec" data-x="cerrar">Después</button><button class="btn btn-pri" data-x="reservar">${ic('clases')}Reservar ahora</button></div>`, x => { if (x === 'reservar') { ir('clases'); return true; } }); };
+  let txt = '';
+  if (!puedeNotificar()) txt = esIphone() && !appInstalada() ? 'En iPhone, los avisos llegan solo con la app instalada: tocá <b>Compartir</b> → <b>Agregar a inicio</b> y abrila desde ese ícono.' : '';
+  else if (Notification.permission === 'default') txt = 'Las necesitás para enterarte de tus clases, cambios de horario y avisos del box.';
+  else if (Notification.permission === 'denied') txt = esIphone() ? 'Las tenés bloqueadas. Activalas en <b>Ajustes</b> → <b>Notificaciones</b> → <b>Towers</b>.' : 'Las tenés bloqueadas. Tocá el candado al lado de la dirección (o los ajustes de la app) → <b>Notificaciones</b> → <b>Permitir</b>.';
+  if (!txt) return clases();
+  const pedir = puedeNotificar() && Notification.permission === 'default';
+  dialogo(`<div class="insistir">${ic('campana')}<h2>Activá las notificaciones</h2><p>${txt}</p></div>
+    <div class="botones"><button class="btn btn-sec" data-x="no">Ahora no</button>${pedir ? `<button class="btn btn-pri" data-x="activar">${ic('campana')}Activar</button>` : '<button class="btn btn-pri" data-x="no">Entendido</button>'}</div>`,
+    x => { if (x === 'activar') ACCIONES['permiso-notif'](); setTimeout(clases, 300); return true; });
+}
 
 </script>
 </body>
