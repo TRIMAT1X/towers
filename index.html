@@ -679,6 +679,22 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .deslinde ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .deslinde p{margin:8px 0 0}
 .tab-anio{border-style:dashed;border-color:var(--acento)}
+/* Mis resultados */
+.res-lista{display:flex;flex-direction:column;border:1px solid var(--linea);border-radius:14px;overflow:hidden;background:var(--panel)}
+.res-fila{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--texto);text-align:left;font:inherit;cursor:pointer;min-height:58px}
+.res-fila:last-child{border-bottom:0}.res-fila:hover{background:var(--panel-2,var(--panel))}
+.res-fila b{font-weight:600}.res-fila .res-marca{font-family:var(--f-titulo);font-weight:600;letter-spacing:.03em;text-align:right}
+.res-fila small{grid-column:1/-1}.res-fila.sin b{color:var(--suave)}
+.res-cab{display:flex;flex-direction:column;gap:6px}.res-cab h2{font-size:1.6rem}
+.res-best{display:flex;flex-direction:column;gap:2px}.res-grande{font-family:var(--f-titulo);font-size:2.4rem;line-height:1.05}
+.res-pcts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.res-pcts div{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:10px;background:var(--panel-2,var(--fondo));border:1px solid var(--linea)}
+.res-pcts b{font-family:var(--f-titulo);font-size:1.15rem}.res-pcts small{color:var(--suave)}
+.res-graf{width:100%;max-width:560px;height:auto;margin-top:6px}
+.res-caja{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-top:12px}
+.res-cab .fila-sp{display:flex;justify-content:space-between;align-items:center;gap:10px}.res-graf text{fill:var(--suave);font-size:10px}
+.res-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res-form .completo{grid-column:1/-1}.res-form [hidden]{display:none}
+.res-atleta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.res-atleta .campo{flex:1;min-width:220px;margin:0}
 </style>
 </head>
 <body>
@@ -3596,6 +3612,10 @@ async function suscribir() {
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
   });
+  // Resultados (marcas): el staff ve todos; cada atleta, los suyos
+  nube.resultados = [];
+  if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'resultados'), snap => { nube.resultados = snap.docs.map(x => ({ ...x.data(), id: x.id })); }));
+  else if (yo) esp.push(escuchar(FB.query(FB.collection(fbDb, 'resultados'), FB.where('dni', '==', yo.dni)), snap => { nube.resultados = snap.docs.map(x => ({ ...x.data(), id: x.id })); }));
   // Vetados: lista compartida por las dos sedes. El staff la ve entera; cada alumno solo sabe si está él.
   nube.vetados = [];
   if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
@@ -4160,7 +4180,7 @@ const MODULOS = [
   { id: 'wod', t: 'WOD', d: 'Rutina del día y biblioteca' }, { id: 'clases', t: 'Clases', d: 'Grilla, reservas y cupos' },
   { id: 'caja', t: 'Caja', d: 'Entró, salió y resultado' }, { id: 'pagos', t: 'Pagos', d: 'Cobros y deudores' },
   { id: 'interesados', t: 'Interesados', d: 'Los que se anotaron en la web' }, { id: 'panel', t: 'Panel', d: 'Números de la sede' }, { id: 'estadisticas', t: 'Estadísticas', d: 'Mes a mes, explicado' },
-  { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
+  { id: 'resultados', t: 'Resultados', d: 'Marcas y PRs de los atletas' }, { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
   { id: 'config', t: 'Configuración', d: 'Marca, reglas y respaldo' }
 ];
 const tile = (m, i) => `<button class="tile" style="--i:${i}" data-ir="${m.id}">${ic(m.id)}<span><b>${m.t}</b>${m.d ? `<small class="tile-d">${m.d}</small>` : ''}</span>${m.badge ? `<span class="fase">${m.badge}</span>` : ''}</button>`;
@@ -6933,6 +6953,133 @@ function vistaAnioJuntas(anio) {
 
 /* Título de una clase según la hora (pedido de Thomas 06/12/2026): ya no se muestra el tipo (Weightlifting, etc.). */
 const tituloClase = c => { const h = parseInt(String(c?.hora || '').slice(0, 2), 10); return isNaN(h) ? 'Clase' : h < 12 ? 'Clase de la mañana' : h < 18 ? 'Clase de la tarde' : 'Clase de la noche'; };
+
+/* =====================================================================
+   MIS RESULTADOS (pedido de Thomas, 06/12/2026): marcas de cada atleta.
+   - Tres grupos: Benchmark Metcon, Gymnastics y Weightlifting, con su lista de componentes.
+   - Por componente: mejor marca y cuándo; en levantamientos, 1RM (real o estimado),
+     tabla de porcentajes (95 % a 55 %), gráfico de evolución y últimos 6 resultados.
+   - "Nuevo": componente, fecha, rondas/series, reps, peso y unidad (kg o lb), tiempo, RX y comentarios.
+   - El atleta carga y ve los suyos en la app; el staff elige un atleta en la gestión.
+   Datos: colección raíz resultados/{id} con el DNI del atleta (sirve para las dos sedes).
+   ===================================================================== */
+const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting']];
+// t: tiempo (menos es mejor) · amrap (rondas + reps) · reps (máximas) · peso (series × reps @ peso)
+const RES_COMP = [
+  ...[['Amanda'], ['Angie'], ['Annie'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Diane'], ['DT'], ['Elizabeth'], ['Fran'], ['Grace'], ['Helen'], ['Isabel'], ['Jackie'],
+    ['Karen'], ['Kelly'], ['Linda'], ['Mary', 'amrap'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['1000 m row'], ['2000 m row'], ['5 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
+  ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Toes to bar', 'Handstand push-ups', 'Strict pull-ups', 'Double unders', 'Push-ups', 'Pistols', 'Ring dips'].map(n => ({ n, c: 'gym', t: 'reps' })),
+  ...['Back Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Clean and Jerk', 'Clean Pull', 'Jerk', 'Push Jerk', 'Split Jerk',
+    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' }))
+].map(x => ({ ...x, id: x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
+const compRes = id => RES_COMP.find(c => c.id === id);
+const estadoRes = { cat: 'metcon', comp: '', dni: '' };
+const resultadosDe = dni => (nube.resultados || []).filter(r => r.dni === dni);
+const kgDe = r => r.unidad === 'lb' ? +r.peso * 0.45359237 : +r.peso;
+const rmDe = r => { const kg = kgDe(r), n = +r.reps || 1; return n <= 1 ? kg : kg * (1 + n / 30); }; // Epley
+const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.round(s % 60))}`;
+function puntajeRes(r, c) { return c.t === 'tiempo' ? -(+r.seg || 1e9) : c.t === 'amrap' ? (+r.rondas || 0) * 1000 + (+r.reps || 0) : c.t === 'reps' ? +r.reps || 0 : rmDe(r); }
+function textoRes(r, c) {
+  const t = c.t === 'tiempo' ? mmss(+r.seg || 0) : c.t === 'amrap' ? `${+r.rondas || 0} + ${+r.reps || 0}` : c.t === 'reps' ? `${+r.reps || 0} reps` : `${+r.rondas || 1}x${+r.reps || 1} @ ${+r.peso} ${r.unidad || 'kg'}`;
+  return t + (c.c === 'metcon' ? (r.rx ? ' · RX' : ' · Scaled') : '');
+}
+const mejorRes = (l, c) => l.reduce((m, r) => !m || puntajeRes(r, c) > puntajeRes(m, c) ? r : m, null);
+function haceRes(f) {
+  const d = difDias(f, hoyISO()), t = d < 1 ? 'Hoy' : d < 31 ? `Hace ${d} ${d === 1 ? 'día' : 'días'}` : d < 365 ? `Hace ${Math.floor(d / 30)} ${Math.floor(d / 30) === 1 ? 'mes' : 'meses'}` : `Hace ${Math.floor(d / 365)} ${Math.floor(d / 365) === 1 ? 'año' : 'años'}`;
+  return `${t} · ${fFecha(f)}`;
+}
+/** Lista de un grupo: cada componente con su mejor marca (los que tienen marca, primero). */
+function htmlListaRes(dni) {
+  const mios = resultadosDe(dni), E = estadoRes;
+  const filas = RES_COMP.filter(c => c.c === E.cat).map(c => ({ c, l: mios.filter(r => r.comp === c.id) })).sort((a, b) => (b.l.length > 0) - (a.l.length > 0) || a.c.n.localeCompare(b.c.n));
+  return `<div class="tabs" role="tablist">${RES_CATS.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
+    <div class="res-lista">${filas.map(({ c, l }) => { const m = mejorRes(l, c);
+      return `<button class="res-fila${m ? '' : ' sin'}" data-act="res-comp" data-id="${c.id}"><b>${esc(c.n)}</b><span class="res-marca">${m ? esc(textoRes(m, c)) : '<span class="muted">Sin marca</span>'}</span><small class="muted">${m ? haceRes(m.fecha) : ''}</small></button>`; }).join('')}</div>`;
+}
+/** Gráfico de evolución (SVG simple). */
+function graficoRes(l, c) {
+  if (l.length < 2) return '<p class="muted" style="margin:0">Con dos resultados o más vas a ver acá cómo evolucionás.</p>';
+  const pts = [...l].sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-12), val = r => c.t === 'peso' ? kgDe(r) : c.t === 'tiempo' ? +r.seg : c.t === 'amrap' ? (+r.rondas || 0) + (+r.reps || 0) / 100 : +r.reps || 0;
+  const vs = pts.map(val), mn = Math.min(...vs), mx = Math.max(...vs), rg = mx - mn || 1, W = 320, H = 150, P = 26;
+  const x = i => P + i * (W - P * 2) / (pts.length - 1), y = v => H - P - (v - mn) / rg * (H - P * 2);
+  const et = v => c.t === 'peso' ? Math.round(v) + ' kg' : c.t === 'tiempo' ? mmss(v) : c.t === 'amrap' ? `${Math.floor(v)}+${Math.round(v % 1 * 100)}` : Math.round(v);
+  return `<svg class="res-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de ${esc(c.n)}">
+    <text x="2" y="${y(mx) + 4}">${et(mx)}</text><text x="2" y="${y(mn) + 4}">${et(mn)}</text>
+    <polyline points="${vs.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--acento)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${vs.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acento)"><title>${fFecha(pts[i].fecha)}: ${esc(textoRes(pts[i], c))}</title></circle>`).join('')}
+    <text x="${P}" y="${H - 4}">${fFecha(pts[0].fecha)}</text><text x="${W - P}" y="${H - 4}" text-anchor="end">${fFecha(pts[pts.length - 1].fecha)}</text></svg>${c.t === 'tiempo' ? '<p class="muted" style="margin:4px 0 0">En tiempo, más abajo es mejor.</p>' : ''}`;
+}
+/** Ficha de un componente. */
+function htmlCompRes(dni, puedeEditar) {
+  const c = compRes(estadoRes.comp), l = resultadosDe(dni).filter(r => r.comp === c.id).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0)), m = mejorRes(l, c);
+  let cab = `<div class="res-best"><span class="eyebrow">Mejor marca</span><b class="res-grande">${m ? esc(textoRes(m, c)) : '—'}</b>${m ? `<small class="muted">${haceRes(m.fecha)}</small>` : ''}</div>`;
+  if (c.t === 'peso' && m) {
+    const rm = rmDe(m), real = (+m.reps || 1) <= 1;
+    cab = `<div class="res-best"><span class="eyebrow">1RM ${real ? '(real)' : '(estimado)'}</span><b class="res-grande">${Math.round(rm)} kg</b><small class="muted">Con ${esc(textoRes(m, c))} · ${haceRes(m.fecha)}</small></div>
+      <div class="res-pcts">${[95, 90, 85, 80, 75, 70, 65, 60, 55].map(p => `<div><b>${Math.round(rm * p / 100)} kg</b><small>${p}%</small></div>`).join('')}</div>`;
+  }
+  return `<div class="res-cab"><button class="volver" data-act="res-volver">${ic('atras')}${esc(RES_CATS.find(x => x[0] === c.c)[1])}</button><div class="fila-sp"><h2>${esc(c.n)}</h2>${puedeEditar ? `<button class="btn btn-pri btn-chico" data-act="res-nuevo" data-id="${c.id}">${ic('mas')}Nuevo</button>` : ''}</div></div>
+    <div class="tarjeta res-caja">${cab}</div>
+    <div class="tarjeta res-caja"><span class="eyebrow">Resultados</span>${graficoRes(l, c)}</div>
+    <div class="tarjeta res-caja"><span class="eyebrow">Últimos 6 resultados</span>${l.length ? `<div class="renglones">${l.slice(0, 6).map(r => `<div class="renglon"><span class="izq"><b>${esc(textoRes(r, c))}</b><small class="muted">${fFecha(r.fecha)}${r.comentario ? ' · ' + esc(r.comentario) : ''}</small></span>${puedeEditar ? `<button class="btn btn-sec btn-chico" data-act="res-borrar" data-id="${r.id}" aria-label="Borrar resultado">${ic('cruz')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no cargaste resultados.</p>'}</div>`;
+}
+/** Pantalla completa (lista o ficha). */
+const htmlResultados = (dni, puedeEditar) => estadoRes.comp && compRes(estadoRes.comp) ? htmlCompRes(dni, puedeEditar) : htmlListaRes(dni);
+/** Formulario "Añadir resultado". */
+function nuevoResultado(dni, compId) {
+  if (!dni) return avisar('Elegí un atleta primero.');
+  const c0 = compRes(compId || estadoRes.comp) || RES_COMP.find(x => x.c === estadoRes.cat);
+  const capa = dialogo(`<h2>Añadir resultado</h2><form class="form res-form" id="f-res" novalidate>
+    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${RES_CATS.map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="campo completo"><label for="rs-fecha">Fecha *</label><input id="rs-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="rs-fecha-error"></p></div>
+    <div class="campo rs-t rs-tiempo"><label for="rs-min">Minutos</label><input id="rs-min" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-tiempo"><label for="rs-seg">Segundos</label><input id="rs-seg" type="number" min="0" max="59" inputmode="numeric"></div>
+    <div class="campo rs-t rs-amrap rs-peso"><label for="rs-rondas" id="rs-rondas-l">Rondas</label><input id="rs-rondas" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-amrap rs-reps rs-peso"><label for="rs-reps">Reps</label><input id="rs-reps" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-peso"><label for="rs-peso">Peso</label><input id="rs-peso" type="number" min="0" step="0.5" inputmode="decimal"></div>
+    <div class="campo rs-t rs-peso"><label for="rs-unidad">Unidad</label><select id="rs-unidad"><option value="kg">kg</option><option value="lb">lb</option></select></div>
+    <div class="campo completo rs-t rs-tiempo rs-amrap"><label class="opcion"><input type="checkbox" id="rs-rx" checked><span>RX (como está escrito)</span></label></div>
+    <div class="campo completo"><label for="rs-com">Comentarios</label><textarea id="rs-com" maxlength="200" rows="2"></textarea></div>
+    <p class="error completo" id="rs-error"></p></form>
+    <div class="botones"><button class="btn btn-sec" data-x="cerrar">Cancelar</button><button class="btn btn-pri" data-x="guardar">Guardar</button></div>`, x => {
+    if (x !== 'guardar') return;
+    const v = id => capa.querySelector('#' + id).value.trim(), c = compRes(v('rs-comp')), fecha = v('rs-fecha'), err = capa.querySelector('#rs-error');
+    const r = { id: nuevoId(), dni, comp: c.id, cat: c.c, fecha, comentario: v('rs-com'), creado: Date.now(), por: nube.yo?.dni || '' };
+    capa.querySelector('#rs-fecha-error').textContent = !fecha ? 'Elegí la fecha.' : fecha > hoyISO() ? 'No puede ser futura.' : '';
+    if (!fecha || fecha > hoyISO()) return;
+    if (c.t === 'tiempo') { r.seg = (+v('rs-min') || 0) * 60 + (+v('rs-seg') || 0); r.rx = capa.querySelector('#rs-rx').checked; if (!r.seg) return err.textContent = 'Poné el tiempo.'; }
+    if (c.t === 'amrap') { r.rondas = +v('rs-rondas') || 0; r.reps = +v('rs-reps') || 0; r.rx = capa.querySelector('#rs-rx').checked; if (!r.rondas && !r.reps) return err.textContent = 'Poné rondas y reps.'; }
+    if (c.t === 'reps') { r.reps = +v('rs-reps') || 0; if (!r.reps) return err.textContent = 'Poné cuántas reps.'; }
+    if (c.t === 'peso') { r.rondas = +v('rs-rondas') || 1; r.reps = +v('rs-reps') || 1; r.peso = +v('rs-peso') || 0; r.unidad = v('rs-unidad'); if (!r.peso) return err.textContent = 'Poné el peso.'; }
+    FB.setDoc(ref('resultados', r.id), r).then(() => { avisar('Resultado guardado.'); estadoRes.cat = c.c; estadoRes.comp = c.id; render(); })
+      .catch(e => { console.error(e); avisar(e.code === 'permission-denied' ? 'No se pudo guardar: falta publicar las reglas nuevas de Firestore.' : 'No se pudo guardar. Revisá la conexión.'); });
+    return true;
+  });
+  const tipo = () => { const c = compRes(capa.querySelector('#rs-comp').value); capa.querySelectorAll('.rs-t').forEach(el => el.hidden = !el.classList.contains('rs-' + c.t)); capa.querySelector('#rs-rondas-l').textContent = c.t === 'peso' ? 'Series' : 'Rondas'; };
+  capa.querySelector('#rs-comp').addEventListener('change', tipo); tipo();
+}
+Object.assign(ICONOS, { resultados: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>' });
+Object.assign(ACCIONES, {
+  'res-cat': b => { estadoRes.cat = b.dataset.k; estadoRes.comp = ''; render(); },
+  'res-comp': b => { estadoRes.comp = b.dataset.id; render(); window.scrollTo(0, 0); },
+  'res-volver': () => { estadoRes.comp = ''; render(); },
+  'res-nuevo': b => nuevoResultado(estadoRes.dni, b.dataset.id),
+  'res-borrar': async b => { const ok = typeof confirmar === 'function' ? await confirmar({ titulo: 'Borrar resultado', texto: '¿Seguro que lo borrás?', ok: 'Borrar', peligro: true }) : await preguntar({ titulo: 'Borrar resultado', texto: '¿Seguro que lo borrás?', si: 'Borrar', peligro: true });
+    if (!ok) return; try { await FB.deleteDoc(ref('resultados', b.dataset.id)); avisar('Resultado borrado.'); render(); } catch (e) { avisar('No se pudo borrar.'); } }
+});
+
+VISTAS.resultados = {
+  html: () => {
+    const d = obtenerDatos(), lista = [...d.socios].filter(s => s.dni).sort((x, y) => `${x.apellido} ${x.nombre}`.localeCompare(`${y.apellido} ${y.nombre}`));
+    if (estadoRes.dni && !lista.some(s => s.dni === estadoRes.dni)) estadoRes.dni = '';
+    const s = lista.find(x => x.dni === estadoRes.dni);
+    return `<section class="wrap">${volver('menu', 'Inicio')}
+      <div class="cab"><div><p class="eyebrow">Consultá y cargá las mejores marcas</p><h1>Resultados</h1></div>${s ? `<button class="btn btn-pri" data-act="res-nuevo">${ic('mas')}Nuevo resultado</button>` : ''}</div>
+      <div class="res-atleta"><div class="campo"><label for="res-atleta">Atleta</label><select id="res-atleta"><option value="">Elegí un atleta…</option>${lista.map(x => `<option value="${x.dni}"${x.dni === estadoRes.dni ? ' selected' : ''}>${esc(x.apellido)}, ${esc(x.nombre)} · DNI ${fDNI(x.dni)}</option>`).join('')}</select></div></div>
+      ${s ? htmlResultados(s.dni, true) : '<p class="vacio">Elegí un atleta para ver y cargar sus marcas.</p>'}</section>`;
+  },
+  luego: () => document.getElementById('res-atleta').addEventListener('change', e => { estadoRes.dni = e.target.value; estadoRes.comp = ''; render(); })
+};
 
 </script>
 
