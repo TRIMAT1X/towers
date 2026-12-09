@@ -3521,8 +3521,14 @@ const soloDigitos = t => String(t || '').replace(/\D/g, '');
 const esVetado = dni => !!dni && (nube.vetados || []).find(v => v.dni === dni) || null;
 const nube = { vetados: [], listo: false, yo: null, estado: null, subs: [], sync: {}, syncUsr: new Map(), error: '', silencio: false, alListo: null, creando: null, trasCrear: null, pendientes: 0 };
 let fbApp = null, fbAuth = null, fbDb = null;
+const MODO_PC = /[?&]pc=1(&|$)/.test(location.search);
+/* Modo PC: a los 3 minutos sin tocar nada se cierra la sesión del atleta. */
+if (MODO_PC) { let _ultimoUsoPC = Date.now(); ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { _ultimoUsoPC = Date.now(); }, true));
+  setInterval(() => { if (fbAuth?.currentUser && Date.now() - _ultimoUsoPC > 3 * 60 * 1000) FB.signOut(fbAuth).then(() => location.reload()); }, 15000); }
 try {
-  fbApp = FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
+  // En la PC del box (app.html?pc=1) la app usa una sesión aparte, solo de esta pestaña: nunca entra con la del staff.
+  fbApp = MODO_PC ? FB.initializeApp(FIREBASE_CONFIG, 'atleta-pc') : FB.initializeApp(FIREBASE_CONFIG); fbAuth = FB.getAuth(fbApp); // una sola sesión para la app y la gestión del mismo dispositivo
+  if (MODO_PC) FB.setPersistence(fbAuth, FB.browserSessionPersistence).catch(() => {});
   fbDb = FB.initializeFirestore(fbApp, { localCache: FB.memoryLocalCache() });
 } catch (e) { nube.error = 'No se pudo conectar con la base de datos (' + e.message + ').'; nube.listo = true; }
 const ref = (...p) => FB.doc(fbDb, ...p);

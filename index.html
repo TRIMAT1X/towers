@@ -3815,7 +3815,9 @@ document.addEventListener('input', e => {
   c.value = nuevo; let pos = 0, cuenta = 0; while (pos < nuevo.length && cuenta < antes) { if (/\d/.test(nuevo[pos])) cuenta++; pos++; }
   try { c.setSelectionRange(pos, pos); } catch (x) {}
 }, true);
-const URL_APP = 'app.html'; // la app del celular, en la misma dirección
+const URL_APP = 'app.html?pc=1'; // la app de atletas en esta PC: sesión aparte, nunca la del staff
+/* Al volver a la gestión se borra la sesión del atleta que se usó en esta pestaña (modo PC de la app). */
+try { Object.keys(sessionStorage).filter(k => k.startsWith('firebase:authUser:') && k.endsWith(':atleta-pc')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
 const DESTINO_LINK = '';
 
 /* =====================================================================
