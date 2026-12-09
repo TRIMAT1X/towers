@@ -774,6 +774,7 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .res-cab .fila-sp{display:flex;justify-content:space-between;align-items:center;gap:10px}.res-graf text{fill:var(--suave);font-size:10px}
 .res-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res-form .completo{grid-column:1/-1}.res-form [hidden]{display:none}
 .res-atleta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.res-atleta .campo{flex:1;min-width:220px;margin:0}
+.res-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.res-tabs::-webkit-scrollbar{display:none}.res-tabs .tab{flex:0 0 auto;white-space:nowrap}.res-tabs:has(.tab:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;overflow:visible}.res-tabs:has(.tab:nth-child(4)) .tab{text-align:center}
 </style>
 </head>
 <body>
@@ -5165,15 +5166,32 @@ function insistirAlEntrar() {
    - El atleta carga y ve los suyos en la app; el staff elige un atleta en la gestión.
    Datos: colección raíz resultados/{id} con el DNI del atleta (sirve para las dos sedes).
    ===================================================================== */
-const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting']];
+const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting'], ['gimnasio', 'Gimnasio']];
+const TIPOS_PLAN = [['crossfit', 'CrossFit'], ['gimnasio', 'Gimnasio'], ['ambos', 'CrossFit + Gimnasio']];
+const tipoPlan = p => TIPOS_PLAN.some(x => x[0] === p?.tipo) ? p.tipo : 'crossfit';
+/** Grupos de marcas que ve un atleta según el tipo de sus planes (en cualquier sede). Sin plan: CrossFit. */
+function catsRes(dni) {
+  const t = new Set();
+  for (const s of SEDES) {
+    let d; try { d = obtenerDatos(s.id); } catch (e) { continue; }
+    const so = (d?.socios || []).find(x => x.dni === dni); if (!so) continue;
+    const k = tipoPlan((d.planes || []).find(x => x.id === so.planId));
+    if (k !== 'gimnasio') t.add('crossfit'); if (k !== 'crossfit') t.add('gimnasio');
+  }
+  if (!t.size) t.add('crossfit');
+  return RES_CATS.filter(([k]) => t.has(k === 'gimnasio' ? 'gimnasio' : 'crossfit'));
+}
 // t: tiempo (menos es mejor) · amrap (rondas + reps) · reps (máximas) · peso (series × reps @ peso)
 const RES_COMP = [
   ...[['Amanda'], ['Angie'], ['Annie'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Diane'], ['DT'], ['Elizabeth'], ['Fran'], ['Grace'], ['Helen'], ['Isabel'], ['Jackie'],
     ['Karen'], ['Kelly'], ['Linda'], ['Mary', 'amrap'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['1000 m row'], ['2000 m row'], ['5 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
   ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Toes to bar', 'Handstand push-ups', 'Strict pull-ups', 'Double unders', 'Push-ups', 'Pistols', 'Ring dips'].map(n => ({ n, c: 'gym', t: 'reps' })),
   ...['Back Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Clean and Jerk', 'Clean Pull', 'Jerk', 'Push Jerk', 'Split Jerk',
-    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' }))
-].map(x => ({ ...x, id: x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
+    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' })),
+  ...['Press de banca', 'Press inclinado', 'Sentadilla', 'Peso muerto', 'Peso muerto rumano', 'Press militar', 'Remo con barra', 'Hip thrust', 'Prensa de piernas',
+    'Jalón al pecho', 'Remo en polea', 'Curl de bíceps', 'Extensión de tríceps', 'Sillón de cuádriceps', 'Camilla de isquios', 'Estocadas', 'Vuelos laterales', 'Pantorrillas'].map(n => ({ n, c: 'gimnasio', t: 'peso', g: 1 })),
+  ...['Dominadas', 'Fondos', 'Flexiones', 'Abdominales'].map(n => ({ n, c: 'gimnasio', t: 'reps', g: 1 }))
+].map(x => ({ ...x, id: (x.g ? 'gim-' : '') + x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
 const compRes = id => RES_COMP.find(c => c.id === id);
 const estadoRes = { cat: 'metcon', comp: '', dni: '' };
 const resultadosDe = dni => (nube.resultados || []).filter(r => r.dni === dni);
@@ -5192,9 +5210,10 @@ function haceRes(f) {
 }
 /** Lista de un grupo: cada componente con su mejor marca (los que tienen marca, primero). */
 function htmlListaRes(dni) {
-  const mios = resultadosDe(dni), E = estadoRes;
+  const mios = resultadosDe(dni), E = estadoRes, cats = catsRes(dni);
+  if (!cats.some(x => x[0] === E.cat)) E.cat = cats[0][0];
   const filas = RES_COMP.filter(c => c.c === E.cat).map(c => ({ c, l: mios.filter(r => r.comp === c.id) })).sort((a, b) => (b.l.length > 0) - (a.l.length > 0) || a.c.n.localeCompare(b.c.n));
-  return `<div class="tabs" role="tablist">${RES_CATS.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
+  return `<div class="tabs res-tabs" role="tablist">${cats.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
     <div class="res-lista">${filas.map(({ c, l }) => { const m = mejorRes(l, c);
       return `<button class="res-fila${m ? '' : ' sin'}" data-act="res-comp" data-id="${c.id}"><b>${esc(c.n)}</b><span class="res-marca">${m ? esc(textoRes(m, c)) : '<span class="muted">Sin marca</span>'}</span><small class="muted">${m ? haceRes(m.fecha) : ''}</small></button>`; }).join('')}</div>`;
 }
@@ -5232,7 +5251,7 @@ function nuevoResultado(dni, compId) {
   if (!dni) return avisar('Elegí un atleta primero.');
   const c0 = compRes(compId || estadoRes.comp) || RES_COMP.find(x => x.c === estadoRes.cat);
   const capa = dialogo(`<h2>Añadir resultado</h2><form class="form res-form" id="f-res" novalidate>
-    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${RES_CATS.map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${catsRes(dni).map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="campo completo"><label for="rs-fecha">Fecha *</label><input id="rs-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="rs-fecha-error"></p></div>
     <div class="campo rs-t rs-tiempo"><label for="rs-min">Minutos</label><input id="rs-min" type="number" min="0" inputmode="numeric"></div>
     <div class="campo rs-t rs-tiempo"><label for="rs-seg">Segundos</label><input id="rs-seg" type="number" min="0" max="59" inputmode="numeric"></div>

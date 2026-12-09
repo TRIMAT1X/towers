@@ -696,6 +696,7 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .res-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res-form .completo{grid-column:1/-1}.res-form [hidden]{display:none}
 .res-atleta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.res-atleta .campo{flex:1;min-width:220px;margin:0}
 .btn-mp{background:#009EE3;border-color:#009EE3;color:#fff;margin-top:10px}.btn-mp:hover{background:#0089C7}
+.res-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.res-tabs::-webkit-scrollbar{display:none}.res-tabs .tab{flex:0 0 auto;white-space:nowrap}.res-tabs:has(.tab:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;overflow:visible}.res-tabs:has(.tab:nth-child(4)) .tab{text-align:center}
 </style>
 </head>
 <body>
@@ -4640,14 +4641,14 @@ Object.assign(VISTAS, {
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Los precios viven acá. Cada pago guarda el monto que se cobró.</p><h1>Planes</h1></div><button class="btn btn-pri" data-act="nuevo-plan">${ic('mas')}Nuevo plan</button></div>
         <div class="lista">${d.planes.length ? [...d.planes].sort((a, b) => (b.activo - a.activo) || a.precio - b.precio).map(p => `<button class="plan-card${p.activo ? '' : ' inactivo'}" data-act="editar-plan" data-id="${p.id}">
-          <span><b style="font-size:1.1rem">${esc(p.nombre)}</b>${p.activo ? '' : '<span class="tag">Inactivo</span>'}<br><small class="muted">${p.duracion} ${p.duracion === 1 ? 'día' : 'días'} · ${clasesDelPlan(p) ? clasesDelPlan(p) + ' clases por período (no se acumulan)' : 'sin límite de clases'} · ${cuenta(p.id)} socios activos</small></span>
+          <span><b style="font-size:1.1rem">${esc(p.nombre)}</b>${p.activo ? '' : '<span class="tag">Inactivo</span>'}<br><small class="muted">${TIPOS_PLAN.find(x => x[0] === tipoPlan(p))[1]} · ${p.duracion} ${p.duracion === 1 ? 'día' : 'días'} · ${clasesDelPlan(p) ? clasesDelPlan(p) + ' clases por período (no se acumulan)' : 'sin límite de clases'} · ${cuenta(p.id)} socios activos</small></span>
           <span class="monto">${fPesos(p.precio)}</span></button>`).join('') : '<p class="vacio">Todavía no hay planes. Cargá el primero con “Nuevo plan”.</p>'}</div></section>`; }
   },
   planForm: {
     html: ({ id }) => {
       const p = id ? buscarPorId('planes', id) : { duracion: 30, clasesSemana: '', activo: true };
       return `<section class="wrap">${volver('planes', 'Planes')}<h1>${id ? 'Editar plan' : 'Nuevo plan'}</h1>
-        ${vFormulario('f-plan', CAMPOS_PLAN, { ...p, precio: fMiles(p.precio), clasesMes: clasesDelPlan(p) || '', activo: p.activo ? 'si' : 'no' })}
+        ${vFormulario('f-plan', CAMPOS_PLAN, { ...p, precio: fMiles(p.precio), clasesMes: clasesDelPlan(p) || '', tipo: tipoPlan(p), activo: p.activo ? 'si' : 'no' })}
         ${id ? '<p class="nota">Cambiar el precio no modifica los pagos ya registrados. Cambiar la duración se aplica a los pagos nuevos.</p>' : ''}
         <div class="form-acciones">${id ? `<button class="btn btn-peligro" data-act="borrar-plan">${ic('cruz')}Eliminar</button>` : ''}<button class="btn btn-sec" data-ir="planes">Cancelar</button><button class="btn btn-pri" data-act="guardar-plan">${ic('ok')}Guardar</button></div></section>`;
     },
@@ -4659,6 +4660,7 @@ const CAMPOS_PLAN = [
   { k: 'precio', l: 'Precio por período ($)', req: 1, attrs: 'inputmode="numeric"' },
   { k: 'duracion', l: 'Duración (días)', req: 1, tipo: 'number', ayuda: 'Una mensualidad son 30 días. Un pase diario, 1.', attrs: 'inputmode="numeric" min="1" max="365"' },
   { k: 'clasesMes', l: 'Clases que incluye', tipo: 'number', attrs: 'min="1" max="62" inputmode="numeric"', ayuda: 'Para usar cuando quiera durante el período. No se acumulan: vencen con la cuota. Ej: Libre 26 · 3 por semana 12 · 2 por semana 8.' },
+  { k: 'tipo', l: 'Tipo de plan', tipo: 'select', ayuda: 'Define qué marcas ve el atleta en la app: CrossFit, Gimnasio o las dos.', opts: () => TIPOS_PLAN },
   { k: 'activo', l: 'Estado', tipo: 'select', ayuda: 'Un plan inactivo no aparece para cobrar ni para socios nuevos.', opts: () => [['si', 'Activo'], ['no', 'Inactivo']] }
 ];
 function vDeudores(lista, d) {
@@ -4723,7 +4725,7 @@ const ACCIONES_F2 = {
     if (v.duracion && !(dur >= 1 && dur <= 365)) extra.duracion = 'Entre 1 y 365 días.';
     if (v.nombre && d.planes.some(p => p.nombre.toLowerCase() === v.nombre.toLowerCase() && p.id !== vista.id)) extra.nombre = 'Ya hay un plan con ese nombre.';
     if (!validarFormulario(form, CAMPOS_PLAN, v, extra)) return;
-    guardarRegistro('planes', { ...(vista.id ? { id: vista.id } : { id: nuevoId() }), nombre: v.nombre, precio, duracion: dur, clasesMes: +v.clasesMes > 0 ? +v.clasesMes : null, clasesSemana: null, activo: v.activo === 'si' });
+    guardarRegistro('planes', { ...(vista.id ? { id: vista.id } : { id: nuevoId() }), nombre: v.nombre, precio, duracion: dur, clasesMes: +v.clasesMes > 0 ? +v.clasesMes : null, clasesSemana: null, tipo: tipoPlan(v), activo: v.activo === 'si' });
     avisar(vista.id ? 'Plan actualizado.' : 'Plan creado.'); ir('planes');
   },
   'borrar-plan': async () => {
@@ -6962,15 +6964,32 @@ const tituloClase = c => { const h = parseInt(String(c?.hora || '').slice(0, 2),
    - El atleta carga y ve los suyos en la app; el staff elige un atleta en la gestión.
    Datos: colección raíz resultados/{id} con el DNI del atleta (sirve para las dos sedes).
    ===================================================================== */
-const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting']];
+const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting'], ['gimnasio', 'Gimnasio']];
+const TIPOS_PLAN = [['crossfit', 'CrossFit'], ['gimnasio', 'Gimnasio'], ['ambos', 'CrossFit + Gimnasio']];
+const tipoPlan = p => TIPOS_PLAN.some(x => x[0] === p?.tipo) ? p.tipo : 'crossfit';
+/** Grupos de marcas que ve un atleta según el tipo de sus planes (en cualquier sede). Sin plan: CrossFit. */
+function catsRes(dni) {
+  const t = new Set();
+  for (const s of SEDES) {
+    let d; try { d = obtenerDatos(s.id); } catch (e) { continue; }
+    const so = (d?.socios || []).find(x => x.dni === dni); if (!so) continue;
+    const k = tipoPlan((d.planes || []).find(x => x.id === so.planId));
+    if (k !== 'gimnasio') t.add('crossfit'); if (k !== 'crossfit') t.add('gimnasio');
+  }
+  if (!t.size) t.add('crossfit');
+  return RES_CATS.filter(([k]) => t.has(k === 'gimnasio' ? 'gimnasio' : 'crossfit'));
+}
 // t: tiempo (menos es mejor) · amrap (rondas + reps) · reps (máximas) · peso (series × reps @ peso)
 const RES_COMP = [
   ...[['Amanda'], ['Angie'], ['Annie'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Diane'], ['DT'], ['Elizabeth'], ['Fran'], ['Grace'], ['Helen'], ['Isabel'], ['Jackie'],
     ['Karen'], ['Kelly'], ['Linda'], ['Mary', 'amrap'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['1000 m row'], ['2000 m row'], ['5 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
   ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Toes to bar', 'Handstand push-ups', 'Strict pull-ups', 'Double unders', 'Push-ups', 'Pistols', 'Ring dips'].map(n => ({ n, c: 'gym', t: 'reps' })),
   ...['Back Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Clean and Jerk', 'Clean Pull', 'Jerk', 'Push Jerk', 'Split Jerk',
-    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' }))
-].map(x => ({ ...x, id: x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
+    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' })),
+  ...['Press de banca', 'Press inclinado', 'Sentadilla', 'Peso muerto', 'Peso muerto rumano', 'Press militar', 'Remo con barra', 'Hip thrust', 'Prensa de piernas',
+    'Jalón al pecho', 'Remo en polea', 'Curl de bíceps', 'Extensión de tríceps', 'Sillón de cuádriceps', 'Camilla de isquios', 'Estocadas', 'Vuelos laterales', 'Pantorrillas'].map(n => ({ n, c: 'gimnasio', t: 'peso', g: 1 })),
+  ...['Dominadas', 'Fondos', 'Flexiones', 'Abdominales'].map(n => ({ n, c: 'gimnasio', t: 'reps', g: 1 }))
+].map(x => ({ ...x, id: (x.g ? 'gim-' : '') + x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
 const compRes = id => RES_COMP.find(c => c.id === id);
 const estadoRes = { cat: 'metcon', comp: '', dni: '' };
 const resultadosDe = dni => (nube.resultados || []).filter(r => r.dni === dni);
@@ -6989,9 +7008,10 @@ function haceRes(f) {
 }
 /** Lista de un grupo: cada componente con su mejor marca (los que tienen marca, primero). */
 function htmlListaRes(dni) {
-  const mios = resultadosDe(dni), E = estadoRes;
+  const mios = resultadosDe(dni), E = estadoRes, cats = catsRes(dni);
+  if (!cats.some(x => x[0] === E.cat)) E.cat = cats[0][0];
   const filas = RES_COMP.filter(c => c.c === E.cat).map(c => ({ c, l: mios.filter(r => r.comp === c.id) })).sort((a, b) => (b.l.length > 0) - (a.l.length > 0) || a.c.n.localeCompare(b.c.n));
-  return `<div class="tabs" role="tablist">${RES_CATS.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
+  return `<div class="tabs res-tabs" role="tablist">${cats.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
     <div class="res-lista">${filas.map(({ c, l }) => { const m = mejorRes(l, c);
       return `<button class="res-fila${m ? '' : ' sin'}" data-act="res-comp" data-id="${c.id}"><b>${esc(c.n)}</b><span class="res-marca">${m ? esc(textoRes(m, c)) : '<span class="muted">Sin marca</span>'}</span><small class="muted">${m ? haceRes(m.fecha) : ''}</small></button>`; }).join('')}</div>`;
 }
@@ -7029,7 +7049,7 @@ function nuevoResultado(dni, compId) {
   if (!dni) return avisar('Elegí un atleta primero.');
   const c0 = compRes(compId || estadoRes.comp) || RES_COMP.find(x => x.c === estadoRes.cat);
   const capa = dialogo(`<h2>Añadir resultado</h2><form class="form res-form" id="f-res" novalidate>
-    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${RES_CATS.map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${catsRes(dni).map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <div class="campo completo"><label for="rs-fecha">Fecha *</label><input id="rs-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="rs-fecha-error"></p></div>
     <div class="campo rs-t rs-tiempo"><label for="rs-min">Minutos</label><input id="rs-min" type="number" min="0" inputmode="numeric"></div>
     <div class="campo rs-t rs-tiempo"><label for="rs-seg">Segundos</label><input id="rs-seg" type="number" min="0" max="59" inputmode="numeric"></div>
