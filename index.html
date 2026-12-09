@@ -6877,7 +6877,7 @@ const htmlDeslinde = (pre = 'r') => `<div class="deslinde" role="region" aria-la
   <textarea id="${pre}-pad" class="deslinde-pad" maxlength="300" rows="2" placeholder="Ej: molestias en la rodilla izquierda. Si no tenés, dejalo vacío o poné “Ninguno”." aria-label="Padecimientos preexistentes"></textarea>
   <p>El certificado médico de aptitud física será condición indispensable para el ingreso, en caso de que usted quiera comenzar el entrenamiento y no cuente en dicho momento con el mismo, tomo el compromiso de presentarlo.</p>
   <p>Asumo en consecuencia los riesgos de la actividad deportiva y eximo a la organización Towers, sociedad y empleados de cualquier daño y/o perjuicio que pueda sufrir en la práctica y/o desarrollo de la actividad.</p>
-  <label class="deslinde-apto" for="${pre}-apto">Presenta apto físico <small class="muted">(opcional)</small><select id="${pre}-apto"><option value="">Sin responder</option><option value="si">Sí</option><option value="no">No, lo presento después</option></select></label></div>`;
+  <label class="deslinde-apto" for="${pre}-apto">Presenta apto físico<select id="${pre}-apto"><option value="">Sin responder</option><option value="si">Sí</option><option value="no">No, lo presento después</option></select></label></div>`;
 const normNombre = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zñ ]/g, ' ').replace(/\s+/g, ' ').trim();
 /** Revisa el tilde y la firma (tiene que ser el nombre y apellido que puso arriba). */
 function validarDeslinde(idOk, idFirma, nombre, apellido, err) {
