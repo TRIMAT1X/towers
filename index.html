@@ -695,6 +695,7 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .res-cab .fila-sp{display:flex;justify-content:space-between;align-items:center;gap:10px}.res-graf text{fill:var(--suave);font-size:10px}
 .res-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res-form .completo{grid-column:1/-1}.res-form [hidden]{display:none}
 .res-atleta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.res-atleta .campo{flex:1;min-width:220px;margin:0}
+.btn-mp{background:#009EE3;border-color:#009EE3;color:#fff;margin-top:10px}.btn-mp:hover{background:#0089C7}
 </style>
 </head>
 <body>
@@ -3496,7 +3497,7 @@ function guardarDatos(d) {
     });
     if (staff) [...prev.keys()].forEach(id => { if (!vistos.has(id)) { prev.delete(id); ops.push(['del', ref('sedes', sede, col, id)]); } });
   });
-  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia Jefe o más
+  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia el head coach
     const cfg = limpio(Object.fromEntries(Object.entries(d.config || {}).filter(([k]) => !CLAVES_MARCA.includes(k)))), j = canon(cfg);
     if (sync.__cfg !== j) { sync.__cfg = j; d._cfg = cfg; ops.push(['set', ref('sedes', sede), cfg]); }
   }
@@ -3728,9 +3729,9 @@ const pantallaCarga = () => nube.error
 const RANGOS = {
   usuario: { t: 'Atleta', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
   empleado: { t: 'Coach', n: 1, d: 'Además entra a la gestión de las sedes.' },
-  jefe: { t: 'Jefe', n: 2, d: 'Da rango de Atleta o Coach. No tiene poder sobre otro jefe.' },
-  jefemas: { t: 'Jefe+', n: 3, d: 'Puede modificar a todos, menos a los dueños.' },
-  dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
+  jefe: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe): funciona como Coach.', viejo: true },
+  jefemas: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe+): funciona como Coach.', viejo: true },
+  dueno: { t: 'Dueño', n: 4, d: 'Maneja todo y da los rangos. Perfil intocable: nadie más lo puede modificar.' }
 };
 const nivel = u => RANGOS[u?.rango]?.n ?? 0;
 const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: true }; // todas activas
@@ -3749,24 +3750,20 @@ const textoSedes = l => l.length >= SEDES.length ? 'Las dos sedes' : l.length ? 
 function puedeModificar(actor, obj) {
   if (!actor || !obj || actor.id === obj.id || obj.intocable) return false;
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return false; // staff de otra sede
-  if (nivel(actor) >= RANGOS.jefemas.n) return true;
-  if (actor.rango === 'jefe') return nivel(obj) < RANGOS.jefe.n;
-  return false;
+  return nivel(actor) >= RANGOS.dueno.n; // solo el head coach da rangos
 }
 /** Rangos que puede dar cada uno. "Dueño" solo lo da un dueño, y una sola vez: son 2 perfiles fijos. */
 function rangosQuePuedeDar(actor) {
-  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'jefe', 'jefemas', 'dueno'];
-  if (nivel(actor) >= RANGOS.jefemas.n) return ['usuario', 'empleado', 'jefe', 'jefemas'];
-  if (actor?.rango === 'jefe') return ['usuario', 'empleado'];
+  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'dueno'];
+  if (nivel(actor) >= RANGOS.dueno.n) return ['usuario', 'empleado'];
   return [];
 }
 const entraAGestion = u => nivel(u) >= RANGOS.empleado.n;
-const veUsuarios = u => nivel(u) >= RANGOS.jefe.n;
+const veUsuarios = u => nivel(u) >= RANGOS.dueno.n;
 function motivoNoModificable(actor, obj) {
-  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia otro jefe.';
+  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia el otro dueño.';
   if (obj.intocable) return 'Perfil de dueño: no se puede modificar.';
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return 'Es staff de otra sede.';
-  if (actor?.rango === 'jefe') return 'Un jefe no puede modificar a otro jefe.';
   return 'Tu rango no permite modificarlo.';
 }
 async function cambiarRango(actor, objId, rango, sedes) {
@@ -4146,7 +4143,7 @@ function render() {
   if (PUBLICAS.includes(vista.n)) vista = { n: 'sedes' };
   if (sedeActual && !staffEnSede(staffActual(), sedeActual)) { fijarSede(null); vista = { n: 'sedes' }; }
   if (vista.n === 'combinado' && sedesStaff(staffActual()).length < SEDES.length) vista = { n: 'sedes' };
-  if ((vista.n === 'usuarios' || vista.n === 'config') && !veUsuarios(staffActual())) vista = { n: 'sedes' }; // solo Jefe, Jefe+ y Dueño
+  if ((vista.n === 'usuarios' || vista.n === 'config') && !veUsuarios(staffActual())) vista = { n: 'sedes' }; // solo el head coach
   if (!SIN_SEDE.includes(vista.n) && !sedeActual) vista = { n: 'sedes' };
   if (SIN_SEDE.includes(vista.n) && sedeActual) fijarSede(null);
   aplicarMarca();
@@ -4163,7 +4160,7 @@ function vAcceso() {
     <div class="campo"><label for="acc-dni">DNI</label><input id="acc-dni" type="text" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="Sin puntos" value="${esc(bloqueo?.dni || nube.yo?.dni || '')}"><p class="error" id="acc-dni-error"></p></div>
     <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required><p class="error" id="clave-error"></p></div>
     <button class="btn btn-pri ancho">Entrar</button>
-    <p class="muted" style="margin:0;font-size:.88rem">Es el mismo DNI y contraseña de la app. Entran empleados, jefes y dueños. ¿No tenés perfil? <a href="${URL_APP}"${DESTINO_LINK} style="color:var(--texto)">Crealo en la app</a>.</p>
+    <p class="muted" style="margin:0;font-size:.88rem">Es el mismo DNI y contraseña de la app. Entran coaches y head coaches. ¿No tenés perfil? <a href="${URL_APP}"${DESTINO_LINK} style="color:var(--texto)">Crealo en la app</a>.</p>
     </form></div>`;
 }
 function vEncabezado() {
@@ -4542,7 +4539,8 @@ Object.assign(VISTAS, {
           <div class="campo solo-pago"><label for="pago-monto">Monto ($)</label><input id="pago-monto" type="text" inputmode="numeric" value="${fMiles(plan?.precio)}"><span class="ayuda" id="pago-monto-ayuda">Precio del plan. Se puede cambiar.</span><p class="error" id="pago-monto-error"></p></div>
           <div class="campo solo-ajuste" hidden><label for="pago-dias">Días a sumar (o restar con -)</label><input id="pago-dias" type="number" inputmode="numeric" value="7"><p class="error" id="pago-dias-error"></p></div>
           <div class="campo"><label for="pago-fecha">Fecha</label><input id="pago-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="pago-fecha-error"></p></div>
-          <div class="campo completo solo-pago"><span class="eyebrow" style="margin-bottom:6px">Medio de pago</span><div class="medios">${Object.entries(MEDIOS).map(([k, t], i) => `<label class="opcion"><input type="radio" name="pago-medio" value="${k}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+          <div class="campo completo solo-pago"><span class="eyebrow" style="margin-bottom:6px">Medio de pago</span><div class="medios">${Object.entries(MEDIOS).map(([k, t], i) => `<label class="opcion"><input type="radio" name="pago-medio" value="${k}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+            <button class="btn btn-mp" type="button" data-act="cobrar-mp">${ic('pago')}Cobrar con Mercado Pago</button><span class="ayuda">Muy pronto: le llega el link de pago al atleta y se registra solo.</span></div>
           <div class="campo completo solo-mp" hidden><label for="pago-comp">Comprobante de la transferencia (opcional)</label>
             <div class="comp-previa" id="pago-comp-previa"></div>
             <div class="acciones"><label class="btn btn-sec" for="pago-comp" style="margin:0">Adjuntar comprobante</label><input id="pago-comp" type="file" accept="image/*,application/pdf" hidden><button class="btn btn-sec" type="button" id="pago-comp-quitar" hidden>Quitar</button></div>
@@ -5582,7 +5580,7 @@ Object.assign(VISTAS, {
       <div class="mini-kpis"><span><b>${e.activos}</b>activos</span><span class="${e.vencidos ? 't-vencido' : ''}"><b>${e.vencidos}</b>vencidos</span><span><b>${fPesos(e.entro)}</b>entró en ${MESES[deISO(ini).getMonth()]}</span>${e.nuevos ? `<span class="t-porvencer"><b>${e.nuevos}</b>interesados nuevos</span>` : ''}</div>
       <span class="sede-ir">Gestionar ${esc(s.corto)} ${ic('flecha')}</span></button>`;
     return `<section class="wrap"><div><p class="eyebrow">Staff · ${esc(general().nombre)}</p><h1>¿Dónde entrás?</h1><p class="muted" style="margin:6px 0 0">Cada sede tiene sus propios socios, planes, clases, caja y kiosco. Lo único compartido es la marca y la clave.</p></div>
-      ${MIAS.length ? '' : `<div class="alerta aviso">${ic('info')}<span>Todavía no tenés una sede asignada. Pedile a un jefe que te asigne Morón o Haedo desde Usuarios.</span></div>`}
+      ${MIAS.length ? '' : `<div class="alerta aviso">${ic('info')}<span>Todavía no tenés una sede asignada. Pedile al head coach que te asigne Morón o Haedo desde Usuarios.</span></div>`}
       <div class="sedes-grid">${MIAS.map((s, i) => tarjeta(s, tot[i])).join('')}</div>
       ${MIAS.length < SEDES.length ? '' : `<button class="combo-card" data-ir="combinado"><span class="combo-ic">${ic('comparar')}</span><span><p class="eyebrow">Solo mirar</p><b>Estadísticas de las dos sedes</b><span class="muted">${tot.reduce((a, e) => a + e.activos, 0)} activos en total · ${fPesos(tot.reduce((a, e) => a + e.entro, 0))} entraron este mes</span></span>${ic('flecha')}</button>`}
       ${(yo => veUsuarios(yo) ? `<button class="combo-card" data-ir="usuarios"><span class="combo-ic">${ic('usuarios')}</span><span><p class="eyebrow">Entrás como ${RANGOS[yo.rango].t}</p><b>Usuarios y rangos</b><span class="muted">${obtenerUsuarios().length} perfiles · ${obtenerUsuarios().filter(u => entraAGestion(u)).length} con acceso a la gestión</span></span>${ic('flecha')}</button>` : '')(staffActual())}</section>`; } },
@@ -5752,7 +5750,7 @@ Object.assign(VISTAS, {
         const activos = d.productos.filter(p => p.activo), total = totalTicket(d);
         cuerpo = `<div class="kiosco"><div><p class="muted" style="margin:0 0 10px">Tocá un producto para sumarlo. Cuando esté todo, elegí cómo paga y tocá Cobrar.</p>
           <div class="prod-grid">${activos.map(p => { const n = ticket.find(x => x.productoId === p.id)?.cant || 0, sin = p.stock != null && p.stock - n <= 0;
-            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Los carga un jefe en Productos y stock.</p>'}</div></div>
+            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Los carga el head coach en Productos y stock.</p>'}</div></div>
           <aside class="ticket" aria-live="polite"><h2>Esta venta</h2>${ticket.length ? `<div class="ticket-items">${ticket.map(x => { const p = d.productos.find(y => y.id === x.productoId); return p ? `<div class="ticket-it"><span><b>${esc(p.nombre)}</b><small class="muted">${fPesos(p.precio)} c/u</small></span><span class="cant"><button class="btn btn-sec btn-chico" data-act="k-menos" data-id="${p.id}" aria-label="Uno menos">${ic('menos')}</button><b class="num">${x.cant}</b><button class="btn btn-sec btn-chico" data-act="k-sumar" data-id="${p.id}" aria-label="Uno más">${ic('mas')}</button></span></div>` : ''; }).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no sumaste nada.</p>'}
             <div class="ticket-total"><span>Total</span><b>${fPesos(total)}</b></div>
             <div class="a-nombre"><span class="eyebrow">Vende</span><b>${esc(staffActual() ? nombreUsuario(staffActual()) : '')}</b></div>
@@ -5914,7 +5912,7 @@ const ACCIONES_SEDES = {
   /* Kiosco */
   'k-tab': b => { estadoKiosco.tab = b.dataset.t; render(); animarEntrada(app.querySelector('.cl-cuerpo')); },
   'k-sumar': b => { const p = obtenerDatos().productos.find(x => x.id === b.dataset.id); if (!p) return; const it = ticket.find(x => x.productoId === p.id), n = it?.cant || 0;
-    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. Un jefe lo actualiza en Productos y stock.`);
+    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. El head coach lo actualiza en Productos y stock.`);
     if (it) it.cant++; else ticket.push({ productoId: p.id, cant: 1 }); render(); },
   'k-menos': b => { const it = ticket.find(x => x.productoId === b.dataset.id); if (!it) return; it.cant--; if (!it.cant) ticket = ticket.filter(x => x !== it); render(); },
   'k-vaciar': () => { ticket = []; render(); },
@@ -5929,7 +5927,8 @@ const ACCIONES_SEDES = {
   'k-anular': async b => { const d = obtenerDatos(), v = d.ventas.find(x => x.id === b.dataset.id);
     if (await confirmar({ titulo: 'Anular venta', texto: `¿Anular la venta de las ${v.hora} (${fPesos(v.total)})? Vuelve el stock y deja de contar en la caja.`, ok: 'Anular', peligro: true }))
       { v.anulada = true; v.items.forEach(i => { const p = d.productos.find(y => y.id === i.productoId); if (p && p.stock != null) p.stock += i.cant; }); guardarDatos(d); render(); avisar('Venta anulada.'); } },
-  'k-producto': b => nivel(staffActual()) >= 2 ? formProducto(b.dataset.id) : avisar('Los productos y el stock los manejan los jefes.'),
+  'cobrar-mp': () => dialogo(`<h2>Cobrar con Mercado Pago</h2><p>Muy pronto vas a poder cobrar con Mercado Pago desde acá, y el pago se va a registrar solo.</p><p class="muted">Por ahora registralo con efectivo, transferencia u otro.</p><div class="botones"><button class="btn btn-pri" data-x="cerrar">Entendido</button></div>`, () => {}),
+  'k-producto': b => nivel(staffActual()) >= 2 ? formProducto(b.dataset.id) : avisar('Los productos y el stock los maneja el head coach.'),
   /* Caja */
   'caja-mes': b => { const m = mesDesplazado(estadoCaja.mes, +b.dataset.n); if (m > inicioMes()) return; estadoCaja.mes = m; render(); animarEntrada(app.querySelector('main')); },
   'caja-filtro': b => { estadoCaja.filtro = b.dataset.f; render(); },
@@ -6005,7 +6004,7 @@ const ACCIONES = {
     if (e1 || e2) return; guardarConfig({ clave: a }); render(); avisar('Contraseña cambiada.');
   },
   'guardar-autos': async () => {
-    if (nivel(staffActual()) < 2) return avisar('Solo jefes y rangos superiores.');
+    if (nivel(staffActual()) < 2) return avisar('Solo el head coach.');
     const v = Object.fromEntries([...document.querySelectorAll('[name=cfg-auto]')].map(x => [x.value, x.checked])), apaga = Object.entries(v).filter(([k, on]) => !on && obtenerDatos().config[k] !== false);
     if (apaga.length && !(await confirmar({ titulo: '¿Apagar avisos automáticos?', texto: 'Los alumnos de esta sede van a dejar de recibirlos.', ok: 'Apagar', peligro: true }))) return render();
     guardarConfig(v); avisar('Avisos automáticos guardados.'); render();
@@ -6040,7 +6039,7 @@ const ACCIONES = {
 
 /* =====================================================================
    USUARIOS (Staff → Usuarios): rangos de las dos sedes.
-   Solo lo ven Jefe, Jefe+ y Dueño. Las reglas están en puedeModificar().
+   Solo lo ve el head coach. Las reglas están en puedeModificar().
    ===================================================================== */
 Object.assign(ICONOS, { pase: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M13 10h6"/><path d="M13 14h4"/>' });
 Object.assign(ICONOS, { usuarios: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6"/><path d="M16 11h6"/>', candado: ICONOS.staff });
@@ -6049,11 +6048,11 @@ const chipRangoG = u => `<span class="rango r-${u.rango}">${u.intocable ? ic('ca
 Object.assign(VISTAS, {
   usuarios: {
     html: () => { const yo = staffActual(), us = obtenerUsuarios();
-      const escalera = Object.entries(RANGOS).map(([k, r]) => `<li class="${yo.rango === k ? 'yo' : ''}"><span class="rango r-${k}">${k === 'dueno' ? ic('candado') : ''}${r.t}</span><small class="muted">${r.d}</small><b class="cuantos">${us.filter(u => u.rango === k).length}</b></li>`).join('');
+      const escalera = Object.entries(RANGOS).filter(([, r]) => !r.viejo).map(([k, r]) => `<li class="${yo.rango === k ? 'yo' : ''}"><span class="rango r-${k}">${k === 'dueno' ? ic('candado') : ''}${r.t}</span><small class="muted">${r.d}</small><b class="cuantos">${us.filter(u => RANGOS[u.rango]?.n === r.n).length}</b></li>`).join('');
       return `<section class="wrap">${volver('sedes', 'Sedes')}
         <div class="cab"><div><p class="eyebrow">Las dos sedes · entrás como ${RANGOS[yo.rango].t}</p><h1>Usuarios</h1></div></div>
         <ol class="escalera">${escalera}</ol>
-        <p class="nota">Cada persona crea su perfil en la app del celular con su DNI y contraseña, y arranca como <b>Usuario</b>. Desde acá se le da rango. Los dos perfiles de dueño son intocables. ${yo.rango === 'jefe' ? 'Como Jefe, podés dar rango de Usuario o Empleado.' : ''}</p>
+        <p class="nota">Cada persona crea su perfil en la app del celular con su DNI y contraseña, y arranca como <b>Usuario</b>. Desde acá se le da rango. Los dos perfiles de dueño son intocables. </p>
         <div class="filtros"><div class="buscador">${ic('buscar')}<input id="usr-q" type="search" placeholder="Buscar por nombre o DNI" value="${esc(estadoUsr.q)}" autocomplete="off" aria-label="Buscar usuario"></div>
           <div class="chips" id="usr-chips" role="group" aria-label="Filtrar por rango"></div></div>
         <div class="renglones" id="usr-lista"></div></section>`; },
@@ -6062,8 +6061,8 @@ Object.assign(VISTAS, {
 });
 function actualizarUsuarios() {
   const yo = staffActual(), us = obtenerUsuarios(), t = sinTildes(estadoUsr.q.trim()), td = soloDigitos(t);
-  document.getElementById('usr-chips').innerHTML = ['todos', ...Object.keys(RANGOS)].map(k => `<button class="chip" aria-pressed="${estadoUsr.rango === k}" data-act="usr-filtro" data-r="${k}">${k === 'todos' ? 'Todos' : RANGOS[k].t}<span class="n">${k === 'todos' ? us.length : us.filter(u => u.rango === k).length}</span></button>`).join('');
-  const lista = us.filter(u => (estadoUsr.rango === 'todos' || u.rango === estadoUsr.rango) && (!t || sinTildes(`${u.nombre} ${u.apellido} ${u.apellido} ${u.nombre}`).includes(t) || (td && u.dni.includes(td))))
+  document.getElementById('usr-chips').innerHTML = ['todos', ...Object.keys(RANGOS).filter(k => !RANGOS[k].viejo)].map(k => `<button class="chip" aria-pressed="${estadoUsr.rango === k}" data-act="usr-filtro" data-r="${k}">${k === 'todos' ? 'Todos' : RANGOS[k].t}<span class="n">${k === 'todos' ? us.length : us.filter(u => RANGOS[u.rango]?.n === RANGOS[k].n).length}</span></button>`).join('');
+  const lista = us.filter(u => (estadoUsr.rango === 'todos' || RANGOS[u.rango]?.n === RANGOS[estadoUsr.rango]?.n) && (!t || sinTildes(`${u.nombre} ${u.apellido} ${u.apellido} ${u.nombre}`).includes(t) || (td && u.dni.includes(td))))
     .sort((a, b) => nivel(b) - nivel(a) || sinTildes(a.apellido).localeCompare(sinTildes(b.apellido)));
   document.getElementById('usr-lista').innerHTML = lista.map(u => {
     const sedes = SEDES.filter(x => obtenerDatos(x.id).socios.some(s => s.dni === u.dni)), puede = puedeModificar(yo, u);
@@ -6109,15 +6108,15 @@ Object.assign(ACCIONES, {
 Object.assign(ICONOS, { avisos: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' });
 MODULOS.splice(MODULOS.findIndex(m => m.id === 'interesados'), 0, { id: 'avisos', t: 'Avisos', d: 'Mensajes a los alumnos' });
 const estadoAviso = { para: 'todos', socios: [], clase: '', fecha: hoyISO(), rangos: ['usuario'], planes: [] };
-const RANGOS_AVISO = [['usuario', 'Atletas'], ['empleado', 'Coaches'], ['jefe', 'Jefes'], ['jefemas', 'Jefes+'], ['dueno', 'Head coaches']];
+const RANGOS_AVISO = [['usuario', 'Atletas'], ['empleado', 'Coaches'], ['dueno', 'Head coaches']];
 /** Destinatarios del aviso: { para: 'todos' } o { para: 'lista', socios: [...] } */
 function destinatariosAviso(d, sede = sedeActual) {
   const ea = estadoAviso;
   if (ea.para === 'todos') return { para: 'todos', socios: d.socios.filter(s => s.situacion !== 'baja') };
-  if (ea.para === 'rangos') { // jefe y arriba: por rango (alumnos de la sede + el staff de esta sede)
+  if (ea.para === 'rangos') { // head coach: por rango (alumnos de la sede + el staff de esta sede)
     const m = new Map();
     if (ea.rangos.includes('usuario')) d.socios.filter(s => s.situacion !== 'baja').forEach(s => m.set(s.dni, s));
-    obtenerUsuarios().filter(u => u.rango !== 'usuario' && ea.rangos.includes(u.rango) && staffEnSede(u, sede)).forEach(u => m.set(u.dni, u));
+    obtenerUsuarios().filter(u => u.rango !== 'usuario' && ea.rangos.includes(RANGOS[u.rango]?.viejo ? 'empleado' : u.rango) && staffEnSede(u, sede)).forEach(u => m.set(u.dni, u));
     return { para: 'lista', socios: [...m.values()] };
   }
   if (ea.para === 'socio') return { para: 'lista', socios: sede === sedeActual ? d.socios.filter(x => ea.socios.includes(x.id)) : [] };
@@ -6183,7 +6182,7 @@ document.addEventListener('submit', async e => {
   if (!texto) err['av-texto'] = 'Escribí el mensaje.';
   ['av-titulo', 'av-texto'].forEach(k => { document.getElementById(k + '-error').textContent = err[k] || ''; document.getElementById(k).parentElement.classList.toggle('invalido', !!err[k]); });
   if (Object.keys(err).length) return;
-  if (estadoAviso.para === 'rangos' && nivel(staffActual()) < 2) return avisar('Mandar por rango es para jefes y rangos superiores.');
+  if (estadoAviso.para === 'rangos' && nivel(staffActual()) < 2) return avisar('Mandar por rango es solo para el head coach.');
   if (!dest.socios.length) return avisar(estadoAviso.para === 'socio' ? 'Elegí a qué alumnos se lo mandás.' : estadoAviso.para === 'plan' ? 'Elegí al menos un plan con alumnos.' : estadoAviso.para === 'rangos' ? 'Elegí al menos un rango con gente.' : 'No hay alumnos para mandarle ese aviso.');
   const c = d.clases.find(x => x.id === estadoAviso.clase), yo = staffActual();
   const detalle = estadoAviso.para === 'clase' && c ? `${c.tipo} ${DIAS[diaSemana(estadoAviso.fecha)]} ${fFecha(estadoAviso.fecha).slice(0, 5)} ${c.hora}` : estadoAviso.para === 'socio' ? (dest.socios.length === 1 ? `${dest.socios[0].nombre} ${dest.socios[0].apellido}` : `${dest.socios.length} alumnos elegidos`) : estadoAviso.para === 'plan' ? 'Planes: ' + estadoAviso.planes.join(', ') : estadoAviso.para === 'rangos' ? 'Rangos: ' + RANGOS_AVISO.filter(([k]) => estadoAviso.rangos.includes(k)).map(([, t]) => t).join(', ') : '';
@@ -6315,7 +6314,7 @@ function cargarPrueba(sedes) {
       d.reservas.forEach(r => { if (!r.dni) { const so = d.socios.find(x => x.id === r.socioId); if (so) { r.dni = so.dni; r.nombre = `${so.nombre} ${so.apellido}`; } } });
       guardarDatos(d); });
 }
-/* Si un dueño o jefe entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
+/* Si un dueño entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
 let _autoPrueba = false;
 function autoPrueba() {
   if (_autoPrueba || !nube.listo || nivel(staffActual()) < 2) return; _autoPrueba = true;
@@ -6359,7 +6358,7 @@ document.addEventListener('submit', async e => {
   let u = null;
   if (dni && clave) { btn.disabled = true; btn.textContent = 'Entrando…';
     try { u = await entrarStaff(dni, clave); if (!u) err['acc-dni'] = 'Ese DNI no tiene un perfil completo. Crealo desde la app.'; } catch (x) { err.clave = x.message; }
-    if (u && !entraAGestion(u)) err['acc-dni'] = `${u.nombre}, tu perfil es de Usuario. La gestión es para empleados, jefes y dueños: pedile a un jefe que te dé rango.`;
+    if (u && !entraAGestion(u)) err['acc-dni'] = `${u.nombre}, tu perfil es de Usuario. La gestión es para coaches y head coaches: pedile al head coach que te dé rango.`;
     btn.disabled = false; btn.textContent = 'Entrar'; }
   marcar(); if (Object.keys(err).length) return document.getElementById(err['acc-dni'] ? 'acc-dni' : 'clave').focus();
   entrarConAnimacion(u);

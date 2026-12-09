@@ -3568,7 +3568,7 @@ function guardarDatos(d) {
     });
     if (staff) [...prev.keys()].forEach(id => { if (!vistos.has(id)) { prev.delete(id); ops.push(['del', ref('sedes', sede, col, id)]); } });
   });
-  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia Jefe o más
+  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia el head coach
     const cfg = limpio(Object.fromEntries(Object.entries(d.config || {}).filter(([k]) => !CLAVES_MARCA.includes(k)))), j = canon(cfg);
     if (sync.__cfg !== j) { sync.__cfg = j; d._cfg = cfg; ops.push(['set', ref('sedes', sede), cfg]); }
   }
@@ -4279,9 +4279,9 @@ const marcarError = (capa, id, txt) => { const e = capa.querySelector('#' + id +
 const RANGOS = {
   usuario: { t: 'Atleta', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
   empleado: { t: 'Coach', n: 1, d: 'Además entra a la gestión de las sedes.' },
-  jefe: { t: 'Jefe', n: 2, d: 'Da rango de Atleta o Coach. No tiene poder sobre otro jefe.' },
-  jefemas: { t: 'Jefe+', n: 3, d: 'Puede modificar a todos, menos a los dueños.' },
-  dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
+  jefe: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe): funciona como Coach.', viejo: true },
+  jefemas: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe+): funciona como Coach.', viejo: true },
+  dueno: { t: 'Dueño', n: 4, d: 'Maneja todo y da los rangos. Perfil intocable: nadie más lo puede modificar.' }
 };
 const nivel = u => RANGOS[u?.rango]?.n ?? 0;
 const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: true }; // todas activas
@@ -4300,24 +4300,20 @@ const textoSedes = l => l.length >= SEDES.length ? 'Las dos sedes' : l.length ? 
 function puedeModificar(actor, obj) {
   if (!actor || !obj || actor.id === obj.id || obj.intocable) return false;
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return false; // staff de otra sede
-  if (nivel(actor) >= RANGOS.jefemas.n) return true;
-  if (actor.rango === 'jefe') return nivel(obj) < RANGOS.jefe.n;
-  return false;
+  return nivel(actor) >= RANGOS.dueno.n; // solo el head coach da rangos
 }
 /** Rangos que puede dar cada uno. "Dueño" solo lo da un dueño, y una sola vez: son 2 perfiles fijos. */
 function rangosQuePuedeDar(actor) {
-  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'jefe', 'jefemas', 'dueno'];
-  if (nivel(actor) >= RANGOS.jefemas.n) return ['usuario', 'empleado', 'jefe', 'jefemas'];
-  if (actor?.rango === 'jefe') return ['usuario', 'empleado'];
+  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'dueno'];
+  if (nivel(actor) >= RANGOS.dueno.n) return ['usuario', 'empleado'];
   return [];
 }
 const entraAGestion = u => nivel(u) >= RANGOS.empleado.n;
 const veUsuarios = u => nivel(u) >= RANGOS.jefe.n;
 function motivoNoModificable(actor, obj) {
-  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia otro jefe.';
+  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia el otro dueño.';
   if (obj.intocable) return 'Perfil de dueño: no se puede modificar.';
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return 'Es staff de otra sede.';
-  if (actor?.rango === 'jefe') return 'Un jefe no puede modificar a otro jefe.';
   return 'Tu rango no permite modificarlo.';
 }
 async function cambiarRango(actor, objId, rango, sedes) {
@@ -4868,7 +4864,7 @@ function cargarPrueba(sedes) {
       meter('pagos', pg => socios.has(pg.socioId)); meter('reservas', rs => socios.has(rs.socioId) && rs.fecha >= desde && rs.fecha <= hasta);
       guardarDatos(d); });
 }
-/* Si un dueño o jefe entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
+/* Si un dueño entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
 let _autoPrueba = false;
 function autoPrueba() {
   if (_autoPrueba || !nube.listo || nivel(staffActual()) < 2) return; _autoPrueba = true;
