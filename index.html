@@ -4137,7 +4137,7 @@ function render() {
   if (!nube.listo || nube.error) { app.innerHTML = `<main>${pantallaCarga()}</main>`; return; }
   if (!nube.estado && !nube.yo) { app.innerHTML = `<main>${vPrimerDueno()}</main>`; return; }
   const banda = _sinGuardar ? '<div class="banda-aviso">Este navegador no permite guardar: los cambios se pierden al cerrar la página.</div>' : '';
-  setTimeout(autoPrueba, 0); setTimeout(bajasPorFaltaDePago, 50);
+  setTimeout(autoPrueba, 0); setTimeout(autoAtletasPrueba, 200); setTimeout(bajasPorFaltaDePago, 50);
   if (!sesionActiva()) {
     if (!PUBLICAS.includes(vista.n)) vista = { n: bloqueo ? 'staff' : 'hub' };
     const v = VISTAS[vista.n]; app.innerHTML = banda + `<main>${v.html(vista)}</main>`; v.luego?.(vista); return;
@@ -4311,6 +4311,8 @@ const VISTAS = {
       <div class="bloque"><h2>Clases de prueba <span class="tag">Las dos sedes</span></h2><p class="muted">Carga en Morón y Haedo profes, horarios, planes y alumnos ficticios con reservas y asistencia de la semana pasada, hoy y esta semana, para ver todo funcionando. No toca nada de lo real y se borra con un toque.</p>
         ${(n => n ? `<p class="nota">Hay ${n} registros de prueba cargados.</p>` : '')(cuentaPrueba())}
         <div class="acciones"><button class="btn btn-sec" data-act="cargar-prueba">Cargar clases de prueba</button><button class="btn btn-peligro" data-act="borrar-prueba">Borrar lo de prueba</button></div></div>
+      <div class="bloque"><h2>Atletas de prueba con cuenta <span class="tag">Morón</span></h2><p class="muted">Cinco atletas para probar el GYM pass y la app, todos con clave <b>123456</b>: <b>40000001</b> al día · <b>40000002</b> por vencer · <b>40000003</b> vencido · <b>40000004</b> CrossFit por vencer · <b>40000005</b> Gimnasio por vencer. Volver a crearlos les acomoda el estado a hoy.</p>
+        <div class="acciones"><button class="btn btn-sec" data-act="crear-atletas-prueba">Crear atletas de prueba</button></div></div>
     </section>`; },
     luego: () => {
       const col = document.getElementById('cfg-acento'), hex = document.getElementById('cfg-acento-hex');
@@ -6020,6 +6022,10 @@ const ACCIONES = {
     if (!ok(pv) || !ok(gr)) return;
     guardarConfig({ diasPorVencer: +pv.value, diasGracia: +gr.value, renovacion: 'mes' }); avisar('Reglas guardadas. Los estados se recalcularon.');
   },
+  'crear-atletas-prueba': async b => {
+    b.disabled = true; b.textContent = 'Creando…';
+    try { await crearAtletasPrueba(); render(); avisar('Listo: atletas 40000001 a 40000005 creados (clave 123456).'); }
+    catch (e) { b.disabled = false; b.textContent = 'Crear atletas de prueba'; avisar('No se pudieron crear: ' + (e.message || e)); } },
   'cargar-prueba': async () => {
     if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan en Morón y Haedo profes, clases y planes ficticios, y alumnos de prueba con sus cuotas y reservas de <b>la semana pasada, hoy y esta semana</b> (con asistencia). Todo queda marcado como <b>de prueba</b>; lo real no se toca.', ok: 'Cargar' })) return;
     cargarPrueba(sedesStaff(staffActual()));
@@ -6316,6 +6322,59 @@ function cargarPrueba(sedes) {
       meter('pagos', pg => socios.has(pg.socioId)); meter('reservas', rs => socios.has(rs.socioId) && rs.fecha >= desde && rs.fecha <= hasta);
       d.reservas.forEach(r => { if (!r.dni) { const so = d.socios.find(x => x.id === r.socioId); if (so) { r.dni = so.dni; r.nombre = `${so.nombre} ${so.apellido}`; } } });
       guardarDatos(d); });
+}
+/* =====================================================================
+   ATLETAS DE PRUEBA CON CUENTA (pedido de Thomas, 09/12)
+   DNI 40000001 a 40000005, clave 123456, en Morón. Fichas, planes y pagos con prueba:true
+   (se borran con "Borrar lo de prueba"; la cuenta queda y se reusa si se vuelven a crear).
+   ===================================================================== */
+const CLAVE_PRUEBA = '123456';
+const ATLETAS_PRUEBA = [
+  { dni: '40000001', apellido: 'Al día', plan: 'cf', estado: 'aldia' },
+  { dni: '40000002', apellido: 'Por vencer', plan: 'cf', estado: 'porvencer' },
+  { dni: '40000003', apellido: 'Vencido', plan: 'cf', estado: 'vencido' },
+  { dni: '40000004', apellido: 'CrossFit', plan: 'cf', estado: 'porvencer' },
+  { dni: '40000005', apellido: 'Gimnasio', plan: 'gim', estado: 'porvencer' }
+];
+let _auxPrueba = null;
+function appPrueba() {
+  if (!_auxPrueba) { const app = FB.initializeApp(FIREBASE_CONFIG, 'atletas-prueba'), auth = FB.getAuth(app); FB.setPersistence(auth, FB.browserSessionPersistence).catch(() => {});
+    const db = FB.initializeFirestore(app, { localCache: FB.memoryLocalCache() }); if (fbAuth.emulatorConfig) { FB.connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true }); FB.connectFirestoreEmulator(db, 'localhost', 8080); }
+    _auxPrueba = { auth, db }; }
+  return _auxPrueba;
+}
+async function cuentaPruebaDe(a) {
+  const { auth, db } = appPrueba(); let cred;
+  try { cred = await FB.createUserWithEmailAndPassword(auth, correoDe(a.dni), CLAVE_PRUEBA); }
+  catch (e) { if (e.code !== 'auth/email-already-in-use') throw e; cred = await FB.signInWithEmailAndPassword(auth, correoDe(a.dni), CLAVE_PRUEBA); }
+  const r = FB.doc(db, 'usuarios', cred.user.uid), ya = await FB.getDoc(r);
+  if (!ya.exists()) await FB.setDoc(r, { dni: a.dni, nombre: 'Prueba', apellido: a.apellido, tel: '11-4000-0000', email: `prueba${a.dni.slice(-1)}@towers.app`, nacimiento: '1995-01-01',
+    emergNombre: 'Contacto de prueba', emergTel: '11-4000-0001', sede: 'moron', rango: 'usuario', intocable: false, alta: hoyISO(), notif: { ...NOTIF_INICIAL }, prueba: true, creado: Date.now() });
+  await FB.signOut(auth);
+}
+async function crearAtletasPrueba() {
+  const sede = 'moron'; if (!staffEnSede(staffActual(), sede)) throw new Error('Tenés que tener acceso a Morón.');
+  const d = obtenerDatos(sede), hoy = hoyISO(), mes1 = `${mesDe(hoy)}-01`;
+  const planes = { cf: { id: 'prueba-plan-cf', nombre: 'CrossFit (prueba)', tipo: 'crossfit' }, gim: { id: 'prueba-plan-gim', nombre: 'Gimnasio (prueba)', tipo: 'gimnasio' } };
+  Object.values(planes).forEach(p => { if (!d.planes.some(x => x.id === p.id)) d.planes.push({ ...p, precio: 50000, duracion: 30, clasesMes: 26, clasesSemana: null, activo: true, prueba: true }); });
+  for (const a of ATLETAS_PRUEBA) {
+    const sid = 'prueba-atl-' + a.dni, plan = planes[a.plan];
+    d.socios = d.socios.filter(s => s.id !== sid && !(s.prueba && s.dni === a.dni)); d.pagos = d.pagos.filter(p => p.socioId !== sid);
+    d.socios.push({ id: sid, nombre: 'Prueba', apellido: a.apellido, dni: a.dni, tel: '11-4000-0000', email: '', nacimiento: '1995-01-01', emergNombre: '', emergTel: '', aptoVence: '', observaciones: 'Atleta de prueba',
+      alta: hoy, planId: plan.id, situacion: 'activo', origen: 'prueba', prueba: true, creado: Date.now() });
+    const pago = { id: sid + '-pago', socioId: sid, planId: plan.id, fecha: mes1, dias: 30, tipo: 'pago', monto: 50000, medio: 'efectivo', nota: 'Pago de prueba', anulado: false, prueba: true, creado: Date.now() };
+    d.pagos.push(pago);
+    const vence = cuotaInfo([pago]).vence, objetivo = a.estado === 'porvencer' ? sumarDias(hoy, 3) : a.estado === 'vencido' ? sumarDias(hoy, -((+d.config.diasGracia || 0) + 5)) : null;
+    if (objetivo) d.pagos.push({ id: sid + '-ajuste', socioId: sid, planId: plan.id, fecha: hoy, dias: difDias(vence, objetivo), tipo: 'ajuste', monto: 0, medio: 'otro', nota: 'Ajuste de prueba (estado ' + a.estado + ')', anulado: false, prueba: true, creado: Date.now() + 1 });
+  }
+  d.config.atletasPrueba = hoy; guardarDatos(d);
+  for (const a of ATLETAS_PRUEBA) await cuentaPruebaDe(a);
+}
+let _autoAtletas = false;
+function autoAtletasPrueba() {
+  if (_autoAtletas || !nube.listo || nivel(staffActual()) < 4 || !sesionActiva() || !staffEnSede(staffActual(), 'moron')) return;
+  const d = obtenerDatos('moron'); if (d.config.atletasPrueba || d.socios.some(s => s.id === 'prueba-atl-40000001')) return; _autoAtletas = true;
+  crearAtletasPrueba().then(() => { render(); avisar('Creé los atletas de prueba 40000001 a 40000005 (clave 123456) en Morón.'); }).catch(e => { _autoAtletas = false; console.warn('atletas de prueba', e); });
 }
 /* Si un dueño entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
 let _autoPrueba = false;
