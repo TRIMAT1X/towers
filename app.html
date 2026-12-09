@@ -4437,7 +4437,8 @@ function cabecera(u) {
     <span class="cab-der"><button class="campana-btn" data-ir="avisos" aria-label="Avisos">${ic('campana')}${(n => n ? `<span class="badge">${n > 9 ? '9+' : n}</span>` : '')(avisosSinLeer(u).length)}</button><button class="sede-btn" data-act="elegir-sede" style="--sede:${s.color}" aria-label="Sede: ${esc(s.nombre)}. Cambiar">${ic('pin')}<span>${esc(s.corto)}</span></button></span></header>`;
 }
 const TABS = [['pagos', 'Mis pagos', 'pagos'], ['clases', 'Clases', 'clases'], ['inicio', 'Inicio', 'casa'], ['resultados', 'Marcas', 'resultados'], ['perfil', 'Perfil', 'perfil']]; // 09/12 Thomas: Inicio en el medio
-const tabbar = () => `<nav class="tabbar" aria-label="Secciones">${TABS.map(([n, t, i]) => `<button data-ir="${n}"${vista.n === n || vista.n.startsWith(n + '-') ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</nav>`;
+const tabsVisibles = () => TABS.filter(([n]) => n !== 'clases' || veCrossfit()); // 09/12: solo Gimnasio no ve Clases
+const tabbar = () => `<nav class="tabbar" aria-label="Secciones" style="grid-template-columns:repeat(${tabsVisibles().length},1fr)">${tabsVisibles().map(([n, t, i]) => `<button data-ir="${n}"${vista.n === n || vista.n.startsWith(n + '-') ? ' aria-current="page"' : ''}>${ic(i)}<span>${t}</span></button>`).join('')}</nav>`;
 const chipRango = u => u.rango !== 'usuario' ? `<span class="rango r-${u.rango}">${u.intocable ? ic('candado') : ''}${RANGOS[u.rango].t}</span>` : '';
 function noSocio(u) {
   const s = sedeInfo(sedeActual), otra = SEDES.find(x => x.id !== sedeActual && socioDe(u, x.id));
@@ -4537,8 +4538,8 @@ const VISTAS = {
         const prox = proximasReservas(s, d)[0];
         cuerpo += tarjetaCuota(s, d)
           + (aptoVencido(s) ? `<div class="alerta">${ic('alerta')}<span>Tu apto médico venció el ${fFecha(s.aptoVence)}. Traé uno nuevo a recepción.</span></div>` : '')
-          + `<div class="tarjeta"><span class="eyebrow">Mi próxima clase</span>${prox ? `<b class="t-grande">${DIAS[diaSemana(prox.fecha)]} ${fFecha(prox.fecha).slice(0, 5)} · ${prox.clase.hora}</b><span>${esc(tituloClase(prox.clase))} · <span class="muted">${esc(nombreProfe(prox.profeId, d))}</span></span>` : '<b class="t-grande" style="color:var(--acento)">No te anotaste a ninguna clase</b><span class="muted">Reservá tu lugar antes de que se llenen.</span>'}
-            <button class="btn btn-pri" data-ir="clases">${ic('clases')}${prox ? 'Ver clases' : 'Reservar una clase'}</button></div>`;
+          + (!veCrossfit() ? '' : `<div class="tarjeta"><span class="eyebrow">Mi próxima clase</span>${prox ? `<b class="t-grande">${DIAS[diaSemana(prox.fecha)]} ${fFecha(prox.fecha).slice(0, 5)} · ${prox.clase.hora}</b><span>${esc(tituloClase(prox.clase))} · <span class="muted">${esc(nombreProfe(prox.profeId, d))}</span></span>` : '<b class="t-grande" style="color:var(--acento)">No te anotaste a ninguna clase</b><span class="muted">Reservá tu lugar antes de que se llenen.</span>'}
+            <button class="btn btn-pri" data-ir="clases">${ic('clases')}${prox ? 'Ver clases' : 'Reservar una clase'}</button></div>`);
       }
       if (veCrossfit()) cuerpo += `<details class="tarjeta wod"${wod ? ' open' : ''}><summary><span class="eyebrow">WOD de hoy</span><b>${wod ? esc(wod.titulo) : 'Todavía no se publicó'}</b></summary>${wod ? wod.bloques.map(b => `<div class="wod-b"><span class="tag">${esc(b.tipo)}</span><pre>${esc(b.texto)}</pre></div>`).join('') : ''}</details>`;
       if (entraAGestion(u)) cuerpo += `<a class="tarjeta staff-link" href="${URL_GESTION}"${DESTINO_LINK}><span class="eyebrow">Sos ${RANGOS[u.rango].t.toLowerCase()}</span><b>Panel de gestión ${ic('flecha')}</b><span class="muted">Entrás directo, con tu misma sesión.</span></a>`;
@@ -4756,6 +4757,7 @@ function render() {
   if (!VISTAS[vista.n] || ['ingreso', 'crear'].includes(vista.n)) vista = { n: 'inicio' };
   if (faltanDatos(u) && vista.n !== 'perfil-datos') vista = { n: 'perfil-datos', completar: true };
   sedeActual = sedeApp(u);
+  if ((vista.n === 'clases' || vista.n.startsWith('clases-')) && !veCrossfit()) vista = { n: 'inicio' };
   const v = VISTAS[vista.n];
   app.innerHTML = banda + cabecera(u) + `<main>${v.html(vista, u)}</main>` + tabbar();
   v.luego?.(vista, u);
@@ -5150,7 +5152,7 @@ const appInstalada = () => matchMedia('(display-mode: standalone)').matches || n
 function insistirAlEntrar() {
   const u = usuarioActual(); if (!u || _insistido || vista.n !== 'inicio' || faltanDatos(u) || document.querySelector('.capa')) return;
   _insistido = true;
-  const clases = () => { const s = socioDe(u, sedeActual), d = obtenerDatos(); if (!s || esVetado(s.dni) || !estadoSocio(s, d).activo || proximasReservas(s, d).length) return;
+  const clases = () => { const s = socioDe(u, sedeActual), d = obtenerDatos(); if (!veCrossfit() || !s || esVetado(s.dni) || !estadoSocio(s, d).activo || proximasReservas(s, d).length) return;
     dialogo(`<div class="insistir">${ic('clases')}<h2>No te anotaste a ninguna clase</h2><p>Reservá tu lugar ahora, antes de que se llenen.</p></div>
       <div class="botones"><button class="btn btn-sec" data-x="cerrar">Después</button><button class="btn btn-pri" data-x="reservar">${ic('clases')}Reservar ahora</button></div>`, x => { if (x === 'reservar') { ir('clases'); return true; } }); };
   let txt = '';
