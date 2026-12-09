@@ -637,6 +637,65 @@ button,a,label,summary,[role=button],[data-act],[data-ir],.tile,.renglon,.chip,.
 button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:transform .12s ease,filter .12s ease,background-color .15s ease}
 @media (hover:none){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:scale(.97);filter:brightness(1.12)}}
 @media (prefers-reduced-motion:reduce){button:not(:disabled):active,a:active,label.opcion:active,summary:active,[data-act]:active,[data-ir]:active{transform:none}}
+/* ===== GYM pass: la persona pone su DNI en la entrada y ve si puede pasar ===== */
+.pase{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:18px;padding:max(64px,calc(env(safe-area-inset-top,0px) + 56px)) 16px 32px;position:relative;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--acento) 14%,transparent),transparent 60%)}
+.pase .logo-marco.grande{width:min(120px,30vw)}
+.pase h1{font-size:clamp(2.2rem,8vw,3.2rem);letter-spacing:.06em}
+.pase-visor{width:min(420px,100%);min-height:76px;display:flex;align-items:center;justify-content:center;background:var(--panel);border:2px solid var(--linea);border-radius:14px;font-family:var(--f-titulo);font-size:clamp(2rem,9vw,2.8rem);letter-spacing:.14em;font-variant-numeric:tabular-nums}
+.pase-visor.vacio{color:var(--tenue);font-size:1.2rem;letter-spacing:.08em;text-transform:uppercase}
+.pase-visor.error{border-color:var(--ve-b);animation:pase-tiembla .35s}
+@keyframes pase-tiembla{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pase-teclado{width:min(420px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pase-teclado button{min-height:clamp(64px,10vh,84px);border-radius:14px;background:var(--panel);border:1px solid var(--linea);color:var(--texto);font-family:var(--f-titulo);font-size:2rem;font-weight:600;cursor:pointer}
+.pase-teclado button:hover{border-color:var(--suave)}
+.pase-teclado .pase-ok{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento);font-size:1.25rem;letter-spacing:.08em;text-transform:uppercase}
+.pase-teclado .pase-borrar{font-size:1rem;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+.pase-nota{max-width:42ch;text-align:center;margin:0}
+.pase-inactivo{width:min(520px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:24px 20px}
+.pase-res{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;cursor:pointer;animation:pase-entra .22s ease-out}
+@keyframes pase-entra{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.pase-res .pase-icono{width:clamp(96px,22vw,150px);height:clamp(96px,22vw,150px);border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16)}
+.pase-res .pase-icono svg{width:60%;height:60%;stroke-width:2.6}
+.pase-res .pase-hola{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.06em;font-size:clamp(1.4rem,5vw,2rem);margin:0}
+.pase-res .pase-titulo{font-family:var(--f-titulo);text-transform:uppercase;font-weight:700;letter-spacing:.04em;line-height:1.05;font-size:clamp(2.4rem,10vw,5rem);margin:0;text-wrap:balance}
+.pase-res .pase-sub{font-size:clamp(1.05rem,3.4vw,1.4rem);margin:0;max-width:34ch;opacity:.92}
+.pase-res .pase-cuenta{position:absolute;left:0;bottom:0;height:8px;background:rgba(255,255,255,.55);animation:pase-cuenta linear forwards}
+.pase-res .pase-cerrar{position:absolute;bottom:22px;font-size:.9rem;opacity:.75;text-transform:uppercase;letter-spacing:.1em;font-family:var(--f-titulo)}
+@keyframes pase-cuenta{from{width:100%}to{width:0}}
+.pase-verde{background:#17804A;color:#fff}
+.pase-amarillo{background:#E0B11F;color:#1C1500}
+.pase-amarillo .pase-icono{background:rgba(0,0,0,.12)}
+.pase-amarillo .pase-cuenta{background:rgba(0,0,0,.4)}
+.pase-rojo{background:#6E1616;color:#fff;box-shadow:inset 0 0 0 14px #C43B3B}
+@media (prefers-reduced-motion:reduce){.pase-res,.pase-visor.error{animation:none}.pase-res .pase-cuenta{display:none}}
+/* Contacto de cada sede (Instagram y teléfono) */
+.contacto-sede{display:flex;flex-wrap:wrap;gap:8px 14px}
+.contacto-sede a{display:inline-flex;align-items:center;gap:6px;color:var(--texto);text-decoration:none;font-weight:600}
+.contacto-sede a:hover{color:var(--acento)}
+.contacto-sede svg{width:18px;height:18px;color:var(--acento)}
+/* Declaración jurada y deslinde */
+.deslinde{max-height:260px;overflow:auto;background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
+.deslinde b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
+.deslinde ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.deslinde p{margin:8px 0 0}
+.tab-anio{border-style:dashed;border-color:var(--acento)}
+/* Mis resultados */
+.res-lista{display:flex;flex-direction:column;border:1px solid var(--linea);border-radius:14px;overflow:hidden;background:var(--panel)}
+.res-fila{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--linea);background:none;color:var(--texto);text-align:left;font:inherit;cursor:pointer;min-height:58px}
+.res-fila:last-child{border-bottom:0}.res-fila:hover{background:var(--panel-2,var(--panel))}
+.res-fila b{font-weight:600}.res-fila .res-marca{font-family:var(--f-titulo);font-weight:600;letter-spacing:.03em;text-align:right}
+.res-fila small{grid-column:1/-1}.res-fila.sin b{color:var(--suave)}
+.res-cab{display:flex;flex-direction:column;gap:6px}.res-cab h2{font-size:1.6rem}
+.res-best{display:flex;flex-direction:column;gap:2px}.res-grande{font-family:var(--f-titulo);font-size:2.4rem;line-height:1.05}
+.res-pcts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.res-pcts div{display:flex;flex-direction:column;align-items:center;padding:10px 6px;border-radius:10px;background:var(--panel-2,var(--fondo));border:1px solid var(--linea)}
+.res-pcts b{font-family:var(--f-titulo);font-size:1.15rem}.res-pcts small{color:var(--suave)}
+.res-graf{width:100%;max-width:560px;height:auto;margin-top:6px}
+.res-caja{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-top:12px}
+.res-cab .fila-sp{display:flex;justify-content:space-between;align-items:center;gap:10px}.res-graf text{fill:var(--suave);font-size:10px}
+.res-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.res-form .completo{grid-column:1/-1}.res-form [hidden]{display:none}
+.res-atleta{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.res-atleta .campo{flex:1;min-width:220px;margin:0}
+.btn-mp{background:#009EE3;border-color:#009EE3;color:#fff;margin-top:10px}.btn-mp:hover{background:#0089C7}
 </style>
 </head>
 <body>
@@ -3328,14 +3387,14 @@ const CLAVES_MARCA = Object.keys(MARCA_INICIAL);
 /* Reglas: cada sede tiene las suyas */
 const CONFIG_INICIAL = {
   ...MARCA_INICIAL,
-  diasPorVencer: 7, diasGracia: 0, renovacion: 'A',
+  diasPorVencer: 7, diasGracia: 0, renovacion: 'mes',
   horasCancelar: 2, vencidosAlReservar: 'avisar', diasInactivo: 14,
   tiposClase: ['CrossFit (WOD)', 'Weightlifting', 'Gimnásticos', 'Open Box']
 };
 /* Las sedes. Agregar una tercera = sumar una fila acá (y sus datos de ejemplo). */
 const SEDES = [
-  { id: 'moron', nombre: 'Morón Centro', corto: 'Morón', color: 'var(--acento)', direccion: 'Dirección a confirmar · Morón' },
-  { id: 'haedo', nombre: 'Haedo', corto: 'Haedo', color: '#4C8DF6', direccion: 'Dirección a confirmar · Haedo' }
+  { id: 'moron', nombre: 'Morón Centro', corto: 'Morón', color: 'var(--acento)', direccion: 'Dirección a confirmar · Morón', instagram: 'towers_moroncentro', tel: '' },
+  { id: 'haedo', nombre: 'Haedo', corto: 'Haedo', color: '#4C8DF6', direccion: 'Dirección a confirmar · Haedo', instagram: 'towers_haedo_centro', tel: '' }
 ];
 const sedeInfo = id => SEDES.find(s => s.id === id);
 
@@ -3438,7 +3497,7 @@ function guardarDatos(d) {
     });
     if (staff) [...prev.keys()].forEach(id => { if (!vistos.has(id)) { prev.delete(id); ops.push(['del', ref('sedes', sede, col, id)]); } });
   });
-  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia Jefe o más
+  if (nivel(nube.yo) >= 2) { // las reglas de la sede (Configuración) las cambia el head coach
     const cfg = limpio(Object.fromEntries(Object.entries(d.config || {}).filter(([k]) => !CLAVES_MARCA.includes(k)))), j = canon(cfg);
     if (sync.__cfg !== j) { sync.__cfg = j; d._cfg = cfg; ops.push(['set', ref('sedes', sede), cfg]); }
   }
@@ -3554,6 +3613,10 @@ async function suscribir() {
       esp.push(escuchar(q, snap => cargarCol(s.id, col, snap)));
     });
   });
+  // Resultados (marcas): el staff ve todos; cada atleta, los suyos
+  nube.resultados = [];
+  if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'resultados'), snap => { nube.resultados = snap.docs.map(x => ({ ...x.data(), id: x.id })); }));
+  else if (yo) esp.push(escuchar(FB.query(FB.collection(fbDb, 'resultados'), FB.where('dni', '==', yo.dni)), snap => { nube.resultados = snap.docs.map(x => ({ ...x.data(), id: x.id })); }));
   // Vetados: lista compartida por las dos sedes. El staff la ve entera; cada alumno solo sabe si está él.
   nube.vetados = [];
   if (n >= 1) esp.push(escuchar(FB.collection(fbDb, 'vetados'), snap => { nube.vetados = snap.docs.map(x => ({ ...x.data(), dni: x.id })); }));
@@ -3664,11 +3727,11 @@ const pantallaCarga = () => nube.error
    - Versión real: la contraseña la maneja Firebase Authentication (nadie la ve, ni los dueños).
    ===================================================================== */
 const RANGOS = {
-  usuario: { t: 'Usuario', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
-  empleado: { t: 'Empleado', n: 1, d: 'Además entra a la gestión de las sedes.' },
-  jefe: { t: 'Jefe', n: 2, d: 'Da rango de Usuario o Empleado. No tiene poder sobre otro jefe.' },
-  jefemas: { t: 'Jefe+', n: 3, d: 'Puede modificar a todos, menos a los dueños.' },
-  dueno: { t: 'Dueño', n: 4, d: 'Perfil intocable: nadie más lo puede modificar.' }
+  usuario: { t: 'Atleta', n: 0, d: 'Usa la app: reserva clases y ve sus pagos.' },
+  empleado: { t: 'Coach', n: 1, d: 'Además entra a la gestión de las sedes.' },
+  jefe: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe): funciona como Coach.', viejo: true },
+  jefemas: { t: 'Coach', n: 1, d: 'Rango viejo (Jefe+): funciona como Coach.', viejo: true },
+  dueno: { t: 'Dueño', n: 4, d: 'Maneja todo y da los rangos. Perfil intocable: nadie más lo puede modificar.' }
 };
 const nivel = u => RANGOS[u?.rango]?.n ?? 0;
 const NOTIF_INICIAL = { claseCancelada: true, vencimiento: true, avisos: true, antesClase: true }; // todas activas
@@ -3687,24 +3750,20 @@ const textoSedes = l => l.length >= SEDES.length ? 'Las dos sedes' : l.length ? 
 function puedeModificar(actor, obj) {
   if (!actor || !obj || actor.id === obj.id || obj.intocable) return false;
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return false; // staff de otra sede
-  if (nivel(actor) >= RANGOS.jefemas.n) return true;
-  if (actor.rango === 'jefe') return nivel(obj) < RANGOS.jefe.n;
-  return false;
+  return nivel(actor) >= RANGOS.dueno.n; // solo el head coach da rangos
 }
 /** Rangos que puede dar cada uno. "Dueño" solo lo da un dueño, y una sola vez: son 2 perfiles fijos. */
 function rangosQuePuedeDar(actor) {
-  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'jefe', 'jefemas', 'dueno'];
-  if (nivel(actor) >= RANGOS.jefemas.n) return ['usuario', 'empleado', 'jefe', 'jefemas'];
-  if (actor?.rango === 'jefe') return ['usuario', 'empleado'];
+  if (actor?.rango === 'dueno' && (nube.estado?.duenos || []).length === 1) return ['usuario', 'empleado', 'dueno'];
+  if (nivel(actor) >= RANGOS.dueno.n) return ['usuario', 'empleado'];
   return [];
 }
 const entraAGestion = u => nivel(u) >= RANGOS.empleado.n;
-const veUsuarios = u => nivel(u) >= RANGOS.jefe.n;
+const veUsuarios = u => nivel(u) >= RANGOS.dueno.n;
 function motivoNoModificable(actor, obj) {
-  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia otro jefe.';
+  if (actor?.id === obj.id) return 'Sos vos: tu rango lo cambia el otro dueño.';
   if (obj.intocable) return 'Perfil de dueño: no se puede modificar.';
   if (nivel(actor) < 4 && nivel(obj) >= 1 && !sedesStaff(obj).every(x => staffEnSede(actor, x))) return 'Es staff de otra sede.';
-  if (actor?.rango === 'jefe') return 'Un jefe no puede modificar a otro jefe.';
   return 'Tu rango no permite modificarlo.';
 }
 async function cambiarRango(actor, objId, rango, sedes) {
@@ -3770,15 +3829,40 @@ const ordenPagos = (a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a
  *  - Pago de ajuste (cortesía o corrección, con motivo): suma (o resta, si es negativo)
  *    sus días al vencimiento vigente; si todavía no había vencimiento, cuenta desde su fecha.
  *  Cada pago guarda los días que cubría el plan al cobrarlo, así cambiar un plan no altera el pasado. */
-function calcularVencimiento(socioId, d = obtenerDatos()) {
-  const pagos = d.pagos.filter(p => p.socioId === socioId && !p.anulado).sort(ordenPagos);
-  let vence = null;
+/* Regla 1 y 2 (cambio de Thomas, 06/12/2026) · CUOTAS POR MES CALENDARIO.
+   - Los planes mensuales (30 días) cubren un mes calendario y se pagan del 1 al 10.
+   - Un pago cubre el mes de su fecha; si ese mes ya estaba pago, cubre el siguiente (pago adelantado).
+   - Vence el 10 del mes siguiente al cubierto: hasta ese día puede pagar el mes nuevo sin atraso.
+   - El que entra o vuelve (no pagó el mes anterior) y paga después del 10 abona la parte
+     proporcional a los días que quedan del mes (Registrar pago lo calcula solo; se puede cambiar).
+     Las clases del plan de ese mes también son proporcionales.
+   - Pase diario (1 día) y ajustes de días siguen contando días. */
+const DIA_LIMITE = 10;
+const esMensual = p => p.tipo !== 'ajuste' && (+p.dias || 0) >= 28;
+const mesDe = f => f.slice(0, 7);
+const mesSig = m => { let [y, n] = m.split('-').map(Number); if (++n > 12) { n = 1; y++; } return `${y}-${pad(n)}`; };
+const mesAnt = m => { let [y, n] = m.split('-').map(Number); if (--n < 1) { n = 12; y--; } return `${y}-${pad(n)}`; };
+const diasDelMes = m => { const [y, n] = m.split('-').map(Number); return new Date(y, n, 0).getDate(); };
+/** Recorre los pagos válidos (ordenados) → { vence, mes (último mes cubierto 'AAAA-MM'), ultimo (último pago) }. */
+function cuotaInfo(pagos) {
+  let vence = null, mes = null, ultimo = null;
   for (const p of pagos) {
     if (p.tipo === 'ajuste') vence = sumarDias(vence || p.fecha, p.dias);
-    else if (d.config.renovacion === 'B' && vence && p.fecha <= vence) vence = sumarDias(vence, p.dias);
-    else vence = sumarDias(p.fecha, p.dias);
+    else if (esMensual(p)) { mes = mes && mes >= mesDe(p.fecha) ? mesSig(mes) : mesDe(p.fecha); vence = `${mesSig(mes)}-${pad(DIA_LIMITE)}`; ultimo = p; }
+    else { vence = sumarDias(p.fecha, p.dias); ultimo = p; }
   }
-  return vence;
+  return { vence, mes, ultimo };
+}
+const cuotaSocio = (socioId, d = obtenerDatos()) => cuotaInfo(d.pagos.filter(p => p.socioId === socioId && !p.anulado).sort(ordenPagos));
+function calcularVencimiento(socioId, d = obtenerDatos()) { return cuotaSocio(socioId, d).vence; }
+/** Monto sugerido al cobrar un plan en una fecha: completo, o proporcional si entra/vuelve después del 10. */
+function montoSugerido(socioId, plan, fecha, d = obtenerDatos()) {
+  const precio = +plan?.precio || 0;
+  if (!plan || !fecha || (+plan.duracion || 0) < 28) return { monto: precio };
+  const { mes } = cuotaSocio(socioId, d), m = mesDe(fecha), dia = +fecha.slice(8);
+  if ((mes && mes >= mesAnt(m)) || dia <= DIA_LIMITE) return { monto: precio };
+  const diasMes = diasDelMes(m), dias = diasMes - dia + 1;
+  return { monto: Math.round(precio * dias / diasMes / 100) * 100, proporcional: { dias, diasMes } };
 }
 
 const ESTADOS = {
@@ -3793,14 +3877,14 @@ const ESTADOS = {
  *  - Al día: vence en más de N días.
  *  Activos = Al día + Por vencer. Deudores = Vencidos. */
 function estadoSocio(s, d = obtenerDatos(), hoy = hoyISO()) {
-  const c = d.config, vence = calcularVencimiento(s.id, d);
+  const c = d.config, info = cuotaSocio(s.id, d), vence = info.vence;
   const dias = vence ? difDias(hoy, vence) : null; // días restantes; negativo = días de atraso
   let clave;
   if (s.situacion === 'baja') clave = 'baja';
   else if (s.situacion === 'pausado') clave = 'pausado';
   else if (!vence) clave = 'sinpagos';
   else if (dias < -c.diasGracia) clave = 'vencido';
-  else if (dias <= c.diasPorVencer) clave = 'porvencer';
+  else if (dias <= c.diasPorVencer || (info.mes && dias >= 0 && mesDe(vence) === mesDe(hoy))) clave = 'porvencer'; // del 1 al 10 del mes que no pagó
   else clave = 'aldia';
   return { clave, vence, dias, enGracia: clave === 'porvencer' && dias < 0, activo: clave === 'aldia' || clave === 'porvencer', deudor: clave === 'vencido' };
 }
@@ -4059,7 +4143,7 @@ function render() {
   if (PUBLICAS.includes(vista.n)) vista = { n: 'sedes' };
   if (sedeActual && !staffEnSede(staffActual(), sedeActual)) { fijarSede(null); vista = { n: 'sedes' }; }
   if (vista.n === 'combinado' && sedesStaff(staffActual()).length < SEDES.length) vista = { n: 'sedes' };
-  if ((vista.n === 'usuarios' || vista.n === 'config') && !veUsuarios(staffActual())) vista = { n: 'sedes' }; // solo Jefe, Jefe+ y Dueño
+  if ((vista.n === 'usuarios' || vista.n === 'config') && !veUsuarios(staffActual())) vista = { n: 'sedes' }; // solo el head coach
   if (!SIN_SEDE.includes(vista.n) && !sedeActual) vista = { n: 'sedes' };
   if (SIN_SEDE.includes(vista.n) && sedeActual) fijarSede(null);
   aplicarMarca();
@@ -4076,7 +4160,7 @@ function vAcceso() {
     <div class="campo"><label for="acc-dni">DNI</label><input id="acc-dni" type="text" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="Sin puntos" value="${esc(bloqueo?.dni || nube.yo?.dni || '')}"><p class="error" id="acc-dni-error"></p></div>
     <div class="campo"><label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required><p class="error" id="clave-error"></p></div>
     <button class="btn btn-pri ancho">Entrar</button>
-    <p class="muted" style="margin:0;font-size:.88rem">Es el mismo DNI y contraseña de la app. Entran empleados, jefes y dueños. ¿No tenés perfil? <a href="${URL_APP}"${DESTINO_LINK} style="color:var(--texto)">Crealo en la app</a>.</p>
+    <p class="muted" style="margin:0;font-size:.88rem">Es el mismo DNI y contraseña de la app. Entran coaches y head coaches. ¿No tenés perfil? <a href="${URL_APP}"${DESTINO_LINK} style="color:var(--texto)">Crealo en la app</a>.</p>
     </form></div>`;
 }
 function vEncabezado() {
@@ -4093,7 +4177,7 @@ const MODULOS = [
   { id: 'wod', t: 'WOD', d: 'Rutina del día y biblioteca' }, { id: 'clases', t: 'Clases', d: 'Grilla, reservas y cupos' },
   { id: 'caja', t: 'Caja', d: 'Entró, salió y resultado' }, { id: 'pagos', t: 'Pagos', d: 'Cobros y deudores' },
   { id: 'interesados', t: 'Interesados', d: 'Los que se anotaron en la web' }, { id: 'panel', t: 'Panel', d: 'Números de la sede' }, { id: 'estadisticas', t: 'Estadísticas', d: 'Mes a mes, explicado' },
-  { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
+  { id: 'resultados', t: 'Resultados', d: 'Marcas y PRs de los atletas' }, { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
   { id: 'config', t: 'Configuración', d: 'Marca, reglas y respaldo' }
 ];
 const tile = (m, i) => `<button class="tile" style="--i:${i}" data-ir="${m.id}">${ic(m.id)}<span><b>${m.t}</b>${m.d ? `<small class="tile-d">${m.d}</small>` : ''}</span>${m.badge ? `<span class="fase">${m.badge}</span>` : ''}</button>`;
@@ -4153,6 +4237,7 @@ const VISTAS = {
           <button class="btn btn-sec" data-act="editar-socio">${ic('editar')}Editar</button>
           ${s.situacion === 'activo' ? `<button class="btn btn-sec" data-act="pausar">${ic('pausa')}Pausar</button>` : `<button class="btn btn-sec" data-act="reactivar">${ic('ok')}Reactivar</button>`}
           ${s.situacion !== 'baja' ? `<button class="btn btn-peligro" data-act="baja">${ic('cruz')}Dar de baja</button>` : ''}
+          ${nivel(staffActual()) >= 4 ? (veto ? `<button class="btn btn-sec" data-act="quitar-veto" data-dni="${esc(s.dni)}">${ic('vetados')}Quitar veto</button>` : `<button class="btn btn-peligro" data-act="vetar">${ic('vetados')}Vetar</button>`) : ''}
         </div></div>
         <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join('')}</div>
         <div role="tabpanel">${({ datos: tabDatos, pagos: tabPagos, asistencia: tabAsistencia })[tab](s, d, e)}</div></section>`;
@@ -4198,9 +4283,7 @@ const VISTAS = {
       ${nivel(staffActual()) < 4 ? '<div class="bloque"><h2>Reglas de vencimiento <span class="tag">Solo dueños</span></h2><p class="muted" style="margin:0">Los días de tolerancia y de aviso los configura un dueño.</p></div>' : `<div class="bloque"><h2>Reglas de vencimiento <span class="tag">Solo dueños</span></h2>
         <div class="grid-2"><div class="campo"><label for="cfg-pv">Días de aviso antes del vencimiento</label><input id="cfg-pv" type="number" min="0" max="30" inputmode="numeric" value="${c.diasPorVencer}"><span class="ayuda">Cuántos días antes de que venza la cuota se lo marca "Por vencer" y se le avisa.</span><p class="error" id="cfg-pv-error"></p></div>
         <div class="campo"><label for="cfg-gracia">Días de tolerancia</label><input id="cfg-gracia" type="number" min="0" max="30" inputmode="numeric" value="${c.diasGracia}"><span class="ayuda">Días después del vencimiento para pagar. Pasados, se da de baja solo, con motivo "Falta de pago".</span><p class="error" id="cfg-gracia-error"></p></div></div>
-        <div class="campo"><span class="eyebrow" style="margin-bottom:6px">Renovación</span>
-          <label class="opcion"><input type="radio" name="cfg-ren" value="A"${c.renovacion === 'A' ? ' checked' : ''}><span><b>A · Desde la fecha de pago</b><br><span class="muted">Los días del plan cuentan desde el día en que paga.</span></span></label>
-          <label class="opcion" style="margin-top:8px"><input type="radio" name="cfg-ren" value="B"${c.renovacion === 'B' ? ' checked' : ''}><span><b>B · Sin perder días</b><br><span class="muted">Si paga antes de vencer, se suma al vencimiento actual. Si ya venció, cuenta desde el pago.</span></span></label></div>
+        <div class="alerta info">${ic('info')}<span><b>Cuotas por mes calendario.</b> Se pagan del 1 al 10 de cada mes (del 1 al 10 se ven "Por vencer"; después del 10, vencidas). El que empieza o vuelve después del 10 paga la parte proporcional a los días que quedan del mes, y tiene las clases del plan en proporción.</span></div>
         <div class="form-acciones"><button class="btn btn-pri" data-act="guardar-reglas">Guardar reglas</button></div></div>`}
 
       <div class="bloque"><h2>Reglas de reservas</h2>
@@ -4281,7 +4364,8 @@ function tabDatos(s) {
     ${fila('Email', esc(s.email))}${fila('Contacto de emergencia', s.emergNombre ? `${esc(s.emergNombre)} · ${esc(s.emergTel)}` : '')}
     ${fila('Apto médico', s.aptoVence ? `${aptoVencido(s) ? '<span class="t-vencido">Vencido el ' : 'Vence el '}${fFecha(s.aptoVence)}${aptoVencido(s) ? '</span>' : ''}` : '')}
     ${fila('Fecha de alta', fFecha(s.alta))}${fila('Situación', { activo: 'Activo', pausado: 'Pausado', baja: 'Baja' }[s.situacion])}
-    ${fila('Lesiones / observaciones', esc(s.observaciones))}</dl>`;
+    ${fila('Lesiones / observaciones', esc(s.observaciones))}
+    ${fila('Declaración jurada', textoDeslinde(s.deslinde || obtenerUsuarios().find(u => u.dni === s.dni)?.deslinde) || '<span class="t-vencido">No firmó</span>')}</dl>`;
 }
 const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro' };
 function tabPagos(s, d, e) { return tabCuotas(s, d, e); }
@@ -4289,7 +4373,7 @@ function tabCuotas(s, d, e) {
   const ps = d.pagos.filter(p => p.socioId === s.id).sort(ordenPagos).reverse();
   if (!ps.length) return '<p class="vacio">Sin pagos registrados.</p>';
   const validos = ps.filter(p => !p.anulado);
-  return `<p class="muted" style="margin:0 0 10px">Vencimiento calculado con ${validos.length} ${validos.length === 1 ? 'movimiento' : 'movimientos'} (regla ${d.config.renovacion}): <b style="color:var(--texto)">${fFecha(e.vence)}</b>. Tocá un pago para ver el detalle o anularlo.</p>
+  return `<p class="muted" style="margin:0 0 10px">Vencimiento calculado con ${validos.length} ${validos.length === 1 ? 'movimiento' : 'movimientos'} (mes calendario, se paga del 1 al 10): <b style="color:var(--texto)">${fFecha(e.vence)}</b>. Tocá un pago para ver el detalle o anularlo.</p>
     ${Object.entries(ps.reduce((m, p) => ((m[p.fecha.slice(0, 7)] ||= []).push(p), m), {})).map(([k, l]) => `<div class="mes-grupo"><div class="mes-cab"><b>${mesTexto(k + '-01')}</b><span class="muted">${fPesos(l.filter(p => !p.anulado && p.tipo !== 'ajuste').reduce((a, p) => a + p.monto, 0))}</span></div>
       <div class="renglones">${l.map(p => renglonPago(p, d, false)).join('')}</div></div>`).join('')}`;
 }
@@ -4300,7 +4384,7 @@ function tabAsistencia(s, d) {
   const hace30 = sumarDias(hoyISO(), -30), vino = rs.filter(r => r.estado === 'asistio'), ult = vino[0];
   return `<div class="resumen-linea" style="margin-bottom:10px"><span>Vino <b>${vino.filter(r => r.fecha >= hace30).length}</b> veces en los últimos 30 días</span><span>Última vez: <b>${ult ? fFecha(ult.fecha) + ` (hace ${difDias(ult.fecha, hoyISO())} d)` : '—'}</b></span></div>
     <div class="renglones">${rs.slice(0, 40).map(r => { const c = d.clases.find(x => x.id === r.claseId);
-      return `<div class="renglon"><span class="izq"><b class="num">${DIAS[diaSemana(r.fecha)]} ${fFecha(r.fecha)}</b><small class="muted">${c ? `${c.hora} · ${esc(c.tipo)}` : 'Clase eliminada'}</small></span><span class="${r.estado === 'ausente' ? 't-porvencer' : r.estado === 'asistio' ? '' : 'muted'}">${ESTADOS_RES[r.estado]}</span></div>`; }).join('')}</div>`;
+      return `<div class="renglon"><span class="izq"><b class="num">${DIAS[diaSemana(r.fecha)]} ${fFecha(r.fecha)}</b><small class="muted">${c ? `${c.hora} · ${esc(tituloClase(c))}` : 'Clase eliminada'}</small></span><span class="${r.estado === 'ausente' ? 't-porvencer' : r.estado === 'asistio' ? '' : 'muted'}">${ESTADOS_RES[r.estado]}</span></div>`; }).join('')}</div>`;
 }
 
 /* WhatsApp: elige el mensaje según el estado y lo deja ver antes de abrir el chat */
@@ -4345,7 +4429,7 @@ function cargarLogo(archivo) {
 const MESES_CAP = MESES.map(m => m[0].toUpperCase() + m.slice(1));
 const leerMonto = t => parseInt(String(t || '').replace(/\D/g, ''), 10) || 0;
 const fMiles = n => n ? Math.round(n).toLocaleString('es-AR') : '';
-const textoRegla = r => r === 'B' ? 'Regla B: si paga antes de vencer se suma al vencimiento actual; si ya venció, cuenta desde el pago.' : 'Regla A: los días del plan cuentan desde la fecha de pago.';
+const textoRegla = () => 'Cuota por mes calendario: se paga del 1 al 10. El que empieza o vuelve después del 10 paga la parte proporcional del mes.';
 
 /** Simula el vencimiento que quedaría con un pago nuevo o con un pago anulado, sin guardar nada. */
 function simularVencimiento(socioId, { agregar = null, anular = null } = {}, d = obtenerDatos()) {
@@ -4452,10 +4536,11 @@ Object.assign(VISTAS, {
             <label class="opcion"><input type="radio" name="pago-tipo" value="pago" checked><span>Pago de cuota</span></label>
             <label class="opcion"><input type="radio" name="pago-tipo" value="ajuste"><span>Ajuste de días (cortesía o corrección)</span></label></div></div>
           <div class="campo solo-pago"><label for="pago-plan">Plan</label><select id="pago-plan">${planes.map(p => `<option value="${p.id}"${p.id === plan?.id ? ' selected' : ''}>${esc(p.nombre)} · ${fPesos(p.precio)}</option>`).join('')}</select><p class="error" id="pago-plan-error"></p></div>
-          <div class="campo solo-pago"><label for="pago-monto">Monto ($)</label><input id="pago-monto" type="text" inputmode="numeric" value="${fMiles(plan?.precio)}"><span class="ayuda">Precio del plan. Se puede cambiar.</span><p class="error" id="pago-monto-error"></p></div>
+          <div class="campo solo-pago"><label for="pago-monto">Monto ($)</label><input id="pago-monto" type="text" inputmode="numeric" value="${fMiles(plan?.precio)}"><span class="ayuda" id="pago-monto-ayuda">Precio del plan. Se puede cambiar.</span><p class="error" id="pago-monto-error"></p></div>
           <div class="campo solo-ajuste" hidden><label for="pago-dias">Días a sumar (o restar con -)</label><input id="pago-dias" type="number" inputmode="numeric" value="7"><p class="error" id="pago-dias-error"></p></div>
           <div class="campo"><label for="pago-fecha">Fecha</label><input id="pago-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="pago-fecha-error"></p></div>
-          <div class="campo completo solo-pago"><span class="eyebrow" style="margin-bottom:6px">Medio de pago</span><div class="medios">${Object.entries(MEDIOS).map(([k, t], i) => `<label class="opcion"><input type="radio" name="pago-medio" value="${k}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div></div>
+          <div class="campo completo solo-pago"><span class="eyebrow" style="margin-bottom:6px">Medio de pago</span><div class="medios">${Object.entries(MEDIOS).map(([k, t], i) => `<label class="opcion"><input type="radio" name="pago-medio" value="${k}"${i === 0 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+            <button class="btn btn-mp" type="button" data-act="cobrar-mp">${ic('pago')}Cobrar con Mercado Pago</button><span class="ayuda">Muy pronto: le llega el link de pago al atleta y se registra solo.</span></div>
           <div class="campo completo solo-mp" hidden><label for="pago-comp">Comprobante de la transferencia (opcional)</label>
             <div class="comp-previa" id="pago-comp-previa"></div>
             <div class="acciones"><label class="btn btn-sec" for="pago-comp" style="margin:0">Adjuntar comprobante</label><input id="pago-comp" type="file" accept="image/*,application/pdf" hidden><button class="btn btn-sec" type="button" id="pago-comp-quitar" hidden>Quitar</button></div>
@@ -4500,7 +4585,13 @@ Object.assign(VISTAS, {
         caja.innerHTML = `<span class="eyebrow">Nuevo vencimiento</span><span class="grande">${fFecha(nuevo)}</span>
           <span>${antes ? `Antes: ${fFecha(antes)} · ` : ''}queda ${insignia(e.clave)}</span><small class="muted">${p.tipo === 'ajuste' ? 'El ajuste suma sus días al vencimiento actual.' : textoRegla(cfg.renovacion)}</small>`;
       };
-      f.addEventListener('change', e => { if (e.target === plan) { const pl = buscarPorId('planes', plan.value); monto.value = fMiles(pl?.precio); } actualizar(); });
+      // El monto sale del plan y de la fecha: completo, o proporcional al resto del mes si entra o vuelve después del 10
+      const fechaIn = document.getElementById('pago-fecha'), ayudaMonto = document.getElementById('pago-monto-ayuda');
+      const sugerir = () => { const pl = buscarPorId('planes', plan?.value); if (!pl) return; const m = montoSugerido(id, pl, fechaIn.value);
+        monto.value = fMiles(m.monto);
+        ayudaMonto.textContent = m.proporcional ? `Proporcional: ${m.proporcional.dias} de ${m.proporcional.diasMes} días de ${mesTexto(fechaIn.value).toLowerCase()} (precio del plan ${fPesos(pl.precio)}). Se puede cambiar.` : 'Precio del plan. Se puede cambiar.'; };
+      f.addEventListener('change', e => { if (e.target === plan || e.target === fechaIn) sugerir(); actualizar(); });
+      sugerir();
       f.addEventListener('input', actualizar);
       monto.addEventListener('blur', () => { monto.value = fMiles(leerMonto(monto.value)); });
       f.addEventListener('submit', e => e.preventDefault());
@@ -4525,7 +4616,7 @@ Object.assign(VISTAS, {
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><h1>Pagos</h1><button class="btn btn-pri" data-ir="pago">${ic('pago')}Registrar pago</button></div>
         ${tab === 'deudores' ? '' : pestanasMes(mesSel, 'pagos-mes', d)}
-        <div class="totales">${card(`Hoy · ${fFecha(hoy)}`, totalesPorMedio(hoy, hoy))}${card(`${mesTexto(mesSel)}${mesSel === inicioMes() ? ' · en curso' : ''}`, totalesPorMedio(mesSel, hastaMes(mesSel)))}</div>
+        <div class="totales">${card(`Hoy · ${fFecha(hoy)}`, totalesPorMedio(hoy, hoy))}${card(`${mesTexto(mesSel)}${mesSel === inicioMes() || mesSel === hoy.slice(0, 4) ? ' · en curso' : ''}`, totalesPorMedio(mesSel, hastaMes(mesSel)))}</div>
         <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join('')}</div>
         <div role="tabpanel">${tab === 'deudores' ? vDeudores(deudores, d) : `
           <h2 class="seccion">Detalle de ${mesTexto(mesSel)}</h2>
@@ -4583,7 +4674,7 @@ function actualizarPagos() {
     && (!q || (() => { const s = d.socios.find(x => x.id === p.socioId); return s && (`${s.nombre} ${s.apellido} ${s.apellido} ${s.nombre}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q) || (qd && s.dni.includes(qd))); })()))
     .sort((a, b) => (b.creado || 0) - (a.creado || 0) || ordenPagos(b, a));
   const validos = lista.filter(p => !p.anulado && p.tipo !== 'ajuste');
-  document.getElementById('fp-resumen').innerHTML = `${lista.length} movimiento${lista.length === 1 ? '' : 's'} · cobrado en el mes: <b style="color:var(--texto)">${fPesos(validos.reduce((t, p) => t + p.monto, 0))}</b>`;
+  document.getElementById('fp-resumen').innerHTML = `${lista.length} movimiento${lista.length === 1 ? '' : 's'} · cobrado en ${esAnio(f.mes) ? 'el año' : 'el mes'}: <b style="color:var(--texto)">${fPesos(validos.reduce((t, p) => t + p.monto, 0))}</b>`;
   document.getElementById('fp-lista').innerHTML = lista.map(p => renglonPago(p, d, true)).join('') || '<p class="vacio" style="border:0">No hay pagos con esos filtros.</p>';
 }
 /** Arma el pago con lo cargado en el formulario; devuelve null si falta algo para calcular. */
@@ -4593,7 +4684,8 @@ function armarPago() {
   if (!fecha) return null;
   if (tipo === 'ajuste') { const dias = parseInt(document.getElementById('pago-dias').value, 10); return dias ? { tipo, fecha, dias, monto: 0, medio: 'otro', planId: buscarPorId('socios', vista.id)?.planId || '' } : null; }
   const plan = buscarPorId('planes', document.getElementById('pago-plan')?.value); if (!plan) return null;
-  return { tipo, fecha, dias: plan.duracion, planId: plan.id, monto: leerMonto(document.getElementById('pago-monto').value), medio: f.querySelector('[name=pago-medio]:checked').value };
+  const pr = montoSugerido(vista.id, plan, fecha).proporcional;
+  return { tipo, fecha, dias: plan.duracion, planId: plan.id, monto: leerMonto(document.getElementById('pago-monto').value), medio: f.querySelector('[name=pago-medio]:checked').value, ...(pr ? { proporcional: pr } : {}) };
 }
 
 const ACCIONES_F2 = {
@@ -4681,9 +4773,12 @@ const clasesDelPlan = p => !p ? 0 : p.clasesMes != null && p.clasesMes !== '' ? 
 function creditosPlan(s, d = obtenerDatos()) {
   const p = d.planes.find(x => x.id === s.planId), total = clasesDelPlan(p), e = estadoSocio(s, d);
   if (!p || !total || !e.vence) return null;
-  const desde = sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const info = cuotaSocio(s.id, d), mensual = info.mes && info.ultimo && esMensual(info.ultimo);
+  // Mes calendario: del 1 del mes pago hasta el vencimiento (el 10 del siguiente). Si pagó proporcional, clases proporcionales.
+  const desde = mensual ? sumarDias(`${info.mes}-01`, -1) : sumarDias(e.vence, -(p.duracion || 30)), hasta = e.vence;
+  const pr = mensual && info.ultimo.proporcional, tot = pr ? Math.max(1, Math.round(total * pr.dias / pr.diasMes)) : total;
   const usadas = d.reservas.filter(r => r.socioId === s.id && r.estado !== 'cancelada' && r.fecha > desde && r.fecha <= hasta).length;
-  return { total, usadas, quedan: Math.max(0, total - usadas), desde, hasta };
+  return { total: tot, usadas, quedan: Math.max(0, tot - usadas), desde, hasta };
 }
 /** Regla 5 · VALIDAR UNA RESERVA. Devuelve { bloqueos, avisos }:
  *  - Bloquea: clase cancelada ese día, clase terminada, cupo lleno, socio ya anotado, socio dado de baja,
@@ -4730,7 +4825,7 @@ function tarjetaSesion(ses, d, compacta) {
   const est = ses.cancelada ? '<span class="tag tag-cancel">Cancelada</span>' : ses.enCurso ? '<span class="tag tag-ahora">Ahora</span>' : '';
   return `<button class="ses${ses.cancelada ? ' cancelada' : ''}${ses.terminada && !ses.enCurso ? ' pasada' : ''}${compacta ? ' compacta' : ''}" style="--tipo:${colorTipo(ses.clase.tipo)}" data-act="ver-sesion" data-clase="${ses.clase.id}" data-fecha="${ses.fecha}">
     <span class="ses-cab"><span class="hora">${ses.clase.hora}</span>${est}</span>
-    <span class="ses-tipo">${esc(ses.clase.tipo)}</span>
+    <span class="ses-tipo">${esc(tituloClase(ses.clase))}</span>
     <span class="ses-profe">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' <span class="tag">Suplente</span>' : ''}</span>
     ${ses.cancelada ? `<span class="muted ses-motivo">${esc(ses.ex.motivo || 'Sin clase este día')}</span>` : barraOcupacion(ses)}</button>`;
 }
@@ -4816,7 +4911,7 @@ Object.assign(VISTAS, {
       } else {
         cuerpo = `<p class="muted" style="margin:0">Estos son los horarios que se repiten todas las semanas. Para cambiar algo de un solo día (feriado, suplente), entrá a la clase desde Día o Semana.</p>
           <div class="renglones">${[...d.clases].sort((a, b) => a.dia - b.dia || a.hora.localeCompare(b.hora)).map(c => `<button class="renglon plantilla${c.activa ? '' : ' anulado'}" data-act="editar-clase" data-id="${c.id}" style="--tipo:${colorTipo(c.tipo)}">
-            <span class="izq"><b>${DIAS[c.dia]} ${c.hora}–${finClase(c.hora, c.duracion)}</b><small class="muted">${esc(c.tipo)} · ${esc(nombreProfe(c.profeId, d))} · cupo ${c.cupo}${c.activa ? '' : ' · inactiva'}</small></span><span class="der">${ic('editar')}</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no hay clases.</p>'}</div>`;
+            <span class="izq"><b>${DIAS[c.dia]} ${c.hora}–${finClase(c.hora, c.duracion)}</b><small class="muted">${esc(tituloClase(c))} · ${esc(nombreProfe(c.profeId, d))} · cupo ${c.cupo}${c.activa ? '' : ' · inactiva'}</small></span><span class="der">${ic('editar')}</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no hay clases.</p>'}</div>`;
       }
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Tocá una clase para ver quién viene y reservar</p><h1>Clases</h1></div><button class="btn btn-pri" data-act="nueva-clase">${ic('mas')}Nueva clase</button></div>
@@ -4843,7 +4938,7 @@ Object.assign(VISTAS, {
       const estadoTxt = ses.cancelada ? 'Cancelada este día' : ses.enCurso ? 'En curso' : ses.terminada ? 'Terminada' : fecha === hoy ? `Empieza a las ${c.hora}` : 'Próxima';
       return `<section class="wrap" style="--tipo:${colorTipo(c.tipo)}">${volver('clases', 'Clases')}
         <div class="ses-hero"><p class="eyebrow">${DIAS[diaSemana(fecha)]} ${f.getDate()} de ${MESES[f.getMonth()]} · ${estadoTxt}</p>
-          <h1>${c.hora}–${finClase(c.hora, c.duracion)} · ${esc(c.tipo)}</h1>
+          <h1>${c.hora}–${finClase(c.hora, c.duracion)} · ${esc(tituloClase(c))}</h1>
           <p class="resumen-linea"><span>Profe: <b>${esc(nombreProfe(ses.profeId, d))}</b>${ses.suplente ? ' <span class="tag">Suplente</span>' : ''}</span>${ses.ex.cupo ? `<span>Cupo de este día: <b>${ses.cupo}</b> <span class="muted">(habitual ${c.cupo})</span></span>` : ''}</p></div>
         ${ses.cancelada ? `<div class="alerta">${ic('cruz')}<span>Esta clase no se dicta este día${ses.ex.motivo ? ': ' + esc(ses.ex.motivo) : ''}. No admite reservas y no cuenta como dictada.${ses.ocupados ? ` Había ${ses.ocupados} ${ses.ocupados === 1 ? 'reserva' : 'reservas'}.` : ''}</span></div>` : `
         <div class="ses-ocup"><div class="ses-num"><span class="grande">${ses.ocupados}</span><span class="muted">de ${ses.cupo} lugares</span></div>
@@ -4885,8 +4980,8 @@ Object.assign(VISTAS, {
       const cuando = ses.enCurso ? 'En curso' : ses.terminada ? 'Terminó' : (m => `Empieza en ${m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min'}`)(Math.max(1, Math.round((ses.inicio - new Date()) / 6e4)));
       return `<section class="wrap" style="--tipo:${colorTipo(ses.clase.tipo)}">${volver('menu', 'Inicio')}
         <div><p class="eyebrow">Check-in · ${DIAS[diaSemana(hoy)]} ${fFecha(hoy)}</p><h1>Pasar lista</h1></div>
-        <div class="chips" role="group" aria-label="Clases de hoy">${todas.map(s => `<button class="chip chip-clase" aria-pressed="${s.clase.id === ses.clase.id}" data-act="ck-clase" data-id="${s.clase.id}" style="--tipo:${colorTipo(s.clase.tipo)}"><i></i>${s.clase.hora} ${esc(s.clase.tipo)}${s.enCurso ? ' · ahora' : ''}</button>`).join('')}</div>
-        <div class="ck-hero"><div><p class="eyebrow">${cuando}</p><h2 class="ck-titulo">${ses.clase.hora} · ${esc(ses.clase.tipo)}</h2><span class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' (suplente)' : ''}</span></div>
+        <div class="chips" role="group" aria-label="Clases de hoy">${todas.map(s => `<button class="chip chip-clase" aria-pressed="${s.clase.id === ses.clase.id}" data-act="ck-clase" data-id="${s.clase.id}" style="--tipo:${colorTipo(s.clase.tipo)}"><i></i>${s.clase.hora} ${esc(tituloClase(s.clase))}${s.enCurso ? ' · ahora' : ''}</button>`).join('')}</div>
+        <div class="ck-hero"><div><p class="eyebrow">${cuando}</p><h2 class="ck-titulo">${ses.clase.hora} · ${esc(tituloClase(ses.clase))}</h2><span class="muted">${esc(nombreProfe(ses.profeId, d))}${ses.suplente ? ' (suplente)' : ''}</span></div>
           <div class="ck-cont"><span class="grande">${ses.vinieron}</span><span class="muted">de ${ses.ocupados} vinieron</span></div></div>
         <div id="ck-alerta">${_alertaCk && _alertaCk.claseId === ses.clase.id && _alertaCk.fecha === ses.fecha ? _alertaCk.html : ''}</div>
         ${ses.cerrada ? `<div class="alerta aviso lista-cerrada">${ic('ok')}<div><b>Lista cerrada</b><span>La cerró ${esc(ses.cerrada.por)} el ${fFecha(ses.cerrada.fecha)} a las ${ses.cerrada.hora}. Ya no se puede modificar.</span>${nivel(staffActual()) >= 4 ? `<div class="acciones" style="margin-top:8px"><button class="btn btn-sec btn-chico" data-act="ck-reabrir">Reabrir lista</button></div>` : ''}</div></div>`
@@ -4951,7 +5046,7 @@ const ACCIONES_F3 = {
   },
   'cancelar-sesion': async () => {
     const ses = sesionVista(), capa = document.createElement('div'); capa.className = 'capa';
-    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true"><h2>Cancelar la clase de este día</h2><p>${DIAS[diaSemana(ses.fecha)]} ${fFecha(ses.fecha)} · ${ses.clase.hora} ${esc(ses.clase.tipo)}. Solo este día: el horario fijo sigue igual. No admite reservas y no cuenta como dictada.${ses.ocupados ? ` <b>Hay ${ses.ocupados} anotados: avisales.</b>` : ''}</p>
+    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true"><h2>Cancelar la clase de este día</h2><p>${DIAS[diaSemana(ses.fecha)]} ${fFecha(ses.fecha)} · ${ses.clase.hora} ${esc(tituloClase(ses.clase))}. Solo este día: el horario fijo sigue igual. No admite reservas y no cuenta como dictada.${ses.ocupados ? ` <b>Hay ${ses.ocupados} anotados: avisales.</b>` : ''}</p>
       <div class="campo"><label for="cs-motivo">Motivo</label><input id="cs-motivo" type="text" maxlength="60" placeholder="Ej: Feriado"></div>
       <div class="botones"><button class="btn btn-sec" data-r="0">Volver</button><button class="btn btn-peligro" data-r="1">Cancelar la clase</button></div></div>`;
     capa.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b && e.target !== capa) return;
@@ -4964,7 +5059,7 @@ const ACCIONES_F3 = {
       { guardarExcepcion(ses.clase.id, ses.fecha, { cancelada: false, motivo: ses.ex.profeId ? ses.ex.motivo : '' }); render(); avisar('La clase se dicta normalmente.'); } },
   'cambiar-dia': () => {
     const ses = sesionVista(), d = obtenerDatos(), capa = document.createElement('div'); capa.className = 'capa';
-    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true"><h2>Cambios solo para este día</h2><p class="muted">${DIAS[diaSemana(ses.fecha)]} ${fFecha(ses.fecha)} · ${ses.clase.hora} ${esc(ses.clase.tipo)}. El horario fijo no cambia.</p>
+    capa.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true"><h2>Cambios solo para este día</h2><p class="muted">${DIAS[diaSemana(ses.fecha)]} ${fFecha(ses.fecha)} · ${ses.clase.hora} ${esc(tituloClase(ses.clase))}. El horario fijo no cambia.</p>
       <div class="campo"><label for="cd-profe">Profe de este día</label><select id="cd-profe">${d.profes.filter(p => p.activo && p.rol !== 'recepción').map(p => `<option value="${p.id}"${p.id === ses.profeId ? ' selected' : ''}>${esc(p.nombre)}${p.id === ses.clase.profeId ? ' (habitual)' : ''}</option>`).join('')}</select></div>
       <div class="campo"><label for="cd-cupo">Cupo de este día</label><input id="cd-cupo" type="number" min="1" max="100" inputmode="numeric" value="${ses.cupo}"><span class="ayuda">Habitual: ${ses.clase.cupo}. Hay ${ses.ocupados} anotados.</span><p class="error" id="cd-cupo-error"></p></div>
       <div class="botones"><button class="btn btn-sec" data-r="0">Cancelar</button><button class="btn btn-pri" data-r="1">Guardar</button></div></div>`;
@@ -4997,7 +5092,7 @@ const ACCIONES_F3 = {
       else if (!c.activa) avisar('La clase ya está inactiva y tiene historia: se conserva.');
       return;
     }
-    if (await confirmar({ titulo: 'Eliminar clase', texto: `¿Eliminar ${esc(c.tipo)} de los ${DIAS[c.dia].toLowerCase()} a las ${c.hora}?`, ok: 'Eliminar', peligro: true }))
+    if (await confirmar({ titulo: 'Eliminar clase', texto: `¿Eliminar ${esc(tituloClase(c))} de los ${DIAS[c.dia].toLowerCase()} a las ${c.hora}?`, ok: 'Eliminar', peligro: true }))
       { d.clases = d.clases.filter(x => x.id !== c.id); d.excepciones = d.excepciones.filter(e => e.claseId !== c.id); guardarDatos(d); avisar('Clase eliminada.'); estadoClases.tab = 'plantilla'; ir('clases'); }
   },
   'ck-clase': b => { vista = { ...vista, claseId: b.dataset.id }; render(); animarEntrada(app.querySelector('.ck-lista')); },
@@ -5005,7 +5100,7 @@ const ACCIONES_F3 = {
   'ck-cerrar': async () => {
     const ses = sesion(buscarPorId('clases', vista.claseId || claseDelMomento().clase.id), hoyISO()), faltan = ses.reservas.filter(r => r.estado === 'reservada').length;
     if (ses.cerrada) return;
-    if (!(await confirmar({ titulo: 'Cerrar la lista', texto: `${ses.clase.hora} · ${esc(ses.clase.tipo)}: vinieron ${ses.vinieron} de ${ses.ocupados}.${faltan ? ` ${faltan === 1 ? 'El que no marcaste queda' : `Los ${faltan} que no marcaste quedan`} como ausente${faltan === 1 ? '' : 's'}.` : ''} Después ya no se puede modificar.`, ok: 'Cerrar lista' }))) return;
+    if (!(await confirmar({ titulo: 'Cerrar la lista', texto: `${ses.clase.hora} · ${esc(tituloClase(ses.clase))}: vinieron ${ses.vinieron} de ${ses.ocupados}.${faltan ? ` ${faltan === 1 ? 'El que no marcaste queda' : `Los ${faltan} que no marcaste quedan`} como ausente${faltan === 1 ? '' : 's'}.` : ''} Después ya no se puede modificar.`, ok: 'Cerrar lista' }))) return;
     const d = obtenerDatos(), u = staffActual(), t = new Date();
     d.reservas.forEach(r => { if (r.claseId === ses.clase.id && r.fecha === ses.fecha && r.estado === 'reservada') r.estado = 'ausente'; });
     guardarDatos(d);
@@ -5121,10 +5216,10 @@ Object.assign(VISTAS, {
           <div class="dato"><p class="eyebrow">Clases que cubrió otro</p><b>${reemplazado}</b></div></div>
         <div class="acciones"><button class="btn btn-sec" data-act="editar-profe">${ic('editar')}Editar</button>${p.activo ? `<button class="btn btn-peligro" data-act="baja-profe">${ic('cruz')}Dar de baja</button>` : `<button class="btn btn-sec" data-act="alta-profe">${ic('ok')}Reactivar</button>`}</div>
         <h2>Clases asignadas</h2>
-        <div class="renglones">${asign.map(c => `<button class="renglon plantilla" data-act="editar-clase" data-id="${c.id}" style="--tipo:${colorTipo(c.tipo)}"><span class="izq"><b>${DIAS[c.dia]} ${c.hora}–${finClase(c.hora, c.duracion)}</b><small class="muted">${esc(c.tipo)} · cupo ${c.cupo}</small></span><span class="der">${ic('editar')}</span></button>`).join('') || '<p class="vacio" style="border:0">No tiene clases fijas asignadas.</p>'}</div>
+        <div class="renglones">${asign.map(c => `<button class="renglon plantilla" data-act="editar-clase" data-id="${c.id}" style="--tipo:${colorTipo(c.tipo)}"><span class="izq"><b>${DIAS[c.dia]} ${c.hora}–${finClase(c.hora, c.duracion)}</b><small class="muted">${esc(tituloClase(c))} · cupo ${c.cupo}</small></span><span class="der">${ic('editar')}</span></button>`).join('') || '<p class="vacio" style="border:0">No tiene clases fijas asignadas.</p>'}</div>
         <h2>Dictadas en ${mes} (${dict.length})</h2>
         <p class="muted" style="margin:0">Cuentan las clases no canceladas que ya empezaron, incluidas las que dio como suplente.</p>
-        <div class="renglones">${[...dict].reverse().map(s => `<button class="renglon plantilla" data-act="ver-sesion" data-clase="${s.clase.id}" data-fecha="${s.fecha}" style="--tipo:${colorTipo(s.clase.tipo)}"><span class="izq"><b>${DIAS[diaSemana(s.fecha)]} ${fFecha(s.fecha)} · ${s.clase.hora}</b><small class="muted">${esc(s.clase.tipo)}${s.suplente ? ' · como suplente' : ''}</small></span><span class="der muted">${s.vinieron} vinieron</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no dictó clases este mes.</p>'}</div></section>`;
+        <div class="renglones">${[...dict].reverse().map(s => `<button class="renglon plantilla" data-act="ver-sesion" data-clase="${s.clase.id}" data-fecha="${s.fecha}" style="--tipo:${colorTipo(s.clase.tipo)}"><span class="izq"><b>${DIAS[diaSemana(s.fecha)]} ${fFecha(s.fecha)} · ${s.clase.hora}</b><small class="muted">${esc(tituloClase(s.clase))}${s.suplente ? ' · como suplente' : ''}</small></span><span class="der muted">${s.vinieron} vinieron</span></button>`).join('') || '<p class="vacio" style="border:0">Todavía no dictó clases este mes.</p>'}</div></section>`;
     }
   },
   profeForm: {
@@ -5166,7 +5261,7 @@ Object.assign(VISTAS, {
           <div class="bloque"><h2>No renovaron este mes</h2><p class="muted" style="margin:0">Les venció la cuota en ${MESES[deISO(hoy).getMonth()]} y todavía no volvieron a pagar.</p>${mini(vencidos.filter(x => x.e.vence >= ini), x => `venció ${fFecha(x.e.vence)}`)}</div>
           <div class="bloque"><h2>En riesgo: no vienen hace más de ${N} días</h2><p class="muted" style="margin:0">Socios activos que no pasaron por el box. Buen momento para escribirles.</p>${mini(inactivos, x => x.hace === null ? 'nunca vino' : `hace ${x.hace} d`)}</div>
           <div class="bloque ancho-total"><h2>Ocupación promedio por clase</h2><p class="muted" style="margin:0">Asistentes sobre el cupo, en las últimas 4 semanas.</p>
-            <div class="barras">${ocup.map(({ c, o }) => `<button class="barra-fila clic" data-act="ver-clase-panel" data-id="${c.id}" style="--tipo:${colorTipo(c.tipo)}"><span><b>${DIAS_CORTO[c.dia]} ${c.hora}</b> <span class="muted">${esc(c.tipo)}</span></span><div class="barra tipo"><i style="width:${o.pct}%"></i></div><b>${o.pct}%</b></button>`).join('') || '<p class="muted">Todavía no hay clases terminadas para calcular.</p>'}</div></div>
+            <div class="barras">${ocup.map(({ c, o }) => `<button class="barra-fila clic" data-act="ver-clase-panel" data-id="${c.id}" style="--tipo:${colorTipo(c.tipo)}"><span><b>${DIAS_CORTO[c.dia]} ${c.hora}</b> <span class="muted">${esc(tituloClase(c))}</span></span><div class="barra tipo"><i style="width:${o.pct}%"></i></div><b>${o.pct}%</b></button>`).join('') || '<p class="muted">Todavía no hay clases terminadas para calcular.</p>'}</div></div>
         </div></section>`;
     }
   }
@@ -5355,8 +5450,12 @@ function extrasEjemplo(base, sede) {
    REGLAS DE LOS MÓDULOS NUEVOS (se calculan, no se guardan)
    ===================================================================== */
 const mesDesplazado = (ini, n) => { const [a, m] = ini.split('-').map(Number); return aISO(new Date(a, m - 1 + n, 1)); };
-const finMes = ini => sumarDias(mesDesplazado(ini, 1), -1);
-const mesTexto = ini => `${MESES_CAP[deISO(ini).getMonth()]} ${ini.slice(0, 4)}`;
+/* Un período es un mes ('AAAA-MM-01') o un año entero ('AAAA', pedido de Thomas 06/12/2026). */
+const esAnio = p => /^\d{4}$/.test(p);
+const finMes = ini => esAnio(ini) ? ini + '-12-31' : sumarDias(mesDesplazado(ini, 1), -1);
+const mesTexto = ini => esAnio(ini) ? `Año ${ini}` : `${MESES_CAP[deISO(ini).getMonth()]} ${ini.slice(0, 4)}`;
+const nombrePeriodo = ini => esAnio(ini) ? ini : MESES[deISO(ini).getMonth()];
+const mesesDelAnio = a => Array.from({ length: 12 }, (_, i) => `${a}-${pad(i + 1)}-01`);
 const wodDe = (fecha, d = obtenerDatos()) => d.wods.find(w => w.fecha === fecha) || null;
 function totalesKiosco(desde, hasta, d = obtenerDatos()) {
   const t = { total: 0, cant: 0, unidades: 0 }; Object.keys(MEDIOS).forEach(m => t[m] = 0);
@@ -5403,7 +5502,7 @@ const estadoHub = { sede: '' };
 function tarjetaSedePublica(s) {
   const d = obtenerDatos(s.id), hoy = hoyISO(), ses = sesionesDelDia(hoy, d).filter(x => !x.cancelada), wod = wodDe(hoy, d);
   const horarios = [...new Set(d.clases.filter(c => c.activa).map(c => c.hora))].sort();
-  return `<article class="sede-card" style="--sede:${s.color}"><div class="sede-cab"><p class="eyebrow">Sede</p><h3>${esc(s.nombre)}</h3><span class="muted">${esc(s.direccion)}</span></div>
+  return `<article class="sede-card" style="--sede:${s.color}"><div class="sede-cab"><p class="eyebrow">Sede</p><h3>${esc(s.nombre)}</h3><span class="muted">${esc(s.direccion)}</span>${contactoSede(s)}</div>
     <div class="sede-dato"><span class="eyebrow">Hoy</span><b>${ses.length ? ses.map(x => x.clase.hora).join(' · ') : 'Sin clases'}</b></div>
     <div class="sede-dato"><span class="eyebrow">WOD de hoy</span><b>${wod ? esc(wod.titulo) : 'Se publica más tarde'}</b></div>
     <div class="sede-dato"><span class="eyebrow">Horarios de la semana</span><span class="muted">${horarios.join(' · ')}</span></div>
@@ -5412,9 +5511,9 @@ function tarjetaSedePublica(s) {
 Object.assign(VISTAS, {
   hub: { html: () => { const g = general();
     return `<div class="hub"><header class="barra"><div class="barra-in"><span class="marca">${logo('chico')}<span class="marca-nombre">${esc(g.nombre)}</span></span>
-        <nav><a class="btn btn-sec btn-chico" href="${URL_APP}"${DESTINO_LINK}>${ic('celu')}<span class="txt">App</span></a><button class="btn btn-sec btn-chico" data-ir="staff">${ic('staff')}Staff</button></nav></div></header>
+        <nav><button class="btn btn-sec btn-chico" data-act="pase-abrir">${ic('pase')}<span class="txt">GYM pass</span></button><a class="btn btn-sec btn-chico" href="${URL_APP}"${DESTINO_LINK}>${ic('celu')}<span class="txt">App</span></a><button class="btn btn-sec btn-chico" data-ir="staff">${ic('staff')}Staff</button></nav></div></header>
       <section class="hub-hero">${logo('grande')}<span class="franja"></span><h1>${esc(g.nombre)}</h1><p class="hub-lema">CrossFit en ${SEDES.map(s => esc(s.corto)).join(' y ')}. Elegí tu sede y sumate.</p>
-        <div class="hub-acciones"><button class="btn btn-pri" data-act="hub-registro">${ic('interesados')}Quiero entrenar</button><a class="btn btn-sec" href="${URL_APP}"${DESTINO_LINK}>${ic('celu')}Ya soy alumno</a></div></section>
+        <div class="hub-acciones"><button class="btn btn-pri" data-act="pase-abrir">${ic('pase')}GYM pass</button><button class="btn btn-pri" data-act="hub-registro">${ic('interesados')}Quiero entrenar</button><a class="btn btn-sec" href="${URL_APP}"${DESTINO_LINK}>${ic('celu')}Ya soy alumno</a></div></section>
       <section class="wrap"><div><p class="eyebrow">Dos sedes, el mismo equipo</p><h2 class="h-grande">Nuestras sedes</h2></div>
         <div class="sedes-grid">${SEDES.map(tarjetaSedePublica).join('')}</div>
         <div><p class="eyebrow">Es fácil</p><h2 class="h-grande">Cómo empezar</h2></div>
@@ -5433,11 +5532,15 @@ Object.assign(VISTAS, {
           <h2 class="seccion">2 · Tus datos</h2>
           ${campoTexto('r-nombre', 'Nombre *', '', 'autocomplete="given-name"')}${campoTexto('r-apellido', 'Apellido *', '', 'autocomplete="family-name"')}
           ${campoTexto('r-dni', 'DNI *', '', 'inputmode="numeric" maxlength="10"')}${campoTexto('r-tel', 'Celular (WhatsApp) *', '', 'inputmode="tel" autocomplete="tel" placeholder="Ej: 11-5555-1234"')}
-          <div class="campo completo"><label for="r-email">Email (opcional)</label><input id="r-email" type="email" autocomplete="email"><p class="error" id="r-email-error"></p></div>
+          <div class="campo completo"><label for="r-email">Email *</label><input id="r-email" type="email" autocomplete="email" placeholder="nombre@gmail.com"><p class="error" id="r-email-error"></p></div>
           <h2 class="seccion">3 · Contanos un poco</h2>
           <div class="campo"><label for="r-exp">¿Hiciste CrossFit antes?</label><select id="r-exp"><option>Nunca</option><option>Un poco</option><option>Sí, vengo de otro box</option></select></div>
           <div class="campo"><label for="r-obj">¿Qué buscás?</label><select id="r-obj"><option>Ponerme en forma</option><option>Bajar de peso</option><option>Ganar fuerza</option><option>Competir</option><option>Otro</option></select></div>
           <div class="campo"><label for="r-hor">¿En qué horario te queda mejor?</label><select id="r-hor"><option>Mañana</option><option>Mediodía</option><option>Tarde-noche</option></select></div>
+          <h2 class="seccion">4 · Declaración jurada *</h2>
+          <div class="campo completo">${htmlDeslinde()}</div>
+          <div class="campo completo"><label class="opcion"><input type="checkbox" id="r-dj"><span>Leí la declaración jurada y el deslinde de responsabilidad, y los acepto.</span></label><p class="error" id="r-dj-error"></p></div>
+          <div class="campo completo"><label for="r-firma">Firma: escribí tu nombre y apellido *</label><input id="r-firma" type="text" autocomplete="off"><p class="error" id="r-firma-error"></p></div>
           <div class="campo completo"><label class="opcion"><input type="checkbox" id="r-ok"><span>Acepto que ${esc(general().nombre)} guarde estos datos para contactarme. <small class="muted">(Política de privacidad: a redactar antes de la versión real.)</small></span></label><p class="error" id="r-ok-error"></p></div>
           <div class="form-acciones completo"><button class="btn btn-pri ancho">${ic('ok')}Anotarme</button></div></form></section>`;
     },
@@ -5454,7 +5557,7 @@ Object.assign(VISTAS, {
         cuerpo = `<div class="celu"><div class="celu-in"><p class="eyebrow">${esc(nombreCompleto(sede))}</p><h2>Hola, ${esc(s.nombre)}</h2>
           <div class="celu-card"><span class="eyebrow">Mi cuota</span><div class="resumen-linea">${insignia(e.clave)}</div><b class="num">${e.vence ? 'Vence el ' + fFecha(e.vence) : 'Sin pagos registrados'}</b><span>${textoDias(e)}</span></div>
           <div class="celu-card"><span class="eyebrow">WOD de hoy</span>${wod ? `<b>${esc(wod.titulo)}</b>${wod.bloques.map(b => `<div class="wod-b"><span class="tag">${esc(b.tipo)}</span><pre>${esc(b.texto)}</pre></div>`).join('')}` : '<span class="muted">Todavía no se publicó.</span>'}</div>
-          <div class="celu-card"><span class="eyebrow">Mis próximas clases</span>${prox.length ? prox.map(r => { const c = d.clases.find(x => x.id === r.claseId); return `<span>${DIAS_CORTO[diaSemana(r.fecha)]} ${fFecha(r.fecha).slice(0, 5)} · ${c ? c.hora + ' ' + esc(c.tipo) : ''}</span>`; }).join('') : '<span class="muted">No tenés clases reservadas.</span>'}</div>
+          <div class="celu-card"><span class="eyebrow">Mis próximas clases</span>${prox.length ? prox.map(r => { const c = d.clases.find(x => x.id === r.claseId); return `<span>${DIAS_CORTO[diaSemana(r.fecha)]} ${fFecha(r.fecha).slice(0, 5)} · ${c ? c.hora + ' ' + esc(tituloClase(c)) : ''}</span>`; }).join('') : '<span class="muted">No tenés clases reservadas.</span>'}</div>
           <button class="btn btn-sec ancho" aria-disabled="true" data-act="pronto-alumno">Reservar clase · próximamente</button></div></div>`;
       } else if (dni) cuerpo = `<div class="alerta aviso">${ic('info')}<span>No encontramos un alumno con ese DNI en ${esc(nombreSede(sede))}. Si recién te anotaste, todavía no te pasaron a socio.</span></div>`;
       return `<section class="wrap estrecho">${volver('hub', 'Volver al inicio')}<div><p class="eyebrow">App de alumnos · vista previa</p><h1>Ya soy alumno</h1>
@@ -5477,7 +5580,7 @@ Object.assign(VISTAS, {
       <div class="mini-kpis"><span><b>${e.activos}</b>activos</span><span class="${e.vencidos ? 't-vencido' : ''}"><b>${e.vencidos}</b>vencidos</span><span><b>${fPesos(e.entro)}</b>entró en ${MESES[deISO(ini).getMonth()]}</span>${e.nuevos ? `<span class="t-porvencer"><b>${e.nuevos}</b>interesados nuevos</span>` : ''}</div>
       <span class="sede-ir">Gestionar ${esc(s.corto)} ${ic('flecha')}</span></button>`;
     return `<section class="wrap"><div><p class="eyebrow">Staff · ${esc(general().nombre)}</p><h1>¿Dónde entrás?</h1><p class="muted" style="margin:6px 0 0">Cada sede tiene sus propios socios, planes, clases, caja y kiosco. Lo único compartido es la marca y la clave.</p></div>
-      ${MIAS.length ? '' : `<div class="alerta aviso">${ic('info')}<span>Todavía no tenés una sede asignada. Pedile a un jefe que te asigne Morón o Haedo desde Usuarios.</span></div>`}
+      ${MIAS.length ? '' : `<div class="alerta aviso">${ic('info')}<span>Todavía no tenés una sede asignada. Pedile al head coach que te asigne Morón o Haedo desde Usuarios.</span></div>`}
       <div class="sedes-grid">${MIAS.map((s, i) => tarjeta(s, tot[i])).join('')}</div>
       ${MIAS.length < SEDES.length ? '' : `<button class="combo-card" data-ir="combinado"><span class="combo-ic">${ic('comparar')}</span><span><p class="eyebrow">Solo mirar</p><b>Estadísticas de las dos sedes</b><span class="muted">${tot.reduce((a, e) => a + e.activos, 0)} activos en total · ${fPesos(tot.reduce((a, e) => a + e.entro, 0))} entraron este mes</span></span>${ic('flecha')}</button>`}
       ${(yo => veUsuarios(yo) ? `<button class="combo-card" data-ir="usuarios"><span class="combo-ic">${ic('usuarios')}</span><span><p class="eyebrow">Entrás como ${RANGOS[yo.rango].t}</p><b>Usuarios y rangos</b><span class="muted">${obtenerUsuarios().length} perfiles · ${obtenerUsuarios().filter(u => entraAGestion(u)).length} con acceso a la gestión</span></span>${ic('flecha')}</button>` : '')(staffActual())}</section>`; } },
@@ -5508,6 +5611,7 @@ Object.assign(VISTAS, {
         <div class="bloque"><h2>Lo que entró por mes</h2><p class="muted" style="margin:0">Cuotas + kiosco, últimos 6 meses. Pasá el mouse o tocá una barra para ver el monto.</p>
           <div class="col-chart" role="img" aria-label="Ingresos por mes y por sede">${meses.map((m, j) => `<div class="col-mes"><div class="col-par">${SEDES.map((s, i) => `<span class="col" style="height:${Math.max(2, Math.round(serie[j][i] / maxS * 100))}%;background:${s.color}" title="${esc(s.nombre)} · ${mesTexto(m)}: ${fPesos(serie[j][i])}" tabindex="0"></span>`).join('')}</div><small>${MESES_CAP[deISO(m).getMonth()].slice(0, 3)}</small></div>`).join('')}</div>
           <details class="tabla-datos"><summary>Ver como tabla</summary><table><thead><tr><th>Mes</th>${SEDES.map(s => `<th>${esc(s.corto)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${meses.map((m, j) => `<tr><td>${mesTexto(m)}</td>${serie[j].map(v => `<td>${fPesos(v)}</td>`).join('')}<td>${fPesos(serie[j].reduce((a, b) => a + b, 0))}</td></tr>`).join('')}</tbody></table></details></div>
+        ${vistaAnioJuntas(E.mes.slice(0, 4))}
         <div class="sedes-grid">${SEDES.map(s => `<button class="btn btn-sec" data-act="entrar-sede" data-sede="${s.id}">Entrar a ${esc(s.nombre)} ${ic('flecha')}</button>`).join('')}</div></section>`;
     }
   }
@@ -5523,12 +5627,13 @@ function enviarRegistro() {
   if (!dni) err['r-dni'] = 'Completá tu DNI.'; else if (dni.length < 7 || dni.length > 8) err['r-dni'] = 'El DNI tiene 7 u 8 números.';
   else if (sede && obtenerDatos(sede).socios.some(s => s.dni === dni)) err['r-dni'] = 'Ya sos socio de esta sede: entrá con “Ya soy alumno”.';
   if (!tel) err['r-tel'] = 'Completá tu celular.'; else if (!normalizarTel(tel)) err['r-tel'] = 'Poné código de área y número (ej. 11 5555-1234).';
-  if (v('r-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('r-email'))) err['r-email'] = 'El email no parece válido.';
+  if (!v('r-email')) err['r-email'] = 'Completá tu email.'; else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('r-email'))) err['r-email'] = 'El email no parece válido.';
+  const firma = validarDeslinde('r-dj', 'r-firma', v('r-nombre'), v('r-apellido'), err);
   if (!document.getElementById('r-ok').checked) err['r-ok'] = 'Necesitamos tu OK para guardar los datos.';
-  ['r-sede', 'r-nombre', 'r-apellido', 'r-dni', 'r-tel', 'r-email', 'r-ok'].forEach(k => { const e = document.getElementById(k + '-error'); if (e) e.textContent = err[k] || ''; (document.getElementById(k)?.closest('.campo') || e?.closest('.campo'))?.classList.toggle('invalido', !!err[k]); });
+  ['r-sede', 'r-nombre', 'r-apellido', 'r-dni', 'r-tel', 'r-email', 'r-dj', 'r-firma', 'r-ok'].forEach(k => { const e = document.getElementById(k + '-error'); if (e) e.textContent = err[k] || ''; (document.getElementById(k)?.closest('.campo') || e?.closest('.campo'))?.classList.toggle('invalido', !!err[k]); });
   const primero = Object.keys(err)[0]; if (primero) return (document.getElementById(primero) || f.querySelector('[name=sede]'))?.focus();
   const d = obtenerDatos(sede), previo = d.interesados.find(x => x.dni === dni && x.estado !== 'convertido');
-  const datos = { nombre: v('r-nombre'), apellido: v('r-apellido'), dni, tel, email: v('r-email'), experiencia: v('r-exp'), objetivo: v('r-obj'), horario: v('r-hor'), fecha: hoyISO(), origen: 'Web' };
+  const datos = { nombre: v('r-nombre'), apellido: v('r-apellido'), dni, tel, email: v('r-email'), experiencia: v('r-exp'), objetivo: v('r-obj'), horario: v('r-hor'), fecha: hoyISO(), origen: 'Web', deslinde: datosDeslinde(firma) };
   if (previo) Object.assign(previo, datos, { estado: previo.estado === 'descartado' ? 'nuevo' : previo.estado });
   else d.interesados.push({ id: nuevoId(), creado: Date.now(), estado: 'nuevo', nota: '', ...datos });
   guardarDatos(d); estadoHub.sede = sede; ir('registro', { listo: sede, nombre: datos.nombre });
@@ -5645,7 +5750,7 @@ Object.assign(VISTAS, {
         const activos = d.productos.filter(p => p.activo), total = totalTicket(d);
         cuerpo = `<div class="kiosco"><div><p class="muted" style="margin:0 0 10px">Tocá un producto para sumarlo. Cuando esté todo, elegí cómo paga y tocá Cobrar.</p>
           <div class="prod-grid">${activos.map(p => { const n = ticket.find(x => x.productoId === p.id)?.cant || 0, sin = p.stock != null && p.stock - n <= 0;
-            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Los carga un jefe en Productos y stock.</p>'}</div></div>
+            return `<button class="prod${sin ? ' sin' : ''}" style="--c:${p.color}" data-act="k-sumar" data-id="${p.id}"${sin ? ' aria-disabled="true"' : ''}><span class="prod-ini" aria-hidden="true">${iniciales(p.nombre)}</span><b>${esc(p.nombre)}</b><span class="monto">${fPesos(p.precio)}</span>${p.stock != null ? `<small class="${p.stock - n <= 3 ? 't-porvencer' : 'muted'}">${sin ? 'Sin stock' : `Quedan ${p.stock - n}`}</small>` : ''}${n ? `<span class="prod-n">${n}</span>` : ''}</button>`; }).join('') || '<p class="vacio">No hay productos. Los carga el head coach en Productos y stock.</p>'}</div></div>
           <aside class="ticket" aria-live="polite"><h2>Esta venta</h2>${ticket.length ? `<div class="ticket-items">${ticket.map(x => { const p = d.productos.find(y => y.id === x.productoId); return p ? `<div class="ticket-it"><span><b>${esc(p.nombre)}</b><small class="muted">${fPesos(p.precio)} c/u</small></span><span class="cant"><button class="btn btn-sec btn-chico" data-act="k-menos" data-id="${p.id}" aria-label="Uno menos">${ic('menos')}</button><b class="num">${x.cant}</b><button class="btn btn-sec btn-chico" data-act="k-sumar" data-id="${p.id}" aria-label="Uno más">${ic('mas')}</button></span></div>` : ''; }).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no sumaste nada.</p>'}
             <div class="ticket-total"><span>Total</span><b>${fPesos(total)}</b></div>
             <div class="a-nombre"><span class="eyebrow">Vende</span><b>${esc(staffActual() ? nombreUsuario(staffActual()) : '')}</b></div>
@@ -5695,7 +5800,7 @@ Object.assign(VISTAS, {
       const d = obtenerDatos(), hoy = hoyISO(), E = estadoCaja; if (!E.mes) E.mes = inicioMes(hoy);
       const ini = E.mes, fin = finMes(ini), hasta = fin < hoy ? fin : hoy, r = resumenCaja(ini, hasta, d), esActual = ini === inicioMes(hoy);
       const cats = Object.entries(r.gastos.porCat).sort((a, b) => b[1] - a[1]), maxCat = Math.max(1, ...cats.map(c => c[1]));
-      const meses = [5, 4, 3, 2, 1, 0].map(n => mesDesplazado(ini, -n)), serie = meses.map(m => { const h = finMes(m) < hoy ? finMes(m) : hoy; return m > hoy ? { entro: 0, salio: 0 } : resumenCaja(m, h, d); }), maxS = Math.max(1, ...serie.flatMap(s => [s.entro, s.salio]));
+      const meses = esAnio(ini) ? mesesDelAnio(ini) : [5, 4, 3, 2, 1, 0].map(n => mesDesplazado(ini, -n)), serie = meses.map(m => { const h = finMes(m) < hoy ? finMes(m) : hoy; return m > hoy ? { entro: 0, salio: 0 } : resumenCaja(m, h, d); }), maxS = Math.max(1, ...serie.flatMap(s => [s.entro, s.salio]));
       // Movimientos: cuotas una por una, kiosco agrupado por día, gastos uno por uno
       const movs = [];
       if (E.filtro !== 'salio') {
@@ -5721,7 +5826,7 @@ Object.assign(VISTAS, {
           <div class="bloque ancho-total"><h2>Últimos 6 meses</h2><div class="leyenda"><span><i style="background:${C_ENTRO}"></i>Entró</span><span><i style="background:${C_SALIO}"></i>Salió</span></div>
             <div class="col-chart" role="img" aria-label="Entró y salió por mes">${meses.map((m, j) => `<div class="col-mes${m === ini ? ' actual' : ''}"><div class="col-par"><span class="col" style="height:${Math.max(2, Math.round(serie[j].entro / maxS * 100))}%;background:${C_ENTRO}" title="Entró en ${mesTexto(m)}: ${fPesos(serie[j].entro)}" tabindex="0"></span><span class="col" style="height:${Math.max(2, Math.round(serie[j].salio / maxS * 100))}%;background:${C_SALIO}" title="Salió en ${mesTexto(m)}: ${fPesos(serie[j].salio)}" tabindex="0"></span></div><small>${MESES_CAP[deISO(m).getMonth()].slice(0, 3)}</small></div>`).join('')}</div>
             <details class="tabla-datos"><summary>Ver como tabla</summary><table><thead><tr><th>Mes</th><th>Entró</th><th>Salió</th><th>Resultado</th></tr></thead><tbody>${meses.map((m, j) => `<tr><td>${mesTexto(m)}</td><td>${fPesos(serie[j].entro)}</td><td>${fPesos(serie[j].salio)}</td><td>${fPesos(serie[j].entro - serie[j].salio)}</td></tr>`).join('')}</tbody></table></details></div></div>
-        <h2>Detalle de ${MESES[deISO(ini).getMonth()]}: todos los movimientos</h2>
+        <h2>Detalle de ${nombrePeriodo(ini)}: todos los movimientos</h2>
         <div class="chips">${filtros.map(([k, t]) => `<button class="chip" aria-pressed="${E.filtro === k}" data-act="caja-filtro" data-f="${k}">${t}</button>`).join('')}</div>
         ${[[false, 'Cuotas', 'Cuotas cobradas y gastos del box', 'No hay cuotas ni gastos en este mes.'], [true, 'Kiosco', 'Ventas del kiosco y compras para el kiosco', 'No hay movimientos del kiosco en este mes.']].map(([k, tit, sub, vacio]) => {
           const ls = movs.filter(m => m.kiosco === k), en = ls.filter(m => m.tipo === 'entro' && !m.anulado).reduce((t, m) => t + m.monto, 0), sa = ls.filter(m => m.tipo === 'salio' && !m.anulado).reduce((t, m) => t + m.monto, 0);
@@ -5766,7 +5871,7 @@ Object.assign(VISTAS, {
         <div class="chips">${['abiertos', ...Object.keys(ESTADOS_INT), 'todos'].map(k => `<button class="chip" aria-pressed="${E.filtro === k}" data-act="int-filtro" data-f="${k}">${k === 'abiertos' ? 'Para seguir' : k === 'todos' ? 'Todos' : ESTADOS_INT[k]}<span class="n">${cuenta(k)}</span></button>`).join('')}</div>
         <div class="int-lista">${lista.map(x => { const n = normalizarTel(x.tel), msg = `Hola ${x.nombre}, te escribimos de ${nombreCompleto()}. Vimos que te anotaste para entrenar con nosotros. ¿Querés venir a una clase de prueba? Tenemos horarios a la ${String(x.horario || '').toLowerCase()}.`;
           return `<article class="int-card est-${x.estado}"><div class="int-cab"><div><b>${esc(x.nombre)} ${esc(x.apellido)}</b><small class="muted">Se anotó ${haceTxt(x.fecha)} · ${fFecha(x.fecha)} · ${esc(x.origen || 'Web')}</small></div><span class="tag tag-int">${ESTADOS_INT[x.estado]}</span></div>
-            <div class="resumen-linea"><span>Busca: <b>${esc(x.objetivo || '—')}</b></span><span>Experiencia: <b>${esc(x.experiencia || '—')}</b></span><span>Horario: <b>${esc(x.horario || '—')}</b></span><span>Cel: <b>${esc(x.tel)}</b></span></div>
+            <div class="resumen-linea"><span>Busca: <b>${esc(x.objetivo || '—')}</b></span><span>Experiencia: <b>${esc(x.experiencia || '—')}</b></span><span>Horario: <b>${esc(x.horario || '—')}</b></span><span>Cel: <b>${esc(x.tel)}</b></span>${x.deslinde ? '<span>Declaración jurada: <b>firmada</b></span>' : ''}</div>
             <div class="acciones">${n ? `<a class="btn btn-wa btn-chico" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-act="int-wa" data-id="${x.id}">${ic('wa')}WhatsApp</a>` : ''}
               <label class="sel-chico"><span class="sr">Estado</span><select data-int-estado="${x.id}" aria-label="Estado de ${esc(x.nombre)}">${Object.entries(ESTADOS_INT).filter(([k]) => k !== 'convertido' || x.estado === 'convertido').map(([k, t]) => `<option value="${k}"${k === x.estado ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
               ${x.estado === 'convertido' ? (x.socioId ? `<button class="btn btn-sec btn-chico" data-socio="${x.socioId}">Ver socio</button>` : '') : `<button class="btn btn-pri btn-chico" data-act="int-socio" data-id="${x.id}">${ic('ok')}Pasar a socio</button>`}</div></article>`; }).join('') || `<p class="vacio">${E.filtro === 'abiertos' ? 'No hay interesados para seguir. Cuando alguien se anote desde la página, aparece acá.' : 'No hay interesados en este estado.'}</p>`}</div></section>`;
@@ -5807,7 +5912,7 @@ const ACCIONES_SEDES = {
   /* Kiosco */
   'k-tab': b => { estadoKiosco.tab = b.dataset.t; render(); animarEntrada(app.querySelector('.cl-cuerpo')); },
   'k-sumar': b => { const p = obtenerDatos().productos.find(x => x.id === b.dataset.id); if (!p) return; const it = ticket.find(x => x.productoId === p.id), n = it?.cant || 0;
-    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. Un jefe lo actualiza en Productos y stock.`);
+    if (p.stock != null && n >= p.stock) return avisar(`No queda más stock de ${p.nombre}. El head coach lo actualiza en Productos y stock.`);
     if (it) it.cant++; else ticket.push({ productoId: p.id, cant: 1 }); render(); },
   'k-menos': b => { const it = ticket.find(x => x.productoId === b.dataset.id); if (!it) return; it.cant--; if (!it.cant) ticket = ticket.filter(x => x !== it); render(); },
   'k-vaciar': () => { ticket = []; render(); },
@@ -5822,7 +5927,8 @@ const ACCIONES_SEDES = {
   'k-anular': async b => { const d = obtenerDatos(), v = d.ventas.find(x => x.id === b.dataset.id);
     if (await confirmar({ titulo: 'Anular venta', texto: `¿Anular la venta de las ${v.hora} (${fPesos(v.total)})? Vuelve el stock y deja de contar en la caja.`, ok: 'Anular', peligro: true }))
       { v.anulada = true; v.items.forEach(i => { const p = d.productos.find(y => y.id === i.productoId); if (p && p.stock != null) p.stock += i.cant; }); guardarDatos(d); render(); avisar('Venta anulada.'); } },
-  'k-producto': b => nivel(staffActual()) >= 2 ? formProducto(b.dataset.id) : avisar('Los productos y el stock los manejan los jefes.'),
+  'cobrar-mp': () => dialogo(`<h2>Cobrar con Mercado Pago</h2><p>Muy pronto vas a poder cobrar con Mercado Pago desde acá, y el pago se va a registrar solo.</p><p class="muted">Por ahora registralo con efectivo, transferencia u otro.</p><div class="botones"><button class="btn btn-pri" data-x="cerrar">Entendido</button></div>`, () => {}),
+  'k-producto': b => nivel(staffActual()) >= 2 ? formProducto(b.dataset.id) : avisar('Los productos y el stock los maneja el head coach.'),
   /* Caja */
   'caja-mes': b => { const m = mesDesplazado(estadoCaja.mes, +b.dataset.n); if (m > inicioMes()) return; estadoCaja.mes = m; render(); animarEntrada(app.querySelector('main')); },
   'caja-filtro': b => { estadoCaja.filtro = b.dataset.f; render(); },
@@ -5859,7 +5965,8 @@ const ACCIONES = {
     if (v.alta && v.alta > hoy) extra.alta = 'La fecha de alta no puede ser futura.';
     if (!validarFormulario(form, CAMPOS_SOCIO, v, extra)) return;
     if (vista.id) { guardarRegistro('socios', { id: vista.id, ...v }); avisar('Cambios guardados.'); ir('ficha', { id: vista.id }); }
-    else { const id = nuevoId(); guardarRegistro('socios', { id, ...v, situacion: 'activo', creado: Date.now() });
+    else { const id = nuevoId(), lead = vista.lead && obtenerDatos().interesados.find(x => x.id === vista.lead);
+      guardarRegistro('socios', { id, ...v, situacion: 'activo', creado: Date.now(), ...(lead?.deslinde ? { deslinde: lead.deslinde } : {}) });
       if (vista.lead) guardarRegistro('interesados', { id: vista.lead, estado: 'convertido', socioId: id });
       avisar(vista.lead ? 'Ya es socio. Ahora podés registrarle el primer pago.' : 'Socio creado.'); ir('ficha', { id }); }
   },
@@ -5897,7 +6004,7 @@ const ACCIONES = {
     if (e1 || e2) return; guardarConfig({ clave: a }); render(); avisar('Contraseña cambiada.');
   },
   'guardar-autos': async () => {
-    if (nivel(staffActual()) < 2) return avisar('Solo jefes y rangos superiores.');
+    if (nivel(staffActual()) < 2) return avisar('Solo el head coach.');
     const v = Object.fromEntries([...document.querySelectorAll('[name=cfg-auto]')].map(x => [x.value, x.checked])), apaga = Object.entries(v).filter(([k, on]) => !on && obtenerDatos().config[k] !== false);
     if (apaga.length && !(await confirmar({ titulo: '¿Apagar avisos automáticos?', texto: 'Los alumnos de esta sede van a dejar de recibirlos.', ok: 'Apagar', peligro: true }))) return render();
     guardarConfig(v); avisar('Avisos automáticos guardados.'); render();
@@ -5908,7 +6015,7 @@ const ACCIONES = {
     document.getElementById('cfg-pv-error').textContent = ok(pv) ? '' : 'Un número de 0 a 30.';
     document.getElementById('cfg-gracia-error').textContent = ok(gr) ? '' : 'Un número de 0 a 30.';
     if (!ok(pv) || !ok(gr)) return;
-    guardarConfig({ diasPorVencer: +pv.value, diasGracia: +gr.value, renovacion: document.querySelector('[name=cfg-ren]:checked').value }); avisar('Reglas guardadas. Los estados se recalcularon.');
+    guardarConfig({ diasPorVencer: +pv.value, diasGracia: +gr.value, renovacion: 'mes' }); avisar('Reglas guardadas. Los estados se recalcularon.');
   },
   'cargar-prueba': async () => {
     if (!await confirmar({ titulo: 'Cargar clases de prueba', texto: 'Se agregan en Morón y Haedo profes, clases y planes ficticios, y alumnos de prueba con sus cuotas y reservas de <b>la semana pasada, hoy y esta semana</b> (con asistencia). Todo queda marcado como <b>de prueba</b>; lo real no se toca.', ok: 'Cargar' })) return;
@@ -5932,19 +6039,20 @@ const ACCIONES = {
 
 /* =====================================================================
    USUARIOS (Staff → Usuarios): rangos de las dos sedes.
-   Solo lo ven Jefe, Jefe+ y Dueño. Las reglas están en puedeModificar().
+   Solo lo ve el head coach. Las reglas están en puedeModificar().
    ===================================================================== */
+Object.assign(ICONOS, { pase: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><path d="M13 10h6"/><path d="M13 14h4"/>' });
 Object.assign(ICONOS, { usuarios: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6"/><path d="M16 11h6"/>', candado: ICONOS.staff });
 const estadoUsr = { q: '', rango: 'todos' };
 const chipRangoG = u => `<span class="rango r-${u.rango}">${u.intocable ? ic('candado') : ''}${RANGOS[u.rango].t}</span>`;
 Object.assign(VISTAS, {
   usuarios: {
     html: () => { const yo = staffActual(), us = obtenerUsuarios();
-      const escalera = Object.entries(RANGOS).map(([k, r]) => `<li class="${yo.rango === k ? 'yo' : ''}"><span class="rango r-${k}">${k === 'dueno' ? ic('candado') : ''}${r.t}</span><small class="muted">${r.d}</small><b class="cuantos">${us.filter(u => u.rango === k).length}</b></li>`).join('');
+      const escalera = Object.entries(RANGOS).filter(([, r]) => !r.viejo).map(([k, r]) => `<li class="${yo.rango === k ? 'yo' : ''}"><span class="rango r-${k}">${k === 'dueno' ? ic('candado') : ''}${r.t}</span><small class="muted">${r.d}</small><b class="cuantos">${us.filter(u => RANGOS[u.rango]?.n === r.n).length}</b></li>`).join('');
       return `<section class="wrap">${volver('sedes', 'Sedes')}
         <div class="cab"><div><p class="eyebrow">Las dos sedes · entrás como ${RANGOS[yo.rango].t}</p><h1>Usuarios</h1></div></div>
         <ol class="escalera">${escalera}</ol>
-        <p class="nota">Cada persona crea su perfil en la app del celular con su DNI y contraseña, y arranca como <b>Usuario</b>. Desde acá se le da rango. Los dos perfiles de dueño son intocables. ${yo.rango === 'jefe' ? 'Como Jefe, podés dar rango de Usuario o Empleado.' : ''}</p>
+        <p class="nota">Cada persona crea su perfil en la app del celular con su DNI y contraseña, y arranca como <b>Usuario</b>. Desde acá se le da rango. Los dos perfiles de dueño son intocables. </p>
         <div class="filtros"><div class="buscador">${ic('buscar')}<input id="usr-q" type="search" placeholder="Buscar por nombre o DNI" value="${esc(estadoUsr.q)}" autocomplete="off" aria-label="Buscar usuario"></div>
           <div class="chips" id="usr-chips" role="group" aria-label="Filtrar por rango"></div></div>
         <div class="renglones" id="usr-lista"></div></section>`; },
@@ -5953,8 +6061,8 @@ Object.assign(VISTAS, {
 });
 function actualizarUsuarios() {
   const yo = staffActual(), us = obtenerUsuarios(), t = sinTildes(estadoUsr.q.trim()), td = soloDigitos(t);
-  document.getElementById('usr-chips').innerHTML = ['todos', ...Object.keys(RANGOS)].map(k => `<button class="chip" aria-pressed="${estadoUsr.rango === k}" data-act="usr-filtro" data-r="${k}">${k === 'todos' ? 'Todos' : RANGOS[k].t}<span class="n">${k === 'todos' ? us.length : us.filter(u => u.rango === k).length}</span></button>`).join('');
-  const lista = us.filter(u => (estadoUsr.rango === 'todos' || u.rango === estadoUsr.rango) && (!t || sinTildes(`${u.nombre} ${u.apellido} ${u.apellido} ${u.nombre}`).includes(t) || (td && u.dni.includes(td))))
+  document.getElementById('usr-chips').innerHTML = ['todos', ...Object.keys(RANGOS).filter(k => !RANGOS[k].viejo)].map(k => `<button class="chip" aria-pressed="${estadoUsr.rango === k}" data-act="usr-filtro" data-r="${k}">${k === 'todos' ? 'Todos' : RANGOS[k].t}<span class="n">${k === 'todos' ? us.length : us.filter(u => RANGOS[u.rango]?.n === RANGOS[k].n).length}</span></button>`).join('');
+  const lista = us.filter(u => (estadoUsr.rango === 'todos' || RANGOS[u.rango]?.n === RANGOS[estadoUsr.rango]?.n) && (!t || sinTildes(`${u.nombre} ${u.apellido} ${u.apellido} ${u.nombre}`).includes(t) || (td && u.dni.includes(td))))
     .sort((a, b) => nivel(b) - nivel(a) || sinTildes(a.apellido).localeCompare(sinTildes(b.apellido)));
   document.getElementById('usr-lista').innerHTML = lista.map(u => {
     const sedes = SEDES.filter(x => obtenerDatos(x.id).socios.some(s => s.dni === u.dni)), puede = puedeModificar(yo, u);
@@ -6000,15 +6108,15 @@ Object.assign(ACCIONES, {
 Object.assign(ICONOS, { avisos: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>' });
 MODULOS.splice(MODULOS.findIndex(m => m.id === 'interesados'), 0, { id: 'avisos', t: 'Avisos', d: 'Mensajes a los alumnos' });
 const estadoAviso = { para: 'todos', socios: [], clase: '', fecha: hoyISO(), rangos: ['usuario'], planes: [] };
-const RANGOS_AVISO = [['usuario', 'Alumnos (usuarios)'], ['empleado', 'Empleados'], ['jefe', 'Jefes'], ['jefemas', 'Jefes+'], ['dueno', 'Dueños']];
+const RANGOS_AVISO = [['usuario', 'Atletas'], ['empleado', 'Coaches'], ['dueno', 'Head coaches']];
 /** Destinatarios del aviso: { para: 'todos' } o { para: 'lista', socios: [...] } */
 function destinatariosAviso(d, sede = sedeActual) {
   const ea = estadoAviso;
   if (ea.para === 'todos') return { para: 'todos', socios: d.socios.filter(s => s.situacion !== 'baja') };
-  if (ea.para === 'rangos') { // jefe y arriba: por rango (alumnos de la sede + el staff de esta sede)
+  if (ea.para === 'rangos') { // head coach: por rango (alumnos de la sede + el staff de esta sede)
     const m = new Map();
     if (ea.rangos.includes('usuario')) d.socios.filter(s => s.situacion !== 'baja').forEach(s => m.set(s.dni, s));
-    obtenerUsuarios().filter(u => u.rango !== 'usuario' && ea.rangos.includes(u.rango) && staffEnSede(u, sede)).forEach(u => m.set(u.dni, u));
+    obtenerUsuarios().filter(u => u.rango !== 'usuario' && ea.rangos.includes(RANGOS[u.rango]?.viejo ? 'empleado' : u.rango) && staffEnSede(u, sede)).forEach(u => m.set(u.dni, u));
     return { para: 'lista', socios: [...m.values()] };
   }
   if (ea.para === 'socio') return { para: 'lista', socios: sede === sedeActual ? d.socios.filter(x => ea.socios.includes(x.id)) : [] };
@@ -6047,7 +6155,7 @@ Object.assign(VISTAS, {
           ${['todos', 'rangos', 'plan'].includes(ea.para) && mias.length >= 2 ? `<div class="campo"><span class="eyebrow">Sede</span><div class="roles">${[...SEDES.map(x => [x.id, x.nombre]), ['ambas', 'Las dos sedes']].map(([k, t]) => `<label class="opcion"><input type="radio" name="av-sede" value="${k}"${(k === 'ambas' ? sel.length >= 2 : sel.length === 1 && sel[0] === k) ? ' checked' : ''}><span><b>${esc(t)}</b></span></label>`).join('')}</div></div>` : ''}
           ${ea.para === 'rangos' ? `<div class="campo"><span class="eyebrow">Rangos que lo reciben</span><div class="chips">${RANGOS_AVISO.map(([k, t]) => `<label class="chip"><input type="checkbox" name="av-rango" value="${k}"${ea.rangos.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</div><span class="ayuda">Los alumnos y el staff de la sede elegida.</span></div>` : ''}
           ${ea.para === 'clase' ? `<div class="grid-2"><div class="campo"><label for="av-fecha">Día</label><select id="av-fecha">${dias.map(f => `<option value="${f}"${f === ea.fecha ? ' selected' : ''}>${DIAS[diaSemana(f)]} ${fFecha(f).slice(0, 5)}</option>`).join('')}</select></div>
-            <div class="campo"><label for="av-clase">Clase</label><select id="av-clase">${clasesDia.map(c => `<option value="${c.id}"${c.id === ea.clase ? ' selected' : ''}>${c.hora} · ${esc(c.tipo)}</option>`).join('') || '<option value="">No hay clases ese día</option>'}</select></div></div>` : ''}
+            <div class="campo"><label for="av-clase">Clase</label><select id="av-clase">${clasesDia.map(c => `<option value="${c.id}"${c.id === ea.clase ? ' selected' : ''}>${c.hora} · ${esc(tituloClase(c))}</option>`).join('') || '<option value="">No hay clases ese día</option>'}</select></div></div>` : ''}
           ${ea.para === 'plan' ? `<div class="campo"><span class="eyebrow">Planes</span><div class="chips">${nombresPlanes.map(n => `<label class="chip"><input type="checkbox" name="av-plan" value="${esc(n)}"${ea.planes.includes(n) ? ' checked' : ''}> ${esc(n)}</label>`).join('') || '<span class="muted">No hay planes cargados.</span>'}</div><span class="ayuda">Les llega a los alumnos que tienen alguno de esos planes.</span></div>` : ''}
           ${ea.para === 'socio' ? `<div class="campo"><div class="renglones">${elegidos.map(x => `<div class="renglon"><span class="izq"><b class="con-av">${avatar(x.dni, `${x.nombre} ${x.apellido}`, 'xs')}${esc(x.nombre)} ${esc(x.apellido)}</b><small class="muted">DNI ${fDNI(x.dni)}</small></span><button type="button" class="btn btn-sec btn-chico" data-act="av-quitar" data-id="${x.id}">Quitar</button></div>`).join('')}</div>
             <button type="button" class="btn btn-sec" data-act="av-socio" style="margin-top:8px">${ic('mas')}${elegidos.length ? 'Sumar otro alumno' : 'Elegir alumno'}</button></div>` : ''}
@@ -6074,7 +6182,7 @@ document.addEventListener('submit', async e => {
   if (!texto) err['av-texto'] = 'Escribí el mensaje.';
   ['av-titulo', 'av-texto'].forEach(k => { document.getElementById(k + '-error').textContent = err[k] || ''; document.getElementById(k).parentElement.classList.toggle('invalido', !!err[k]); });
   if (Object.keys(err).length) return;
-  if (estadoAviso.para === 'rangos' && nivel(staffActual()) < 2) return avisar('Mandar por rango es para jefes y rangos superiores.');
+  if (estadoAviso.para === 'rangos' && nivel(staffActual()) < 2) return avisar('Mandar por rango es solo para el head coach.');
   if (!dest.socios.length) return avisar(estadoAviso.para === 'socio' ? 'Elegí a qué alumnos se lo mandás.' : estadoAviso.para === 'plan' ? 'Elegí al menos un plan con alumnos.' : estadoAviso.para === 'rangos' ? 'Elegí al menos un rango con gente.' : 'No hay alumnos para mandarle ese aviso.');
   const c = d.clases.find(x => x.id === estadoAviso.clase), yo = staffActual();
   const detalle = estadoAviso.para === 'clase' && c ? `${c.tipo} ${DIAS[diaSemana(estadoAviso.fecha)]} ${fFecha(estadoAviso.fecha).slice(0, 5)} ${c.hora}` : estadoAviso.para === 'socio' ? (dest.socios.length === 1 ? `${dest.socios[0].nombre} ${dest.socios[0].apellido}` : `${dest.socios.length} alumnos elegidos`) : estadoAviso.para === 'plan' ? 'Planes: ' + estadoAviso.planes.join(', ') : estadoAviso.para === 'rangos' ? 'Rangos: ' + RANGOS_AVISO.filter(([k]) => estadoAviso.rangos.includes(k)).map(([, t]) => t).join(', ') : '';
@@ -6113,7 +6221,7 @@ Object.assign(VISTAS, {
       const lista = [...(nube.vetados || [])].sort((a, b) => (b.creado || 0) - (a.creado || 0));
       return `<section class="wrap">${volver('menu', 'Inicio')}
         <div class="cab"><div><p class="eyebrow">Morón y Haedo</p><h1>Vetados</h1></div></div>
-        <p class="nota">Esta lista es la misma en las dos sedes. Un vetado no puede anotarse a clases en ninguna. ${esDueno() ? 'Para vetar a alguien, entrá a su ficha → Editar → Vetar.' : 'Solo un dueño puede vetar o quitar un veto.'}</p>
+        <p class="nota">Esta lista es la misma en las dos sedes. Un vetado no puede anotarse a clases en ninguna. ${esDueno() ? 'Para vetar a alguien, entrá a su ficha y tocá Vetar.' : 'Solo un dueño puede vetar o quitar un veto.'}</p>
         <div class="renglones">${lista.map(v => `<div class="renglon"><span class="izq"><b class="con-av">${avatar(v.dni, `${v.nombre || ''} ${v.apellido || ''}`, 's')}${esc(v.apellido || '')}${v.apellido ? ', ' : ''}${esc(v.nombre || '')} <span class="muted">· DNI ${fDNI(v.dni)}</span></b>
             <small class="muted">Motivo: ${esc(v.motivo || '—')}</small><small class="muted">Lo vetó ${esc(v.por || '—')}${v.fecha ? ' el ' + fFecha(v.fecha) : ''}${v.sede ? ' en ' + esc(nombreSede(v.sede)) : ''}</small></span>
             ${esDueno() ? `<span class="der"><button class="btn btn-sec btn-chico" data-act="quitar-veto" data-dni="${esc(v.dni)}">Quitar veto</button></span>` : ''}</div>`).join('') || '<p class="vacio">No hay nadie vetado.</p>'}</div></section>`;
@@ -6206,7 +6314,7 @@ function cargarPrueba(sedes) {
       d.reservas.forEach(r => { if (!r.dni) { const so = d.socios.find(x => x.id === r.socioId); if (so) { r.dni = so.dni; r.nombre = `${so.nombre} ${so.apellido}`; } } });
       guardarDatos(d); });
 }
-/* Si un dueño o jefe entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
+/* Si un dueño entra y una sede no tiene ninguna clase, se cargan solas las de prueba (una sola vez por sede). */
 let _autoPrueba = false;
 function autoPrueba() {
   if (_autoPrueba || !nube.listo || nivel(staffActual()) < 2) return; _autoPrueba = true;
@@ -6250,7 +6358,7 @@ document.addEventListener('submit', async e => {
   let u = null;
   if (dni && clave) { btn.disabled = true; btn.textContent = 'Entrando…';
     try { u = await entrarStaff(dni, clave); if (!u) err['acc-dni'] = 'Ese DNI no tiene un perfil completo. Crealo desde la app.'; } catch (x) { err.clave = x.message; }
-    if (u && !entraAGestion(u)) err['acc-dni'] = `${u.nombre}, tu perfil es de Usuario. La gestión es para empleados, jefes y dueños: pedile a un jefe que te dé rango.`;
+    if (u && !entraAGestion(u)) err['acc-dni'] = `${u.nombre}, tu perfil es de Usuario. La gestión es para coaches y head coaches: pedile al head coach que te dé rango.`;
     btn.disabled = false; btn.textContent = 'Entrar'; }
   marcar(); if (Object.keys(err).length) return document.getElementById(err['acc-dni'] ? 'acc-dni' : 'clave').focus();
   entrarConAnimacion(u);
@@ -6423,14 +6531,7 @@ const escalaMax = m => { const r = Math.max(1, m) / 4, p = 10 ** Math.floor(Math
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 /** Vencimiento de la cuota tal como estaba en la fecha X (solo cuentan los pagos hechos hasta ese día). */
-function venceAl(pagos, X, renov) {
-  let v = null;
-  for (const p of pagos) { if (p.fecha > X) break;
-    if (p.tipo === 'ajuste') v = sumarDias(v || p.fecha, p.dias);
-    else if (renov === 'B' && v && p.fecha <= v) v = sumarDias(v, p.dias);
-    else v = sumarDias(p.fecha, p.dias); }
-  return v;
-}
+function venceAl(pagos, X) { return cuotaInfo(pagos.filter(p => p.fecha <= X)).vence; }
 function pagosPorSocio(d) { const m = new Map(); d.pagos.filter(p => !p.anulado).sort(ordenPagos).forEach(p => { if (!m.has(p.socioId)) m.set(p.socioId, []); m.get(p.socioId).push(p); }); return m; }
 /** Socios activos en la fecha X: con la cuota al día o dentro de la tolerancia, dados de alta y sin baja. */
 function activosAl(d, X, pps) {
@@ -6578,9 +6679,10 @@ VISTAS.estadisticas = {
   html: () => {
     const E = estadoEst; if (!E.mes || E.mes > inicioMes()) E.mes = inicioMes();
     const d = obtenerDatos(), sede = sedeActual, s = sedeInfo(sede), cache = {}, esActual = E.mes === inicioMes();
-    const tabs = [['resumen', 'Resumen'], ['socios', 'Socios mes a mes'], ['profes', 'Profes']];
+    const anio = E.mes.slice(0, 4), tabs = [['resumen', 'Resumen'], ['anio', `Año ${anio}`], ['socios', 'Socios mes a mes'], ['profes', 'Profes']];
     let cuerpo = '';
-    if (E.tab === 'resumen') cuerpo = Object.values(METRICAS).map(g => `<div class="est-seccion"><div class="est-tit"><h2>${g.t}</h2><span class="tag">${g.m.length} números</span></div><p class="muted est-frase">${g.d} Tocá la <b>i</b> para ver qué significa cada uno.</p>
+    if (E.tab === 'anio') cuerpo = vistaAnioSede(sede, anio);
+    else if (E.tab === 'resumen') cuerpo = Object.values(METRICAS).map(g => `<div class="est-seccion"><div class="est-tit"><h2>${g.t}</h2><span class="tag">${g.m.length} números</span></div><p class="muted est-frase">${g.d} Tocá la <b>i</b> para ver qué significa cada uno.</p>
       <div class="mets">${g.m.map(mt => tarjetaMetrica(mt, E.mes, sede, cache, s.color)).join('')}</div></div>`).join('');
     else if (E.tab === 'socios') {
       const meses = Array.from({ length: 12 }, (_, i) => mesDesplazado(E.mes, i - 11)), nums = meses.map(m => numerosMes(sede, m, cache)), hoyN = numerosMes(sede, inicioMes(), cache);
@@ -6633,7 +6735,8 @@ const primerMovimiento = d => [...d.pagos.map(p => p.fecha), ...d.ventas.map(v =
 function pestanasMes(sel, act, d) {
   const hoy = inicioMes(), desde = inicioMes(primerMovimiento(d)), meses = [];
   for (let m = hoy; m >= desde || meses.length < 6; m = mesDesplazado(m, -1)) meses.push(m);
-  return `<div class="tabs-mes" role="tablist" aria-label="Elegí el mes">${meses.map(m => { const f = deISO(m);
+  const anios = []; for (let y = +hoy.slice(0, 4); y >= +desde.slice(0, 4); y--) anios.push(String(y));
+  return `<div class="tabs-mes" role="tablist" aria-label="Elegí el mes o el año">${anios.map(y => `<button class="tab-mes tab-anio" role="tab" aria-selected="${y === sel}" data-act="${act}" data-m="${y}"><b>Año ${y}</b><small>${y === hoy.slice(0, 4) ? 'Resumen anual' : 'Todo el año'}</small></button>`).join('')}${meses.map(m => { const f = deISO(m);
     return `<button class="tab-mes" role="tab" aria-selected="${m === sel}" data-act="${act}" data-m="${m}"><b>${MESES_CAP[f.getMonth()]}</b><small>${f.getFullYear()}${m === hoy ? ' · en curso' : ''}</small></button>`; }).join('')}</div>`;
 }
 const hastaMes = m => { const f = finMes(m), h = hoyISO(); return f < h ? f : h; };
@@ -6649,18 +6752,333 @@ function ventasDelMes(d, mes) {
   vs.filter(v => !v.anulada).forEach(v => v.items.forEach(i => { const x = porProd[i.nombre] ||= { cant: 0, total: 0 }; x.cant += i.cant; x.total += i.cant * (i.precio || 0); }));
   const dias = {}; vs.forEach(v => (dias[v.fecha] ||= []).push(v));
   const anuladas = vs.filter(v => v.anulada).length;
-  return `<div class="resumen-mes"><div class="kpi"><p class="eyebrow">Vendido en ${MESES[deISO(mes).getMonth()]}</p><span class="grande">${fPesos(t.total)}</span><span class="muted">${t.cant} ${t.cant === 1 ? 'venta' : 'ventas'} · ${t.unidades} unidades${anuladas ? ` · ${anuladas} anulada${anuladas === 1 ? '' : 's'}` : ''}</span></div>
+  return `<div class="resumen-mes"><div class="kpi"><p class="eyebrow">Vendido en ${nombrePeriodo(mes)}</p><span class="grande">${fPesos(t.total)}</span><span class="muted">${t.cant} ${t.cant === 1 ? 'venta' : 'ventas'} · ${t.unidades} unidades${anuladas ? ` · ${anuladas} anulada${anuladas === 1 ? '' : 's'}` : ''}</span></div>
       <div class="kpi"><p class="eyebrow">Por medio de pago</p><div class="desglose">${Object.entries(MEDIOS).map(([k, n]) => `<span>${n}</span><b>${fPesos(t[k])}</b>`).join('')}</div></div>
       <div class="kpi"><p class="eyebrow">Por producto</p><div class="desglose">${Object.entries(porProd).sort((a, b) => b[1].cant - a[1].cant).map(([n, x]) => `<span>${x.cant} × ${esc(n)}</span><b>${fPesos(x.total)}</b>`).join('') || '<span class="muted">Sin ventas</span><b></b>'}</div></div></div>
     <h2 class="seccion">Detalle de ventas</h2>
     ${Object.entries(dias).map(([f, l]) => `<div class="dia-grupo"><div class="dia-cab"><b>${DIAS[diaSemana(f)]} ${fFecha(f)}</b><span class="muted">${(n => n + (n === 1 ? ' venta' : ' ventas'))(l.filter(v => !v.anulada).length)} · ${fPesos(l.filter(v => !v.anulada).reduce((a, v) => a + v.total, 0))}</span></div>
-      <div class="renglones">${l.map(v => filaVenta(v)).join('')}</div></div>`).join('') || '<p class="vacio">No hubo ventas en este mes.</p>'}`;
+      <div class="renglones">${l.map(v => filaVenta(v)).join('')}</div></div>`).join('') || `<p class="vacio">No hubo ventas en ${esAnio(mes) ? 'este año' : 'este mes'}.</p>`}`;
 }
 Object.assign(ACCIONES, {
   'pagos-mes': b => { filtroPagos.mes = b.dataset.m; render(); },
   'caja-mes-ir': b => { estadoCaja.mes = b.dataset.m; render(); },
   'kiosco-mes': b => { estadoKiosco.mes = b.dataset.m; render(); }
 });
+
+/* =====================================================================
+   GYM PASS · en la entrada, la persona pone su DNI y ve si puede pasar
+   - Verde: cuota al día → "Tu cuota vence en X días".
+   - Amarillo: por vencer (los días de aviso de la sede, 7 por defecto) o dentro
+     de la tolerancia → mismo texto (o "venció hace X días") y que la renueve.
+   - Rojo: INGRESO DENEGADO (vencida, sin pagos, pausada, baja, vetado o DNI que no existe).
+   Privacidad: solo el nombre de pila y el estado; a los 6 s vuelve al teclado
+   vacío para el siguiente. Los datos de las cuotas no son públicos: funciona en
+   un equipo donde entró alguien del staff (sirve aunque la gestión esté bloqueada).
+   ===================================================================== */
+const PASE_MS = 6000;
+const estadoPase = { dni: '', res: null, t: null };
+const paseActivo = () => entraAGestion(nube.yo) && SEDES.some(s => staffEnSede(nube.yo, s.id));
+/** Busca el DNI en las sedes del staff de este equipo. Si tiene ficha en las dos, vale la mejor. */
+function consultarPase(dni) {
+  const NEGADO = 'INGRESO DENEGADO', yo = nube.yo;
+  if (esVetado(dni)) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'Consultá en recepción.' };
+  const hay = SEDES.filter(s => staffEnSede(yo, s.id)).flatMap(s => { const d = obtenerDatos(s.id);
+    return d.socios.filter(x => String(x.dni || '').replace(/\D/g, '') === dni).map(x => ({ s: x, e: estadoSocio(x, d) })); });
+  if (!hay.length) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'No encontramos ese DNI. Pasá por recepción.' };
+  hay.sort((a, b) => (b.e.activo - a.e.activo) || ((b.e.dias ?? -1e9) - (a.e.dias ?? -1e9)));
+  const { s, e } = hay[0], hola = `Hola, ${String(s.nombre || '').trim().split(/\s+/)[0]}`;
+  const vence = n => n === 0 ? 'Tu cuota vence hoy' : `Tu cuota vence en ${n} ${n === 1 ? 'día' : 'días'}`;
+  if (e.clave === 'aldia') return { color: 'verde', icono: 'ok', hola, titulo: vence(e.dias), sub: '¡Buen entrenamiento!' };
+  if (e.clave === 'porvencer') return e.dias >= 0
+    ? { color: 'amarillo', icono: 'reloj', hola, titulo: vence(e.dias), sub: 'Renovala en recepción para no cortar.' }
+    : { color: 'amarillo', icono: 'reloj', hola, titulo: `Tu cuota venció hace ${-e.dias} ${e.dias === -1 ? 'día' : 'días'}`, sub: 'Estás dentro de la tolerancia: renovala hoy en recepción.' };
+  return { color: 'rojo', icono: 'alerta', hola, titulo: NEGADO,
+    sub: e.clave === 'vencido' ? 'Tu cuota venció. Pasá por recepción para renovarla.' : 'Tu cuota no está al día. Pasá por recepción.' };
+}
+function vPaseResultado(r) {
+  return `<div class="pase-res pase-${r.color}" data-act="pase-cerrar" role="alert" aria-live="assertive">
+    <span class="pase-icono">${ic(r.icono)}</span>${r.hola ? `<p class="pase-hola">${esc(r.hola)}</p>` : ''}
+    <p class="pase-titulo">${esc(r.titulo)}</p><p class="pase-sub">${esc(r.sub)}</p>
+    <span class="pase-cerrar">Tocá para cerrar</span><span class="pase-cuenta" style="animation-duration:${PASE_MS}ms"></span></div>`;
+}
+const visorPase = () => estadoPase.dni ? estadoPase.dni.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : 'Tu DNI';
+VISTAS.pase = { html: () => {
+  const g = general();
+  if (!paseActivo()) return `<section class="pase"><button class="volver hub-volver" data-ir="hub">${ic('atras')}Volver al inicio</button>${logo('grande')}<h1>GYM pass</h1>
+    <div class="pase-inactivo">${ic('info')}<b>El GYM pass todavía no está activo en este equipo.</b>
+      <p class="muted" style="margin:0">Funciona en la compu o tablet de la entrada del box: alguien del staff tiene que entrar una vez acá con su DNI y contraseña. Después queda listo, aunque la gestión se bloquee.</p>
+      <button class="btn btn-pri" data-ir="staff">${ic('staff')}Entrar como staff</button></div></section>`;
+  const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(n => `<button type="button" data-act="pase-tecla" data-n="${n}">${n}</button>`).join('');
+  return `<section class="pase"><button class="volver hub-volver" data-ir="hub">${ic('atras')}Volver al inicio</button>${logo('grande')}<h1>GYM pass</h1>
+    <p class="eyebrow">${esc(g.nombre)} · poné tu DNI para pasar</p>
+    <div class="pase-visor${estadoPase.dni ? '' : ' vacio'}" id="pase-visor" aria-live="polite">${visorPase()}</div>
+    <div class="pase-teclado">${teclas}<button type="button" class="pase-borrar" data-act="pase-borrar" aria-label="Borrar">Borrar</button><button type="button" data-act="pase-tecla" data-n="0">0</button><button type="button" class="pase-ok" data-act="pase-ok">Entrar</button></div>
+    <p class="muted pase-nota">Solo se muestra tu nombre y el estado de tu cuota.</p></section>${estadoPase.res ? vPaseResultado(estadoPase.res) : ''}`;
+} };
+PUBLICAS.push('pase');
+function refrescarVisor(error) {
+  const v = document.getElementById('pase-visor'); if (!v) return;
+  v.textContent = error || visorPase(); v.classList.toggle('vacio', !estadoPase.dni && !error); v.classList.remove('error');
+  if (error) { void v.offsetWidth; v.classList.add('error'); }
+}
+function cerrarPase() { clearTimeout(estadoPase.t); estadoPase.res = null; estadoPase.dni = '';
+  document.querySelector('.pase-res')?.remove(); if (vista.n === 'pase') refrescarVisor(); }
+function teclaPase(n) { if (estadoPase.res) return; if (estadoPase.dni.length < 10) estadoPase.dni += n; refrescarVisor(); }
+function borrarPase() { if (estadoPase.res) return; estadoPase.dni = estadoPase.dni.slice(0, -1); refrescarVisor(); }
+function confirmarPase() {
+  if (estadoPase.res) return;
+  if (estadoPase.dni.length < 6) return refrescarVisor('DNI incompleto');
+  estadoPase.res = consultarPase(estadoPase.dni);
+  document.querySelector('.pase')?.insertAdjacentHTML('afterend', vPaseResultado(estadoPase.res));
+  clearTimeout(estadoPase.t); estadoPase.t = setTimeout(cerrarPase, PASE_MS);
+}
+Object.assign(ACCIONES, {
+  'pase-abrir': () => { cerrarPase(); ir('pase'); },
+  'pase-tecla': b => teclaPase(b.dataset.n), 'pase-borrar': borrarPase, 'pase-ok': confirmarPase, 'pase-cerrar': cerrarPase
+});
+// Teclado físico: números, Borrar y Enter; Escape cierra el resultado
+document.addEventListener('keydown', e => {
+  if (vista.n !== 'pase' || !paseActivo() || document.querySelector('.capa') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (estadoPase.res) { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); cerrarPase(); } return; }
+  if (/^\d$/.test(e.key)) { e.preventDefault(); teclaPase(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); borrarPase(); }
+  else if (e.key === 'Enter') { e.preventDefault(); confirmarPase(); }
+  else if (e.key === 'Escape') { e.preventDefault(); estadoPase.dni = ''; refrescarVisor(); }
+});
+
+/* =====================================================================
+   CONTACTO DE LAS SEDES: Instagram y teléfono (SEDES[].instagram / .tel).
+   El teléfono está vacío por ahora: cuando se cargue, aparece solo.
+   ===================================================================== */
+Object.assign(ICONOS, {
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>',
+  tel: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'
+});
+function contactoSede(s) {
+  const tel = String(s.tel || '').trim();
+  const partes = [s.instagram ? `<a href="https://www.instagram.com/${encodeURIComponent(s.instagram)}/" target="_blank" rel="noopener">${ic('instagram')}@${esc(s.instagram)}</a>` : '',
+    tel ? `<a href="tel:${tel.replace(/[^\d+]/g, '')}">${ic('tel')}${esc(tel)}</a>` : ''].filter(Boolean);
+  return partes.length ? `<div class="contacto-sede">${partes.join('')}</div>` : '';
+}
+
+/* =====================================================================
+   DECLARACIÓN JURADA Y DESLINDE DE RESPONSABILIDAD (al registrarse).
+   BORRADOR: que lo revise un abogado antes de usarlo de verdad.
+   Se guarda quién la aceptó, cuándo, la firma (nombre y apellido) y la versión del texto.
+   ===================================================================== */
+const DESLINDE = { version: '2026-12-06', puntos: [
+  'Estoy en buen estado de salud y en condiciones físicas y psíquicas para hacer actividad física intensa (CrossFit, levantamiento de pesas, ejercicios gimnásticos, de resistencia y de alta intensidad).',
+  'No tengo enfermedades, lesiones ni condiciones (cardíacas, respiratorias, articulares u otras) que me impidan entrenar. Si tengo alguna, se la voy a contar al staff antes de empezar.',
+  'Me comprometo a presentar el apto médico vigente cuando el box me lo pida y a avisar cualquier cambio en mi salud.',
+  'Conozco los riesgos propios de esta actividad (golpes, caídas, lesiones musculares o articulares, entre otros) y los asumo de forma voluntaria.',
+  'Voy a seguir las indicaciones de los coaches, usar el equipamiento de forma correcta y respetar las normas del box.',
+  'Libero a Towers, a sus dueños, coaches y empleados de toda responsabilidad por lesiones o daños que pueda sufrir entrenando y que no se deban a su culpa o negligencia, y por la pérdida de objetos personales.',
+  'Todos los datos que informo son verdaderos.'] };
+const htmlDeslinde = () => `<div class="deslinde" tabindex="0" role="region" aria-label="Declaración jurada y deslinde de responsabilidad"><b>Declaración jurada y deslinde de responsabilidad</b>
+  <p>Declaro bajo juramento que:</p><ol>${DESLINDE.puntos.map(p => `<li>${esc(p.replace('Towers', general().nombre))}</li>`).join('')}</ol></div>`;
+const normNombre = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Revisa el tilde y la firma (tiene que ser el nombre y apellido que puso arriba). */
+function validarDeslinde(idOk, idFirma, nombre, apellido, err) {
+  const firma = document.getElementById(idFirma).value.trim();
+  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar la declaración jurada.';
+  if (!firma) err[idFirma] = 'Firmá escribiendo tu nombre y apellido.';
+  else if (normNombre(firma) !== normNombre(`${nombre} ${apellido}`)) err[idFirma] = 'Escribí tu nombre y apellido igual que arriba.';
+  return firma;
+}
+const datosDeslinde = firma => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now() });
+const textoDeslinde = x => x ? `Firmada el ${fFecha(x.fecha)}${x.hora ? ' a las ' + x.hora : ''} · “${esc(x.firma)}”` : '';
+
+/* =====================================================================
+   NOMBRES (pedido de Thomas, 06/12/2026): en pantalla se lee
+   Head coach (antes Dueño), Coach (antes Profe/Profesor/Empleado) y Atleta (antes Socio/Alumno/Usuario).
+   Los datos, permisos y reglas no cambian: solo el texto que se ve.
+   No toca lo que escribe la gente (campos, WOD, avisos).
+   ===================================================================== */
+const NOMBRES_NUEVOS = [
+  ['Dueños', 'Head coaches'], ['dueños', 'head coaches'], ['Dueño', 'Head coach'], ['dueño', 'head coach'], ['DUEÑO', 'HEAD COACH'],
+  ['Profesores', 'Coaches'], ['profesores', 'coaches'], ['Profesor', 'Coach'], ['profesor', 'coach'],
+  ['Profes', 'Coaches'], ['profes', 'coaches'], ['Profe', 'Coach'], ['profe', 'coach'], ['PROFES', 'COACHES'], ['PROFE', 'COACH'],
+  ['Empleados', 'Coaches'], ['empleados', 'coaches'], ['Empleado', 'Coach'], ['empleado', 'coach'],
+  ['Socios', 'Atletas'], ['socios', 'atletas'], ['Socio', 'Atleta'], ['socio', 'atleta'], ['Socia', 'Atleta'], ['socia', 'atleta'], ['SOCIOS', 'ATLETAS'], ['SOCIO', 'ATLETA'],
+  ['Usuario', 'Atleta'], ['usuario', 'atleta'], ['Alumnos', 'Atletas'], ['alumnos', 'atletas'], ['Alumno', 'Atleta'], ['alumno', 'atleta'], ['Alumna', 'Atleta'], ['alumna', 'atleta']
+];
+const _reNombres = new RegExp(`(?<![\\p{L}\\d_-])(${NOMBRES_NUEVOS.map(x => x[0]).join('|')})(?![\\p{L}\\d_-])`, 'gu'), _mapaNombres = new Map(NOMBRES_NUEVOS);
+const nombresNuevos = t => t.replace(_reNombres, m => _mapaNombres.get(m) || m);
+const NO_TRADUCIR = 'pre,textarea,input,script,style,.wod-b,.aviso-texto,[data-sin-traducir]';
+function traducirNombres(raiz) {
+  if (!raiz) return;
+  if (raiz.nodeType === 3) { const p = raiz.parentElement; if (p && !p.closest(NO_TRADUCIR)) { const n = nombresNuevos(raiz.nodeValue); if (n !== raiz.nodeValue) raiz.nodeValue = n; } return; }
+  if (raiz.nodeType !== 1 || raiz.closest?.(NO_TRADUCIR)) return;
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); let nodo;
+  while ((nodo = w.nextNode())) { const p = nodo.parentElement; if (!p || p.closest(NO_TRADUCIR)) continue; const n = nombresNuevos(nodo.nodeValue); if (n !== nodo.nodeValue) nodo.nodeValue = n; }
+  [raiz, ...raiz.querySelectorAll('[placeholder],[title],[aria-label]')].forEach(el => ['placeholder', 'title', 'aria-label'].forEach(at => { const v = el.getAttribute?.(at); if (v) { const n = nombresNuevos(v); if (n !== v) el.setAttribute(at, n); } }));
+}
+new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') traducirNombres(m.target); else m.addedNodes.forEach(traducirNombres); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+traducirNombres(document.body);
+const _tituloDoc = Object.getOwnPropertyDescriptor(Document.prototype, 'title');
+Object.defineProperty(document, 'title', { get() { return _tituloDoc.get.call(this); }, set(v) { _tituloDoc.set.call(this, nombresNuevos(String(v))); } });
+
+/* =====================================================================
+   RESUMEN ANUAL (estadísticas): el año elegido, arriba el total y abajo mes por mes.
+   ===================================================================== */
+const FILAS_ANIO = [['Cobros de cuotas', 'cuotas', 1], ['Ventas del kiosco', 'kiosco', 1], ['Entró', 'entro', 1], ['Gastos', 'gastos', 1], ['Resultado', 'resultado', 1], ['Altas', 'altas'], ['Bajas', 'bajas'], ['Asistencias', 'asistencias'], ['Interesados', 'interesados']];
+function tablaAnio(filasMes, total) {
+  const v = (x, k, plata) => plata ? fPesos(x[k]) : x[k];
+  return `<div class="tabla-scroll"><table class="tabla-est"><thead><tr><th>Mes</th>${FILAS_ANIO.map(f => `<th>${f[0]}</th>`).join('')}</tr></thead>
+    <tbody>${filasMes.map(([m, x]) => `<tr><td>${esc(MESES_CAP[deISO(m).getMonth()])}</td>${x ? FILAS_ANIO.map(([, k, p]) => `<td class="${k === 'resultado' && x[k] < 0 ? 't-vencido' : ''}">${v(x, k, p)}</td>`).join('') : FILAS_ANIO.map(() => '<td class="muted">—</td>').join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total del año</td>${FILAS_ANIO.map(([, k, p]) => `<td>${v(total, k, p)}</td>`).join('')}</tr></tfoot></table></div>`;
+}
+function kpisAnio(t, anio) {
+  return `<div class="kpis">
+    <div class="kpi"><p class="eyebrow">Entró en ${anio}</p><span class="grande">${fPesos(t.entro)}</span><span class="muted">Cuotas ${fPesos(t.cuotas)} · kiosco ${fPesos(t.kiosco)}</span></div>
+    <div class="kpi"><p class="eyebrow">Salió en ${anio}</p><span class="grande">${fPesos(t.gastos)}</span><span class="muted">Gastos cargados en Caja</span></div>
+    <div class="kpi"><p class="eyebrow">Resultado de ${anio}</p><span class="grande ${t.resultado < 0 ? 't-vencido' : ''}">${fPesos(t.resultado)}</span><span class="muted">Entró menos salió</span></div>
+    <div class="kpi"><p class="eyebrow">Atletas en ${anio}</p><span class="grande">+${t.altas} / −${t.bajas}</span><span class="muted">Altas y bajas · ${t.asistencias} asistencias</span></div></div>`;
+}
+function vistaAnioSede(sede, anio) {
+  const hoy = hoyISO(), t = estadisticasSede(sede, anio), filas = mesesDelAnio(anio).map(m => [m, m > hoy ? null : estadisticasSede(sede, m)]);
+  return `<p class="muted est-frase">Todo ${anio} en ${esc(nombreSede(sede))}${anio === hoy.slice(0, 4) ? ', hasta hoy' : ''}: el total arriba y mes por mes abajo.</p>
+    ${kpisAnio(t, anio)}<div class="bloque"><h2>Mes por mes</h2>${tablaAnio(filas, t)}</div>`;
+}
+function vistaAnioJuntas(anio) {
+  const hoy = hoyISO(), sumar = l => Object.fromEntries(FILAS_ANIO.map(([, k]) => [k, l.reduce((a, x) => a + x[k], 0)]));
+  const t = sumar(SEDES.map(s => estadisticasSede(s.id, anio))), filas = mesesDelAnio(anio).map(m => [m, m > hoy ? null : sumar(SEDES.map(s => estadisticasSede(s.id, m)))]);
+  return `<div class="bloque"><h2>Año ${anio} · las dos sedes juntas</h2>${kpisAnio(t, anio)}
+    <div class="tabla-scroll"><table class="tabla-est"><thead><tr><th>Sede</th>${FILAS_ANIO.map(f => `<th>${f[0]}</th>`).join('')}</tr></thead><tbody>${SEDES.map(s => { const x = estadisticasSede(s.id, anio);
+      return `<tr><td>${esc(s.nombre)}</td>${FILAS_ANIO.map(([, k, p]) => `<td>${p ? fPesos(x[k]) : x[k]}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+    <h3 style="margin-top:14px">Mes por mes (las dos)</h3>${tablaAnio(filas, t)}</div>`;
+}
+
+/* Título de una clase según la hora (pedido de Thomas 06/12/2026): ya no se muestra el tipo (Weightlifting, etc.). */
+const tituloClase = c => { const h = parseInt(String(c?.hora || '').slice(0, 2), 10); return isNaN(h) ? 'Clase' : h < 12 ? 'Clase de la mañana' : h < 18 ? 'Clase de la tarde' : 'Clase de la noche'; };
+
+/* =====================================================================
+   MIS RESULTADOS (pedido de Thomas, 06/12/2026): marcas de cada atleta.
+   - Tres grupos: Benchmark Metcon, Gymnastics y Weightlifting, con su lista de componentes.
+   - Por componente: mejor marca y cuándo; en levantamientos, 1RM (real o estimado),
+     tabla de porcentajes (95 % a 55 %), gráfico de evolución y últimos 6 resultados.
+   - "Nuevo": componente, fecha, rondas/series, reps, peso y unidad (kg o lb), tiempo, RX y comentarios.
+   - El atleta carga y ve los suyos en la app; el staff elige un atleta en la gestión.
+   Datos: colección raíz resultados/{id} con el DNI del atleta (sirve para las dos sedes).
+   ===================================================================== */
+const RES_CATS = [['metcon', 'Benchmark Metcon'], ['gym', 'Gymnastics'], ['lift', 'Weightlifting']];
+// t: tiempo (menos es mejor) · amrap (rondas + reps) · reps (máximas) · peso (series × reps @ peso)
+const RES_COMP = [
+  ...[['Amanda'], ['Angie'], ['Annie'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Diane'], ['DT'], ['Elizabeth'], ['Fran'], ['Grace'], ['Helen'], ['Isabel'], ['Jackie'],
+    ['Karen'], ['Kelly'], ['Linda'], ['Mary', 'amrap'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['1000 m row'], ['2000 m row'], ['5 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
+  ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Toes to bar', 'Handstand push-ups', 'Strict pull-ups', 'Double unders', 'Push-ups', 'Pistols', 'Ring dips'].map(n => ({ n, c: 'gym', t: 'reps' })),
+  ...['Back Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Clean and Jerk', 'Clean Pull', 'Jerk', 'Push Jerk', 'Split Jerk',
+    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' }))
+].map(x => ({ ...x, id: x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
+const compRes = id => RES_COMP.find(c => c.id === id);
+const estadoRes = { cat: 'metcon', comp: '', dni: '' };
+const resultadosDe = dni => (nube.resultados || []).filter(r => r.dni === dni);
+const kgDe = r => r.unidad === 'lb' ? +r.peso * 0.45359237 : +r.peso;
+const rmDe = r => { const kg = kgDe(r), n = +r.reps || 1; return n <= 1 ? kg : kg * (1 + n / 30); }; // Epley
+const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.round(s % 60))}`;
+function puntajeRes(r, c) { return c.t === 'tiempo' ? -(+r.seg || 1e9) : c.t === 'amrap' ? (+r.rondas || 0) * 1000 + (+r.reps || 0) : c.t === 'reps' ? +r.reps || 0 : rmDe(r); }
+function textoRes(r, c) {
+  const t = c.t === 'tiempo' ? mmss(+r.seg || 0) : c.t === 'amrap' ? `${+r.rondas || 0} + ${+r.reps || 0}` : c.t === 'reps' ? `${+r.reps || 0} reps` : `${+r.rondas || 1}x${+r.reps || 1} @ ${+r.peso} ${r.unidad || 'kg'}`;
+  return t + (c.c === 'metcon' ? (r.rx ? ' · RX' : ' · Scaled') : '');
+}
+const mejorRes = (l, c) => l.reduce((m, r) => !m || puntajeRes(r, c) > puntajeRes(m, c) ? r : m, null);
+function haceRes(f) {
+  const d = difDias(f, hoyISO()), t = d < 1 ? 'Hoy' : d < 31 ? `Hace ${d} ${d === 1 ? 'día' : 'días'}` : d < 365 ? `Hace ${Math.floor(d / 30)} ${Math.floor(d / 30) === 1 ? 'mes' : 'meses'}` : `Hace ${Math.floor(d / 365)} ${Math.floor(d / 365) === 1 ? 'año' : 'años'}`;
+  return `${t} · ${fFecha(f)}`;
+}
+/** Lista de un grupo: cada componente con su mejor marca (los que tienen marca, primero). */
+function htmlListaRes(dni) {
+  const mios = resultadosDe(dni), E = estadoRes;
+  const filas = RES_COMP.filter(c => c.c === E.cat).map(c => ({ c, l: mios.filter(r => r.comp === c.id) })).sort((a, b) => (b.l.length > 0) - (a.l.length > 0) || a.c.n.localeCompare(b.c.n));
+  return `<div class="tabs" role="tablist">${RES_CATS.map(([k, t]) => `<button class="tab" role="tab" aria-selected="${E.cat === k}" data-act="res-cat" data-k="${k}">${t}</button>`).join('')}</div>
+    <div class="res-lista">${filas.map(({ c, l }) => { const m = mejorRes(l, c);
+      return `<button class="res-fila${m ? '' : ' sin'}" data-act="res-comp" data-id="${c.id}"><b>${esc(c.n)}</b><span class="res-marca">${m ? esc(textoRes(m, c)) : '<span class="muted">Sin marca</span>'}</span><small class="muted">${m ? haceRes(m.fecha) : ''}</small></button>`; }).join('')}</div>`;
+}
+/** Gráfico de evolución (SVG simple). */
+function graficoRes(l, c) {
+  if (l.length < 2) return '<p class="muted" style="margin:0">Con dos resultados o más vas a ver acá cómo evolucionás.</p>';
+  const pts = [...l].sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-12), val = r => c.t === 'peso' ? kgDe(r) : c.t === 'tiempo' ? +r.seg : c.t === 'amrap' ? (+r.rondas || 0) + (+r.reps || 0) / 100 : +r.reps || 0;
+  const vs = pts.map(val), mn = Math.min(...vs), mx = Math.max(...vs), rg = mx - mn || 1, W = 320, H = 150, P = 26;
+  const x = i => P + i * (W - P * 2) / (pts.length - 1), y = v => H - P - (v - mn) / rg * (H - P * 2);
+  const et = v => c.t === 'peso' ? Math.round(v) + ' kg' : c.t === 'tiempo' ? mmss(v) : c.t === 'amrap' ? `${Math.floor(v)}+${Math.round(v % 1 * 100)}` : Math.round(v);
+  return `<svg class="res-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de ${esc(c.n)}">
+    <text x="2" y="${y(mx) + 4}">${et(mx)}</text><text x="2" y="${y(mn) + 4}">${et(mn)}</text>
+    <polyline points="${vs.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--acento)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${vs.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acento)"><title>${fFecha(pts[i].fecha)}: ${esc(textoRes(pts[i], c))}</title></circle>`).join('')}
+    <text x="${P}" y="${H - 4}">${fFecha(pts[0].fecha)}</text><text x="${W - P}" y="${H - 4}" text-anchor="end">${fFecha(pts[pts.length - 1].fecha)}</text></svg>${c.t === 'tiempo' ? '<p class="muted" style="margin:4px 0 0">En tiempo, más abajo es mejor.</p>' : ''}`;
+}
+/** Ficha de un componente. */
+function htmlCompRes(dni, puedeEditar) {
+  const c = compRes(estadoRes.comp), l = resultadosDe(dni).filter(r => r.comp === c.id).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.creado || 0) - (a.creado || 0)), m = mejorRes(l, c);
+  let cab = `<div class="res-best"><span class="eyebrow">Mejor marca</span><b class="res-grande">${m ? esc(textoRes(m, c)) : '—'}</b>${m ? `<small class="muted">${haceRes(m.fecha)}</small>` : ''}</div>`;
+  if (c.t === 'peso' && m) {
+    const rm = rmDe(m), real = (+m.reps || 1) <= 1;
+    cab = `<div class="res-best"><span class="eyebrow">1RM ${real ? '(real)' : '(estimado)'}</span><b class="res-grande">${Math.round(rm)} kg</b><small class="muted">Con ${esc(textoRes(m, c))} · ${haceRes(m.fecha)}</small></div>
+      <div class="res-pcts">${[95, 90, 85, 80, 75, 70, 65, 60, 55].map(p => `<div><b>${Math.round(rm * p / 100)} kg</b><small>${p}%</small></div>`).join('')}</div>`;
+  }
+  return `<div class="res-cab"><button class="volver" data-act="res-volver">${ic('atras')}${esc(RES_CATS.find(x => x[0] === c.c)[1])}</button><div class="fila-sp"><h2>${esc(c.n)}</h2>${puedeEditar ? `<button class="btn btn-pri btn-chico" data-act="res-nuevo" data-id="${c.id}">${ic('mas')}Nuevo</button>` : ''}</div></div>
+    <div class="tarjeta res-caja">${cab}</div>
+    <div class="tarjeta res-caja"><span class="eyebrow">Resultados</span>${graficoRes(l, c)}</div>
+    <div class="tarjeta res-caja"><span class="eyebrow">Últimos 6 resultados</span>${l.length ? `<div class="renglones">${l.slice(0, 6).map(r => `<div class="renglon"><span class="izq"><b>${esc(textoRes(r, c))}</b><small class="muted">${fFecha(r.fecha)}${r.comentario ? ' · ' + esc(r.comentario) : ''}</small></span>${puedeEditar ? `<button class="btn btn-sec btn-chico" data-act="res-borrar" data-id="${r.id}" aria-label="Borrar resultado">${ic('cruz')}</button>` : ''}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">Todavía no cargaste resultados.</p>'}</div>`;
+}
+/** Pantalla completa (lista o ficha). */
+const htmlResultados = (dni, puedeEditar) => estadoRes.comp && compRes(estadoRes.comp) ? htmlCompRes(dni, puedeEditar) : htmlListaRes(dni);
+/** Formulario "Añadir resultado". */
+function nuevoResultado(dni, compId) {
+  if (!dni) return avisar('Elegí un atleta primero.');
+  const c0 = compRes(compId || estadoRes.comp) || RES_COMP.find(x => x.c === estadoRes.cat);
+  const capa = dialogo(`<h2>Añadir resultado</h2><form class="form res-form" id="f-res" novalidate>
+    <div class="campo completo"><label for="rs-comp">Componente</label><select id="rs-comp">${RES_CATS.map(([k, t]) => `<optgroup label="${t}">${RES_COMP.filter(c => c.c === k).map(c => `<option value="${c.id}"${c.id === c0.id ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="campo completo"><label for="rs-fecha">Fecha *</label><input id="rs-fecha" type="date" value="${hoyISO()}" max="${hoyISO()}"><p class="error" id="rs-fecha-error"></p></div>
+    <div class="campo rs-t rs-tiempo"><label for="rs-min">Minutos</label><input id="rs-min" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-tiempo"><label for="rs-seg">Segundos</label><input id="rs-seg" type="number" min="0" max="59" inputmode="numeric"></div>
+    <div class="campo rs-t rs-amrap rs-peso"><label for="rs-rondas" id="rs-rondas-l">Rondas</label><input id="rs-rondas" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-amrap rs-reps rs-peso"><label for="rs-reps">Reps</label><input id="rs-reps" type="number" min="0" inputmode="numeric"></div>
+    <div class="campo rs-t rs-peso"><label for="rs-peso">Peso</label><input id="rs-peso" type="number" min="0" step="0.5" inputmode="decimal"></div>
+    <div class="campo rs-t rs-peso"><label for="rs-unidad">Unidad</label><select id="rs-unidad"><option value="kg">kg</option><option value="lb">lb</option></select></div>
+    <div class="campo completo rs-t rs-tiempo rs-amrap"><label class="opcion"><input type="checkbox" id="rs-rx" checked><span>RX (como está escrito)</span></label></div>
+    <div class="campo completo"><label for="rs-com">Comentarios</label><textarea id="rs-com" maxlength="200" rows="2"></textarea></div>
+    <p class="error completo" id="rs-error"></p></form>
+    <div class="botones"><button class="btn btn-sec" data-x="cerrar">Cancelar</button><button class="btn btn-pri" data-x="guardar">Guardar</button></div>`, x => {
+    if (x !== 'guardar') return;
+    const v = id => capa.querySelector('#' + id).value.trim(), c = compRes(v('rs-comp')), fecha = v('rs-fecha'), err = capa.querySelector('#rs-error');
+    const r = { id: nuevoId(), dni, comp: c.id, cat: c.c, fecha, comentario: v('rs-com'), creado: Date.now(), por: nube.yo?.dni || '' };
+    capa.querySelector('#rs-fecha-error').textContent = !fecha ? 'Elegí la fecha.' : fecha > hoyISO() ? 'No puede ser futura.' : '';
+    if (!fecha || fecha > hoyISO()) return;
+    if (c.t === 'tiempo') { r.seg = (+v('rs-min') || 0) * 60 + (+v('rs-seg') || 0); r.rx = capa.querySelector('#rs-rx').checked; if (!r.seg) return err.textContent = 'Poné el tiempo.'; }
+    if (c.t === 'amrap') { r.rondas = +v('rs-rondas') || 0; r.reps = +v('rs-reps') || 0; r.rx = capa.querySelector('#rs-rx').checked; if (!r.rondas && !r.reps) return err.textContent = 'Poné rondas y reps.'; }
+    if (c.t === 'reps') { r.reps = +v('rs-reps') || 0; if (!r.reps) return err.textContent = 'Poné cuántas reps.'; }
+    if (c.t === 'peso') { r.rondas = +v('rs-rondas') || 1; r.reps = +v('rs-reps') || 1; r.peso = +v('rs-peso') || 0; r.unidad = v('rs-unidad'); if (!r.peso) return err.textContent = 'Poné el peso.'; }
+    FB.setDoc(ref('resultados', r.id), r).then(() => { avisar('Resultado guardado.'); estadoRes.cat = c.c; estadoRes.comp = c.id; render(); })
+      .catch(e => { console.error(e); avisar(e.code === 'permission-denied' ? 'No se pudo guardar: falta publicar las reglas nuevas de Firestore.' : 'No se pudo guardar. Revisá la conexión.'); });
+    return true;
+  });
+  const tipo = () => { const c = compRes(capa.querySelector('#rs-comp').value); capa.querySelectorAll('.rs-t').forEach(el => el.hidden = !el.classList.contains('rs-' + c.t)); capa.querySelector('#rs-rondas-l').textContent = c.t === 'peso' ? 'Series' : 'Rondas'; };
+  capa.querySelector('#rs-comp').addEventListener('change', tipo); tipo();
+}
+Object.assign(ICONOS, { resultados: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>' });
+Object.assign(ACCIONES, {
+  'res-cat': b => { estadoRes.cat = b.dataset.k; estadoRes.comp = ''; render(); },
+  'res-comp': b => { estadoRes.comp = b.dataset.id; render(); window.scrollTo(0, 0); },
+  'res-volver': () => { estadoRes.comp = ''; render(); },
+  'res-nuevo': b => nuevoResultado(estadoRes.dni, b.dataset.id),
+  'res-borrar': async b => { const ok = typeof confirmar === 'function' ? await confirmar({ titulo: 'Borrar resultado', texto: '¿Seguro que lo borrás?', ok: 'Borrar', peligro: true }) : await preguntar({ titulo: 'Borrar resultado', texto: '¿Seguro que lo borrás?', si: 'Borrar', peligro: true });
+    if (!ok) return; try { await FB.deleteDoc(ref('resultados', b.dataset.id)); avisar('Resultado borrado.'); render(); } catch (e) { avisar('No se pudo borrar.'); } }
+});
+
+VISTAS.resultados = {
+  html: () => {
+    const d = obtenerDatos(), lista = [...d.socios].filter(s => s.dni).sort((x, y) => `${x.apellido} ${x.nombre}`.localeCompare(`${y.apellido} ${y.nombre}`));
+    if (estadoRes.dni && !lista.some(s => s.dni === estadoRes.dni)) estadoRes.dni = '';
+    const s = lista.find(x => x.dni === estadoRes.dni);
+    return `<section class="wrap">${volver('menu', 'Inicio')}
+      <div class="cab"><div><p class="eyebrow">Consultá y cargá las mejores marcas</p><h1>Resultados</h1></div>${s ? `<button class="btn btn-pri" data-act="res-nuevo">${ic('mas')}Nuevo resultado</button>` : ''}</div>
+      <div class="res-atleta"><div class="campo"><label for="res-atleta">Atleta</label><select id="res-atleta"><option value="">Elegí un atleta…</option>${lista.map(x => `<option value="${x.dni}"${x.dni === estadoRes.dni ? ' selected' : ''}>${esc(x.apellido)}, ${esc(x.nombre)} · DNI ${fDNI(x.dni)}</option>`).join('')}</select></div></div>
+      ${s ? htmlResultados(s.dni, true) : '<p class="vacio">Elegí un atleta para ver y cargar sus marcas.</p>'}</section>`;
+  },
+  luego: () => document.getElementById('res-atleta').addEventListener('change', e => { estadoRes.dni = e.target.value; estadoRes.comp = ''; render(); })
+};
 
 </script>
 

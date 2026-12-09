@@ -66,6 +66,13 @@ service cloud.firestore {
       allow write: if staff() || (logueado() && k == miDni());
     }
 
+    // Resultados (marcas) de cada atleta, por DNI: cada uno ve y carga los suyos; el staff, los de todos
+    match /resultados/{id} {
+      allow read: if logueado() && (resource.data.dni == miDni() || staff());
+      allow create: if logueado() && (request.resource.data.dni == miDni() || staff());
+      allow update, delete: if logueado() && (resource.data.dni == miDni() || staff());
+    }
+
     match /sedes/{sede} {
       // Reglas de la sede (por vencer, gracia, etc.)
       allow read: if true;
