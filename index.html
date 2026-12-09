@@ -7075,14 +7075,22 @@ function catsRes(dni) {
 }
 // t: tiempo (menos es mejor) · amrap (rondas + reps) · reps (máximas) · peso (series × reps @ peso)
 const RES_COMP = [
-  ...[['Amanda'], ['Angie'], ['Annie'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Diane'], ['DT'], ['Elizabeth'], ['Fran'], ['Grace'], ['Helen'], ['Isabel'], ['Jackie'],
-    ['Karen'], ['Kelly'], ['Linda'], ['Mary', 'amrap'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['1000 m row'], ['2000 m row'], ['5 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
-  ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Toes to bar', 'Handstand push-ups', 'Strict pull-ups', 'Double unders', 'Push-ups', 'Pistols', 'Ring dips'].map(n => ({ n, c: 'gym', t: 'reps' })),
-  ...['Back Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Power Clean', 'Hang Squat Clean', 'Clean and Jerk', 'Clean Pull', 'Jerk', 'Push Jerk', 'Split Jerk',
-    'Push Press', 'Strict Press', 'Bench Press', 'Thruster', 'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Snatch Pull'].map(n => ({ n, c: 'lift', t: 'peso' })),
-  ...['Press de banca', 'Press inclinado', 'Sentadilla', 'Peso muerto', 'Peso muerto rumano', 'Press militar', 'Remo con barra', 'Hip thrust', 'Prensa de piernas',
-    'Jalón al pecho', 'Remo en polea', 'Curl de bíceps', 'Extensión de tríceps', 'Sillón de cuádriceps', 'Camilla de isquios', 'Estocadas', 'Vuelos laterales', 'Pantorrillas'].map(n => ({ n, c: 'gimnasio', t: 'peso', g: 1 })),
-  ...['Dominadas', 'Fondos', 'Flexiones', 'Abdominales'].map(n => ({ n, c: 'gimnasio', t: 'reps', g: 1 }))
+  ...[['Amanda'], ['Angie'], ['Annie'], ['Badger'], ['Barbara'], ['Chelsea', 'amrap'], ['Cindy', 'amrap'], ['Daniel'], ['Diane'], ['DT'], ['Elizabeth'], ['Eva'], ['Fight Gone Bad', 'amrap'],
+    ['Filthy Fifty'], ['Fran'], ['Grace'], ['Helen'], ['Hope', 'amrap'], ['Isabel'], ['Jackie'], ['Josh'], ['JT'], ['Kalsu'], ['Karen'], ['Kelly'], ['Linda'], ['Lynne', 'amrap'],
+    ['Mary', 'amrap'], ['Michael'], ['Murph'], ['Nancy'], ['Nate', 'amrap'], ['Nicole', 'amrap'], ['Randy'], ['Ryan'],
+    ['500 m row'], ['1000 m row'], ['2000 m row'], ['5000 m row'], ['1000 m ski'], ['2000 m ski'], ['Assault bike 50 cal'], ['1 km run'], ['1 mile run'], ['5 km run'], ['10 km run']].map(([n, t = 'tiempo']) => ({ n, c: 'metcon', t })),
+  ...['Pull-ups', 'Chest to bar', 'Bar muscle-ups', 'Ring muscle-ups', 'Strict muscle-ups', 'Toes to bar', 'Knees to elbows', 'Handstand push-ups', 'Strict handstand push-ups', 'Handstand walk (metros)',
+    'Wall walks', 'Strict pull-ups', 'Double unders', 'Triple unders', 'Push-ups', 'Pistols', 'Ring dips', 'Strict ring dips', 'Rope climbs', 'Legless rope climbs', 'Burpees', 'Burpee box jump overs',
+    'Box jumps', 'Air squats', 'Sit-ups', 'GHD sit-ups', 'Wall balls'].map(n => ({ n, c: 'gym', t: 'reps' })),
+  ...['Back Squat', 'Pause Back Squat', 'Box Squat', 'Front Squat', 'Overhead Squat', 'Deadlift', 'Sumo Deadlift', 'Romanian Deadlift', 'Clean', 'Power Clean', 'Squat Clean', 'Hang Clean', 'Hang Power Clean', 'Hang Squat Clean',
+    'Muscle Clean', 'Clean Deadlift', 'Clean and Jerk', 'Clean Pull', 'Cluster', 'Jerk', 'Push Jerk', 'Power Jerk', 'Split Jerk', 'Behind the Neck Jerk', 'Push Press', 'Strict Press', 'Bench Press', 'Thruster',
+    'Snatch', 'Power Snatch', 'Squat Snatch', 'Hang Snatch', 'Hang Power Snatch', 'Hang Squat Snatch', 'Muscle Snatch', 'Snatch Balance', 'Snatch Deadlift', 'Snatch Pull',
+    'Overhead Lunge', 'Front Rack Lunge', 'Weighted Pull-up'].map(n => ({ n, c: 'lift', t: 'peso' })),
+  ...['Press de banca', 'Press inclinado', 'Press declinado', 'Press con mancuernas', 'Aperturas', 'Press militar', 'Press Arnold', 'Sentadilla', 'Sentadilla búlgara', 'Sentadilla hack', 'Prensa de piernas',
+    'Peso muerto', 'Peso muerto rumano', 'Peso muerto sumo', 'Hip thrust', 'Estocadas', 'Sillón de cuádriceps', 'Camilla de isquios', 'Aductores', 'Abductores', 'Pantorrillas',
+    'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea', 'Remo en T', 'Pull-over', 'Vuelos laterales', 'Vuelos posteriores', 'Face pull', 'Encogimientos',
+    'Curl de bíceps', 'Curl martillo', 'Curl predicador', 'Extensión de tríceps', 'Press francés'].map(n => ({ n, c: 'gimnasio', t: 'peso', g: 1 })),
+  ...['Dominadas', 'Fondos', 'Flexiones', 'Abdominales', 'Elevación de piernas'].map(n => ({ n, c: 'gimnasio', t: 'reps', g: 1 }))
 ].map(x => ({ ...x, id: (x.g ? 'gim-' : '') + x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') }));
 const compRes = id => RES_COMP.find(c => c.id === id);
 const estadoRes = { cat: 'metcon', comp: '', dni: '' };
