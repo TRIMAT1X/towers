@@ -674,7 +674,8 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .contacto-sede a:hover{color:var(--acento)}
 .contacto-sede svg{width:18px;height:18px;color:var(--acento)}
 /* Declaración jurada y deslinde */
-.deslinde{max-height:260px;overflow:auto;background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
+.deslinde-tit{display:block;text-transform:uppercase;letter-spacing:.04em;text-decoration:underline;margin-bottom:6px}.deslinde p{margin:0 0 10px}.deslinde-pad{width:100%;margin:0 0 12px;box-sizing:border-box}.deslinde-apto{display:flex;flex-direction:column;gap:6px;font-weight:600;margin-top:4px}.deslinde-apto select{max-width:280px}
+.deslinde{background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
 .deslinde b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
 .deslinde ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .deslinde p{margin:8px 0 0}
@@ -4366,7 +4367,7 @@ function tabDatos(s) {
     ${fila('Apto médico', s.aptoVence ? `${aptoVencido(s) ? '<span class="t-vencido">Vencido el ' : 'Vence el '}${fFecha(s.aptoVence)}${aptoVencido(s) ? '</span>' : ''}` : '')}
     ${fila('Fecha de alta', fFecha(s.alta))}${fila('Situación', { activo: 'Activo', pausado: 'Pausado', baja: 'Baja' }[s.situacion])}
     ${fila('Lesiones / observaciones', esc(s.observaciones))}
-    ${fila('Declaración jurada', textoDeslinde(s.deslinde || obtenerUsuarios().find(u => u.dni === s.dni)?.deslinde) || '<span class="t-vencido">No firmó</span>')}</dl>`;
+    ${(dj => fila('Deslinde', textoDeslinde(dj) || '<span class="t-vencido">No firmó</span>') + (dj?.padecimientos ? fila('Padecimientos', esc(dj.padecimientos)) : '') + (dj?.apto ? fila('Presentó apto', dj.apto === 'si' ? 'Sí' : 'No, lo presenta después') : ''))(s.deslinde || obtenerUsuarios().find(u => u.dni === s.dni)?.deslinde)}</dl>`;
 }
 const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', otro: 'Otro' };
 function tabPagos(s, d, e) { return tabCuotas(s, d, e); }
@@ -5539,9 +5540,9 @@ Object.assign(VISTAS, {
           <div class="campo"><label for="r-exp">¿Hiciste CrossFit antes?</label><select id="r-exp"><option>Nunca</option><option>Un poco</option><option>Sí, vengo de otro box</option></select></div>
           <div class="campo"><label for="r-obj">¿Qué buscás?</label><select id="r-obj"><option>Ponerme en forma</option><option>Bajar de peso</option><option>Ganar fuerza</option><option>Competir</option><option>Otro</option></select></div>
           <div class="campo"><label for="r-hor">¿En qué horario te queda mejor?</label><select id="r-hor"><option>Mañana</option><option>Mediodía</option><option>Tarde-noche</option></select></div>
-          <h2 class="seccion">4 · Declaración jurada *</h2>
-          <div class="campo completo">${htmlDeslinde()}</div>
-          <div class="campo completo"><label class="opcion"><input type="checkbox" id="r-dj"><span>Leí la declaración jurada y el deslinde de responsabilidad, y los acepto.</span></label><p class="error" id="r-dj-error"></p></div>
+          <h2 class="seccion">4 · Deslinde de responsabilidad *</h2>
+          <div class="campo completo">${htmlDeslinde('r')}</div>
+          <div class="campo completo"><label class="opcion"><input type="checkbox" id="r-dj"><span>Leí el deslinde de responsabilidad y lo acepto.</span></label><p class="error" id="r-dj-error"></p></div>
           <div class="campo completo"><label for="r-firma">Firma: escribí tu nombre y apellido *</label><input id="r-firma" type="text" autocomplete="off"><p class="error" id="r-firma-error"></p></div>
           <div class="campo completo"><label class="opcion"><input type="checkbox" id="r-ok"><span>Acepto que ${esc(general().nombre)} guarde estos datos para contactarme. <small class="muted">(Política de privacidad: a redactar antes de la versión real.)</small></span></label><p class="error" id="r-ok-error"></p></div>
           <div class="form-acciones completo"><button class="btn btn-pri ancho">${ic('ok')}Anotarme</button></div></form></section>`;
@@ -5635,7 +5636,7 @@ function enviarRegistro() {
   ['r-sede', 'r-nombre', 'r-apellido', 'r-dni', 'r-tel', 'r-email', 'r-dj', 'r-firma', 'r-ok'].forEach(k => { const e = document.getElementById(k + '-error'); if (e) e.textContent = err[k] || ''; (document.getElementById(k)?.closest('.campo') || e?.closest('.campo'))?.classList.toggle('invalido', !!err[k]); });
   const primero = Object.keys(err)[0]; if (primero) return (document.getElementById(primero) || f.querySelector('[name=sede]'))?.focus();
   const d = obtenerDatos(sede), previo = d.interesados.find(x => x.dni === dni && x.estado !== 'convertido');
-  const datos = { nombre: v('r-nombre'), apellido: v('r-apellido'), dni, tel, email: v('r-email'), experiencia: v('r-exp'), objetivo: v('r-obj'), horario: v('r-hor'), fecha: hoyISO(), origen: 'Web', deslinde: datosDeslinde(firma) };
+  const datos = { nombre: v('r-nombre'), apellido: v('r-apellido'), dni, tel, email: v('r-email'), experiencia: v('r-exp'), objetivo: v('r-obj'), horario: v('r-hor'), fecha: hoyISO(), origen: 'Web', deslinde: datosDeslinde(firma, 'r') };
   if (previo) Object.assign(previo, datos, { estado: previo.estado === 'descartado' ? 'nuevo' : previo.estado });
   else d.interesados.push({ id: nuevoId(), creado: Date.now(), estado: 'nuevo', nota: '', ...datos });
   guardarDatos(d); estadoHub.sede = sede; ir('registro', { listo: sede, nombre: datos.nombre });
@@ -6868,26 +6869,26 @@ function contactoSede(s) {
    BORRADOR: que lo revise un abogado antes de usarlo de verdad.
    Se guarda quién la aceptó, cuándo, la firma (nombre y apellido) y la versión del texto.
    ===================================================================== */
-const DESLINDE = { version: '2026-12-06', puntos: [
-  'Estoy en buen estado de salud y en condiciones físicas y psíquicas para hacer actividad física intensa (CrossFit, levantamiento de pesas, ejercicios gimnásticos, de resistencia y de alta intensidad).',
-  'No tengo enfermedades, lesiones ni condiciones (cardíacas, respiratorias, articulares u otras) que me impidan entrenar. Si tengo alguna, se la voy a contar al staff antes de empezar.',
-  'Me comprometo a presentar el apto médico vigente cuando el box me lo pida y a avisar cualquier cambio en mi salud.',
-  'Conozco los riesgos propios de esta actividad (golpes, caídas, lesiones musculares o articulares, entre otros) y los asumo de forma voluntaria.',
-  'Voy a seguir las indicaciones de los coaches, usar el equipamiento de forma correcta y respetar las normas del box.',
-  'Libero a Towers, a sus dueños, coaches y empleados de toda responsabilidad por lesiones o daños que pueda sufrir entrenando y que no se deban a su culpa o negligencia, y por la pérdida de objetos personales.',
-  'Todos los datos que informo son verdaderos.'] };
-const htmlDeslinde = () => `<div class="deslinde" tabindex="0" role="region" aria-label="Declaración jurada y deslinde de responsabilidad"><b>Declaración jurada y deslinde de responsabilidad</b>
-  <p>Declaro bajo juramento que:</p><ol>${DESLINDE.puntos.map(p => `<li>${esc(p.replace('Towers', general().nombre))}</li>`).join('')}</ol></div>`;
+const DESLINDE = { version: '2026-12-09', titulo: 'Deslinde de responsabilidad XFIT TOWERS' };
+/** Texto del formulario en papel del box. pre = prefijo de los ids ('r' web, 'cr' app). */
+const htmlDeslinde = (pre = 'r') => `<div class="deslinde" role="region" aria-label="${DESLINDE.titulo}"><b class="deslinde-tit">${DESLINDE.titulo}</b>
+  <p>Por medio de la presente declaro que me encuentro en buenas condiciones físicas y/o médicas para realizar actividades físicas y deportivas en el establecimiento XFIT TOWERS; asimismo estoy de acuerdo en asumir la completa responsabilidad y riesgo de cualquier lesión que puede resultar de la práctica de dichas actividades.</p>
+  <p>En caso de tener una situación médica relacionada con mi salud PREEXISTENTE como alergias, enfermedades, etc. que potencialmente me pudiera prohibir o limitar mi participación declaro que dichos padecimientos son:</p>
+  <textarea id="${pre}-pad" class="deslinde-pad" maxlength="300" rows="2" placeholder="Ej: molestias en la rodilla izquierda. Si no tenés, dejalo vacío o poné “Ninguno”." aria-label="Padecimientos preexistentes"></textarea>
+  <p>El certificado médico de aptitud física será condición indispensable para el ingreso, en caso de que usted quiera comenzar el entrenamiento y no cuente en dicho momento con el mismo, tomo el compromiso de presentarlo.</p>
+  <p>Asumo en consecuencia los riesgos de la actividad deportiva y eximo a la organización Towers, sociedad y empleados de cualquier daño y/o perjuicio que pueda sufrir en la práctica y/o desarrollo de la actividad.</p>
+  <label class="deslinde-apto" for="${pre}-apto">Presenta apto físico <small class="muted">(opcional)</small><select id="${pre}-apto"><option value="">Sin responder</option><option value="si">Sí</option><option value="no">No, lo presento después</option></select></label></div>`;
 const normNombre = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zñ ]/g, ' ').replace(/\s+/g, ' ').trim();
 /** Revisa el tilde y la firma (tiene que ser el nombre y apellido que puso arriba). */
 function validarDeslinde(idOk, idFirma, nombre, apellido, err) {
   const firma = document.getElementById(idFirma).value.trim();
-  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar la declaración jurada.';
+  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar el deslinde de responsabilidad.';
   if (!firma) err[idFirma] = 'Firmá escribiendo tu nombre y apellido.';
   else if (normNombre(firma) !== normNombre(`${nombre} ${apellido}`)) err[idFirma] = 'Escribí tu nombre y apellido igual que arriba.';
   return firma;
 }
-const datosDeslinde = firma => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now() });
+const datosDeslinde = (firma, pre = 'r') => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now(),
+  padecimientos: (document.getElementById(pre + '-pad')?.value || '').trim(), apto: document.getElementById(pre + '-apto')?.value || '' });
 const textoDeslinde = x => x ? `Firmada el ${fFecha(x.fecha)}${x.hora ? ' a las ' + x.hora : ''} · “${esc(x.firma)}”` : '';
 
 /* =====================================================================

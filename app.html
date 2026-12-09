@@ -740,7 +740,8 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .contacto-sede a:hover{color:var(--acento)}
 .contacto-sede svg{width:18px;height:18px;color:var(--acento)}
 /* Declaración jurada y deslinde */
-.deslinde{max-height:260px;overflow:auto;background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
+.deslinde-tit{display:block;text-transform:uppercase;letter-spacing:.04em;text-decoration:underline;margin-bottom:6px}.deslinde p{margin:0 0 10px}.deslinde-pad{width:100%;margin:0 0 12px;box-sizing:border-box}.deslinde-apto{display:flex;flex-direction:column;gap:6px;font-weight:600;margin-top:4px}.deslinde-apto select{max-width:280px}
+.deslinde{background:var(--panel-2,var(--panel));border:1px solid var(--linea);border-radius:12px;padding:14px 16px;font-size:.92rem;line-height:1.5}
 .deslinde b{font-family:var(--f-titulo);text-transform:uppercase;letter-spacing:.04em}
 .deslinde ol{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .deslinde p{margin:8px 0 0}
@@ -4489,8 +4490,8 @@ const VISTAS = {
         ${campo('cr-en', 'Nombre y apellido *', '', 'autocomplete="off"')}${campo('cr-et', 'Teléfono *', '', 'inputmode="tel" placeholder="Ej: 11-5555-1234"')}
         <h2 class="seccion">4 · Tu contraseña</h2>
         ${campoClave('cr-clave', 'Contraseña *', 'new-password', 'Al menos 6 caracteres.')}${campoClave('cr-clave2', 'Repetí la contraseña *', 'new-password')}
-        <h2 class="seccion">5 · Declaración jurada *</h2>${htmlDeslinde()}
-        <div class="campo" data-campo="cr-dj"><label class="opcion"><input type="checkbox" id="cr-dj"><span>Leí la declaración jurada y el deslinde de responsabilidad, y los acepto.</span></label><p class="error" id="cr-dj-error"></p></div>
+        <h2 class="seccion">5 · Deslinde de responsabilidad *</h2>${htmlDeslinde('cr')}
+        <div class="campo" data-campo="cr-dj"><label class="opcion"><input type="checkbox" id="cr-dj"><span>Leí el deslinde de responsabilidad y lo acepto.</span></label><p class="error" id="cr-dj-error"></p></div>
         ${campo('cr-firma', 'Firma: escribí tu nombre y apellido *', '', 'autocomplete="off"')}
         <div class="campo" data-campo="cr-ok"><label class="opcion"><input type="checkbox" id="cr-ok"><span>Acepto que ${esc(general().nombre)} guarde mis datos para gestionar mi cuota y mis clases. <small class="muted">(Política de privacidad: a redactar antes de la versión real.)</small></span></label><p class="error" id="cr-ok-error"></p></div>
         <button class="btn btn-pri ancho">${ic('ok')}Crear mi perfil</button></form></section>`,
@@ -4511,7 +4512,7 @@ const VISTAS = {
       if (!document.getElementById('cr-ok').checked) err['cr-ok'] = 'Necesitamos tu OK para guardar tus datos.';
       if (!mostrarErrores(['cr-sede', 'cr-nombre', 'cr-apellido', 'cr-dni', 'cr-tel', 'cr-email', 'cr-nac', 'cr-en', 'cr-et', 'cr-clave', 'cr-clave2', 'cr-dj', 'cr-firma', 'cr-ok'], err)) return;
       let u;
-      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac'), emergNombre: val('cr-en'), emergTel: val('cr-et'), deslinde: datosDeslinde(firma) })); }
+      try { u = await conEspera(e.target, () => crearUsuario({ sede, dni, tel, clave, nombre: val('cr-nombre'), apellido: val('cr-apellido'), email: val('cr-email'), nacimiento: val('cr-nac'), emergNombre: val('cr-en'), emergTel: val('cr-et'), deslinde: datosDeslinde(firma, 'cr') })); }
       catch (x) { return mostrarErrores(['cr-dni', 'cr-clave'], /DNI/.test(x.message) ? { 'cr-dni': x.message } : { 'cr-clave': x.message }); }
       if (!u) return avisar('No se pudo crear el perfil. Probá de nuevo.');
       const yaSocio = !!nube.alta?.yaSocio;
@@ -5074,26 +5075,26 @@ function contactoSede(s) {
    BORRADOR: que lo revise un abogado antes de usarlo de verdad.
    Se guarda quién la aceptó, cuándo, la firma (nombre y apellido) y la versión del texto.
    ===================================================================== */
-const DESLINDE = { version: '2026-12-06', puntos: [
-  'Estoy en buen estado de salud y en condiciones físicas y psíquicas para hacer actividad física intensa (CrossFit, levantamiento de pesas, ejercicios gimnásticos, de resistencia y de alta intensidad).',
-  'No tengo enfermedades, lesiones ni condiciones (cardíacas, respiratorias, articulares u otras) que me impidan entrenar. Si tengo alguna, se la voy a contar al staff antes de empezar.',
-  'Me comprometo a presentar el apto médico vigente cuando el box me lo pida y a avisar cualquier cambio en mi salud.',
-  'Conozco los riesgos propios de esta actividad (golpes, caídas, lesiones musculares o articulares, entre otros) y los asumo de forma voluntaria.',
-  'Voy a seguir las indicaciones de los coaches, usar el equipamiento de forma correcta y respetar las normas del box.',
-  'Libero a Towers, a sus dueños, coaches y empleados de toda responsabilidad por lesiones o daños que pueda sufrir entrenando y que no se deban a su culpa o negligencia, y por la pérdida de objetos personales.',
-  'Todos los datos que informo son verdaderos.'] };
-const htmlDeslinde = () => `<div class="deslinde" tabindex="0" role="region" aria-label="Declaración jurada y deslinde de responsabilidad"><b>Declaración jurada y deslinde de responsabilidad</b>
-  <p>Declaro bajo juramento que:</p><ol>${DESLINDE.puntos.map(p => `<li>${esc(p.replace('Towers', general().nombre))}</li>`).join('')}</ol></div>`;
+const DESLINDE = { version: '2026-12-09', titulo: 'Deslinde de responsabilidad XFIT TOWERS' };
+/** Texto del formulario en papel del box. pre = prefijo de los ids ('r' web, 'cr' app). */
+const htmlDeslinde = (pre = 'r') => `<div class="deslinde" role="region" aria-label="${DESLINDE.titulo}"><b class="deslinde-tit">${DESLINDE.titulo}</b>
+  <p>Por medio de la presente declaro que me encuentro en buenas condiciones físicas y/o médicas para realizar actividades físicas y deportivas en el establecimiento XFIT TOWERS; asimismo estoy de acuerdo en asumir la completa responsabilidad y riesgo de cualquier lesión que puede resultar de la práctica de dichas actividades.</p>
+  <p>En caso de tener una situación médica relacionada con mi salud PREEXISTENTE como alergias, enfermedades, etc. que potencialmente me pudiera prohibir o limitar mi participación declaro que dichos padecimientos son:</p>
+  <textarea id="${pre}-pad" class="deslinde-pad" maxlength="300" rows="2" placeholder="Ej: molestias en la rodilla izquierda. Si no tenés, dejalo vacío o poné “Ninguno”." aria-label="Padecimientos preexistentes"></textarea>
+  <p>El certificado médico de aptitud física será condición indispensable para el ingreso, en caso de que usted quiera comenzar el entrenamiento y no cuente en dicho momento con el mismo, tomo el compromiso de presentarlo.</p>
+  <p>Asumo en consecuencia los riesgos de la actividad deportiva y eximo a la organización Towers, sociedad y empleados de cualquier daño y/o perjuicio que pueda sufrir en la práctica y/o desarrollo de la actividad.</p>
+  <label class="deslinde-apto" for="${pre}-apto">Presenta apto físico <small class="muted">(opcional)</small><select id="${pre}-apto"><option value="">Sin responder</option><option value="si">Sí</option><option value="no">No, lo presento después</option></select></label></div>`;
 const normNombre = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-zñ ]/g, ' ').replace(/\s+/g, ' ').trim();
 /** Revisa el tilde y la firma (tiene que ser el nombre y apellido que puso arriba). */
 function validarDeslinde(idOk, idFirma, nombre, apellido, err) {
   const firma = document.getElementById(idFirma).value.trim();
-  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar la declaración jurada.';
+  if (!document.getElementById(idOk).checked) err[idOk] = 'Para entrenar tenés que aceptar el deslinde de responsabilidad.';
   if (!firma) err[idFirma] = 'Firmá escribiendo tu nombre y apellido.';
   else if (normNombre(firma) !== normNombre(`${nombre} ${apellido}`)) err[idFirma] = 'Escribí tu nombre y apellido igual que arriba.';
   return firma;
 }
-const datosDeslinde = firma => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now() });
+const datosDeslinde = (firma, pre = 'r') => ({ version: DESLINDE.version, firma, fecha: hoyISO(), hora: ahoraHHMM(), creado: Date.now(),
+  padecimientos: (document.getElementById(pre + '-pad')?.value || '').trim(), apto: document.getElementById(pre + '-apto')?.value || '' });
 const textoDeslinde = x => x ? `Firmada el ${fFecha(x.fecha)}${x.hora ? ' a las ' + x.hora : ''} · “${esc(x.firma)}”` : '';
 
 /* =====================================================================
