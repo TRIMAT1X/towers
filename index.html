@@ -6775,7 +6775,7 @@ Object.assign(ACCIONES, {
    vacío para el siguiente. Los datos de las cuotas no son públicos: funciona en
    un equipo donde entró alguien del staff (sirve aunque la gestión esté bloqueada).
    ===================================================================== */
-const PASE_MS = 6000;
+const PASE_MS = 15000; // 09/12 Thomas: que dure más en pantalla (antes 6 s)
 const estadoPase = { dni: '', res: null, t: null };
 const paseActivo = () => entraAGestion(nube.yo) && SEDES.some(s => staffEnSede(nube.yo, s.id));
 /** Busca el DNI en las sedes del staff de este equipo. Si tiene ficha en las dos, vale la mejor. */
