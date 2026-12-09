@@ -6374,7 +6374,7 @@ async function crearAtletasPrueba() {
 }
 let _autoAtletas = false;
 function autoAtletasPrueba() {
-  if (_autoAtletas || !nube.listo || nivel(staffActual()) < 4 || !sesionActiva() || !staffEnSede(staffActual(), 'moron')) return;
+  if (_autoAtletas || !nube.listo || nivel(staffActual()) < 4 || !staffEnSede(staffActual(), 'moron')) return; // también con la gestión bloqueada (GYM pass)
   const d = obtenerDatos('moron'); if (d.config.atletasPrueba || d.socios.some(s => s.id === 'prueba-atl-40000001')) return; _autoAtletas = true;
   crearAtletasPrueba().then(() => { render(); avisar('Creé los atletas de prueba 40000001 a 40000005 (clave 123456) en Morón.'); }).catch(e => { _autoAtletas = false; console.warn('atletas de prueba', e); });
 }
@@ -6923,7 +6923,9 @@ function confirmarPase() {
 Object.assign(ACCIONES, {
   'pase-abrir': () => { cerrarPase(); ir('pase'); },
   'pase-staff': async () => { const u = await pedirClaveStaff('GYM pass', 'Poné tu DNI y contraseña de staff. El teclado queda fijo en esta pantalla hasta que alguien del staff lo cierre.'); if (!u) return;
-    if (!paseActivo()) return avisar('No tenés una sede asignada.'); cerrarPase(); kioscoPase(true); vista = { n: 'pase' }; render(); },
+    if (!paseActivo()) return avisar('No tenés una sede asignada.');
+    if (nivel(u) >= 4 && staffEnSede(u, 'moron') && !obtenerDatos('moron').socios.some(s => s.id === 'prueba-atl-40000001')) { try { await crearAtletasPrueba(); } catch (e) { console.warn('atletas de prueba', e); } }
+    cerrarPase(); kioscoPase(true); vista = { n: 'pase' }; render(); },
   'pase-cerrar-kiosco': async () => { const u = await pedirClaveStaff('Cerrar GYM pass', 'Para salir del GYM pass, poné tu DNI y contraseña de staff.'); if (!u) return;
     cerrarPase(); kioscoPase(false); vista = { n: 'staff' }; render(); avisar('GYM pass cerrado.'); },
   'pase-tecla': b => teclaPase(b.dataset.n), 'pase-borrar': borrarPase, 'pase-ok': confirmarPase, 'pase-cerrar': cerrarPase
