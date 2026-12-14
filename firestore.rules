@@ -85,7 +85,9 @@ service cloud.firestore {
         // Lo público (grilla, WOD, planes) lo ve cualquiera; el staff ve todo;
         // cada alumno ve sus datos (los registros llevan su DNI) y las reservas (para ver los cupos).
         allow read: if col in ['planes', 'clases', 'excepciones', 'profes', 'wods', 'productos']
-                    || staffEn(sede)
+                    || (staffEn(sede) && col != 'ingresos')
+                    // Ingresos del GYM pass: los anota cualquier staff, pero las asistencias las ve solo el head coach
+                    || (col == 'ingresos' && miNivel() == 4)
                     || (logueado() && col == 'reservas')
                     || (logueado() && col in ['socios', 'pagos', 'ventas'] && resource.data.dni == miDni())
                     || (logueado() && col == 'avisos' && (resource.data.para == 'todos' || miDni() in resource.data.dnis));
