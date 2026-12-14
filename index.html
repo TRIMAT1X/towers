@@ -662,6 +662,18 @@ button:not(:disabled),a,label.opcion,summary,[data-act],[data-ir]{transition:tra
 .pase-res .pase-cuenta{position:absolute;left:0;bottom:0;height:8px;background:rgba(255,255,255,.55);animation:pase-cuenta linear forwards}
 .pase-res .pase-cerrar{position:absolute;bottom:22px;font-size:.9rem;opacity:.75;text-transform:uppercase;letter-spacing:.1em;font-family:var(--f-titulo)}
 @keyframes pase-cuenta{from{width:100%}to{width:0}}
+.pase-res.con-perfil{gap:10px}
+.pase-res.con-perfil .pase-titulo{font-size:clamp(2rem,8vw,4.2rem)}
+.pase-perfil{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
+.pase-foto{position:relative;width:clamp(130px,24vh,220px);aspect-ratio:1}
+.pase-foto .pf-img{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;border:5px solid currentColor;background:rgba(0,0,0,.22);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.pase-foto .pf-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pase-foto .pf-img svg{width:64%;height:64%;opacity:.75;margin-top:14%}
+.pase-foto .pase-icono{position:absolute;right:-2%;bottom:-2%;width:36%;height:36%;background:var(--pc);border:4px solid currentColor}
+.pase-foto .pase-icono svg{width:62%;height:62%;stroke-width:3}
+.pase-nombre{font-family:var(--f-titulo);text-transform:uppercase;font-weight:700;letter-spacing:.04em;line-height:1.05;font-size:clamp(1.7rem,6vw,2.8rem);margin:14px 0 0;text-wrap:balance}
+.pase-dni{font-family:var(--f-titulo);letter-spacing:.12em;font-variant-numeric:tabular-nums;font-size:clamp(1.1rem,3.6vw,1.5rem);margin:0;opacity:.9}
+.pase-verde{--pc:#17804A}.pase-amarillo{--pc:#E0B11F}.pase-rojo{--pc:#6E1616}
 .pase-verde{background:#17804A;color:#fff}
 .pase-amarillo{background:#E0B11F;color:#1C1500}
 .pase-amarillo .pase-icono{background:rgba(0,0,0,.12)}
@@ -4184,13 +4196,14 @@ const MODULOS = [
   { id: 'caja', t: 'Caja', d: 'Entró, salió y resultado' }, { id: 'pagos', t: 'Pagos', d: 'Cobros y deudores' },
   { id: 'interesados', t: 'Interesados', d: 'Los que se anotaron en la web' }, { id: 'panel', t: 'Panel', d: 'Números de la sede' }, { id: 'estadisticas', t: 'Estadísticas', d: 'Mes a mes, explicado' },
   { id: 'resultados', t: 'Resultados', d: 'Marcas y PRs de los atletas' }, { id: 'profes', t: 'Profes', d: 'Equipo y clases dictadas' }, { id: 'planes', t: 'Planes', d: 'Precios de las cuotas' },
+  { id: 'asistencias', t: 'Asistencias', d: 'Ingresos por GYM pass, mes a mes', soloHead: 1 },
   { id: 'config', t: 'Configuración', d: 'Marca, reglas y respaldo' }
 ];
 const tile = (m, i) => `<button class="tile" style="--i:${i}" data-ir="${m.id}">${ic(m.id)}<span><b>${m.t}</b>${m.d ? `<small class="tile-d">${m.d}</small>` : ''}</span>${m.badge ? `<span class="fase">${m.badge}</span>` : ''}</button>`;
 
 const VISTAS = {
   menu: { html: () => { const h = deISO(hoyISO()), d = obtenerDatos(), nuevos = d.interesados.filter(x => x.estado === 'nuevo').length, wod = wodDe(hoyISO(), d);
-    const yo = staffActual(), mods = [...MODULOS, ...(veUsuarios(yo) ? [{ id: 'usuarios', t: 'Usuarios', d: 'Rangos de las dos sedes' }] : [])].filter(m => m.id !== 'config' || veUsuarios(yo)).map(m => m.id === 'interesados' && nuevos ? { ...m, badge: nuevos + (nuevos === 1 ? ' nuevo' : ' nuevos') } : m);
+    const yo = staffActual(), mods = [...MODULOS, ...(veUsuarios(yo) ? [{ id: 'usuarios', t: 'Usuarios', d: 'Rangos de las dos sedes' }] : [])].filter(m => (m.id !== 'config' && !m.soloHead) || veUsuarios(yo)).map(m => m.id === 'interesados' && nuevos ? { ...m, badge: nuevos + (nuevos === 1 ? ' nuevo' : ' nuevos') } : m);
     return `<section class="wrap"><div><p class="eyebrow">${DIAS[diaSemana(hoyISO())]} ${h.getDate()} de ${MESES[h.getMonth()]} · ${fFecha(hoyISO())}</p><h1>${esc(nombreSede())}</h1></div>
       <button class="wod-hoy" data-act="wod-abrir" data-fecha="${hoyISO()}"><span class="eyebrow">WOD de hoy</span><b>${wod ? esc(wod.titulo || 'WOD del día') : 'Todavía no cargaste el WOD de hoy'}</b><span class="muted">${wod ? wod.bloques.map(x => esc(x.tipo)).join(' · ') : 'Tocá para cargarlo: los alumnos lo van a ver desde el celu.'}</span></button>
       <div class="menu-grupo"><h2 class="muted">Uso diario</h2><div class="menu diario">${mods.filter(m => m.diario).map(tile).join('')}</div></div>
@@ -6837,8 +6850,9 @@ Object.assign(ACCIONES, {
    - Amarillo: por vencer (los días de aviso de la sede, 7 por defecto) o dentro
      de la tolerancia → mismo texto (o "venció hace X días") y que la renueve.
    - Rojo: INGRESO DENEGADO (vencida, sin pagos, pausada, baja, vetado o DNI que no existe).
-   Privacidad: solo el nombre de pila y el estado; a los 6 s vuelve al teclado
-   vacío para el siguiente. Los datos de las cuotas no son públicos: funciona en
+   14/12: también muestra el perfil del socio (foto o silueta, nombre, apellido y DNI)
+   para que en recepción se vea quién está pasando. Después de unos segundos vuelve
+   al teclado vacío para el siguiente. Los datos de las cuotas no son públicos: funciona en
    un equipo donde entró alguien del staff (sirve aunque la gestión esté bloqueada).
    ===================================================================== */
 /** Modo kiosco: el teclado queda fijo (también si se recarga) hasta que el staff lo cierra con su contraseña. */
@@ -6871,23 +6885,37 @@ const paseActivo = () => entraAGestion(nube.yo) && SEDES.some(s => staffEnSede(n
 /** Busca el DNI en las sedes del staff de este equipo. Si tiene ficha en las dos, vale la mejor. */
 function consultarPase(dni) {
   const NEGADO = 'INGRESO DENEGADO', yo = nube.yo;
-  if (esVetado(dni)) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'Consultá en recepción.' };
   const hay = SEDES.filter(s => staffEnSede(yo, s.id)).flatMap(s => { const d = obtenerDatos(s.id);
-    return d.socios.filter(x => String(x.dni || '').replace(/\D/g, '') === dni).map(x => ({ s: x, e: estadoSocio(x, d) })); });
-  if (!hay.length) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'No encontramos ese DNI. Pasá por recepción.' };
+    return d.socios.filter(x => String(x.dni || '').replace(/\D/g, '') === dni).map(x => ({ s: x, e: estadoSocio(x, d), sede: s.id })); });
   hay.sort((a, b) => (b.e.activo - a.e.activo) || ((b.e.dias ?? -1e9) - (a.e.dias ?? -1e9)));
-  const { s, e } = hay[0], hola = `Hola, ${String(s.nombre || '').trim().split(/\s+/)[0]}`;
+  const perfil = hay.length ? { sede: hay[0].sede, socioId: hay[0].s.id, dni: String(hay[0].s.dni || dni), nombre: String(hay[0].s.nombre || '').trim(), apellido: String(hay[0].s.apellido || '').trim() } : null;
+  if (esVetado(dni)) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'Consultá en recepción.', perfil };
+  if (!hay.length) return { color: 'rojo', icono: 'cruz', titulo: NEGADO, sub: 'No encontramos ese DNI. Pasá por recepción.' };
+  const { e } = hay[0], hola = '';
   const vence = n => n === 0 ? 'Tu cuota vence hoy' : `Tu cuota vence en ${n} ${n === 1 ? 'día' : 'días'}`;
-  if (e.clave === 'aldia') return { color: 'verde', icono: 'ok', hola, titulo: vence(e.dias), sub: '¡Buen entrenamiento!' };
+  if (e.clave === 'aldia') return { color: 'verde', icono: 'ok', hola, perfil, titulo: vence(e.dias), sub: '¡Buen entrenamiento!' };
   if (e.clave === 'porvencer') return e.dias >= 0
-    ? { color: 'amarillo', icono: 'reloj', hola, titulo: vence(e.dias), sub: 'Renovala en recepción para no cortar.' }
-    : { color: 'amarillo', icono: 'reloj', hola, titulo: `Tu cuota venció hace ${-e.dias} ${e.dias === -1 ? 'día' : 'días'}`, sub: 'Estás dentro de la tolerancia: renovala hoy en recepción.' };
-  return { color: 'rojo', icono: 'alerta', hola, titulo: NEGADO,
+    ? { color: 'amarillo', icono: 'reloj', hola, perfil, titulo: vence(e.dias), sub: 'Renovala en recepción para no cortar.' }
+    : { color: 'amarillo', icono: 'reloj', hola, perfil, titulo: `Tu cuota venció hace ${-e.dias} ${e.dias === -1 ? 'día' : 'días'}`, sub: 'Estás dentro de la tolerancia: renovala hoy en recepción.' };
+  return { color: 'rojo', icono: 'alerta', hola, perfil, titulo: NEGADO,
     sub: e.clave === 'vencido' ? 'Tu cuota venció. Pasá por recepción para renovarla.' : 'Tu cuota no está al día. Pasá por recepción.' };
 }
+const SILUETA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.6"/><path d="M2.5 24c0-5.6 4.3-9.4 9.5-9.4s9.5 3.8 9.5 9.4z"/></svg>';
+/** Perfil del socio en el GYM pass: foto (o silueta), nombre, apellido y DNI. */
+function vPasePerfil(r) {
+  const p = r.perfil, nom = `${p.nombre} ${p.apellido}`.trim(), f = r.fotoG || fotoDe(p.dni);
+  return `<div class="pase-perfil"><span class="pase-foto"><span class="pf-img${f ? '' : ' pf-vacia'}">${f ? `<img src="${f}" alt="Foto de ${esc(nom)}">` : SILUETA}</span><span class="pase-icono">${ic(r.icono)}</span></span>
+    <p class="pase-nombre">${esc(nom)}</p><p class="pase-dni">DNI ${fDNI(p.dni)}</p></div>`;
+}
+/** Cambia la foto chica por la grande (se ve mejor en pantalla completa). */
+async function fotoGrandePase(r) {
+  const k = r?.perfil?.dni; if (!k || !fotoDe(k)) return;
+  try { const s = await FB.getDoc(ref('fotosGrandes', k)); if (!s.exists() || estadoPase.res !== r) return;
+    r.fotoG = s.data().f; const img = document.querySelector('.pase-res .pf-img img'); if (img) img.src = r.fotoG; } catch (e) {}
+}
 function vPaseResultado(r) {
-  return `<div class="pase-res pase-${r.color}" data-act="pase-cerrar" role="alert" aria-live="assertive">
-    <span class="pase-icono">${ic(r.icono)}</span>${r.hola ? `<p class="pase-hola">${esc(r.hola)}</p>` : ''}
+  return `<div class="pase-res pase-${r.color}${r.perfil ? ' con-perfil' : ''}" data-act="pase-cerrar" role="alert" aria-live="assertive">
+    ${r.perfil ? vPasePerfil(r) : `<span class="pase-icono">${ic(r.icono)}</span>`}${r.hola ? `<p class="pase-hola">${esc(r.hola)}</p>` : ''}
     <p class="pase-titulo">${esc(r.titulo)}</p><p class="pase-sub">${esc(r.sub)}</p>
     <span class="pase-cerrar">Tocá para cerrar</span><span class="pase-cuenta" style="animation-duration:${PASE_MS}ms"></span></div>`;
 }
@@ -6903,7 +6931,7 @@ VISTAS.pase = { html: () => {
     <p class="eyebrow">${esc(g.nombre)} · poné tu DNI para pasar</p>
     <div class="pase-visor${estadoPase.dni ? '' : ' vacio'}" id="pase-visor" aria-live="polite">${visorPase()}</div>
     <div class="pase-teclado">${teclas}<button type="button" class="pase-borrar" data-act="pase-borrar" aria-label="Borrar">Borrar</button><button type="button" data-act="pase-tecla" data-n="0">0</button><button type="button" class="pase-ok" data-act="pase-ok">Entrar</button></div>
-    <p class="muted pase-nota">Solo se muestra tu nombre y el estado de tu cuota.</p></section>${estadoPase.res ? vPaseResultado(estadoPase.res) : ''}`;
+    <p class="muted pase-nota">Se muestra tu foto, tu nombre, tu DNI y el estado de tu cuota.</p></section>${estadoPase.res ? vPaseResultado(estadoPase.res) : ''}`;
 } };
 PUBLICAS.push('pase');
 function refrescarVisor(error) {
@@ -6918,8 +6946,8 @@ function borrarPase() { if (estadoPase.res) return; estadoPase.dni = estadoPase.
 function confirmarPase() {
   if (estadoPase.res) return;
   if (estadoPase.dni.length < 6) return refrescarVisor('DNI incompleto');
-  estadoPase.res = consultarPase(estadoPase.dni);
-  document.querySelector('.pase')?.insertAdjacentHTML('afterend', vPaseResultado(estadoPase.res));
+  estadoPase.res = consultarPase(estadoPase.dni); anotarIngreso(estadoPase.res);
+  document.querySelector('.pase')?.insertAdjacentHTML('afterend', vPaseResultado(estadoPase.res)); fotoGrandePase(estadoPase.res);
   clearTimeout(estadoPase.t); estadoPase.t = setTimeout(cerrarPase, PASE_MS);
 }
 Object.assign(ACCIONES, {
@@ -6932,6 +6960,80 @@ Object.assign(ACCIONES, {
     cerrarPase(); kioscoPase(false); vista = { n: 'staff' }; render(); avisar('GYM pass cerrado.'); },
   'pase-tecla': b => teclaPase(b.dataset.n), 'pase-borrar': borrarPase, 'pase-ok': confirmarPase, 'pase-cerrar': cerrarPase
 });
+
+/* =====================================================================
+   ASISTENCIAS DEL GYM PASS (14/12, pedido de Thomas) · solo el head coach
+   - Cada vez que un socio pone su DNI en el GYM pass se anota un ingreso en
+     sedes/{sede}/ingresos: { dni, socioId, fecha, hora, ok, estado, staffId }.
+     ok = pudo pasar (verde o amarillo); si le dio INGRESO DENEGADO, ok = false.
+     Un DNI que no es de ningún socio no se anota.
+   - La vista va por mes (o año) con pestañas: resumen arriba y el detalle completo abajo.
+   ===================================================================== */
+function anotarIngreso(r) {
+  const p = r?.perfil; if (!p?.sede || !fbDb) return;
+  const t = new Date(), id = nuevoId(), x = { dni: soloDigitos(p.dni), socioId: p.socioId || '', fecha: hoyISO(), hora: pad(t.getHours()) + ':' + pad(t.getMinutes()),
+    ok: r.color !== 'rojo', estado: r.color, staffId: nube.yo?.id || '', creado: Date.now() };
+  FB.setDoc(ref('sedes', p.sede, 'ingresos', id), x).catch(e => console.warn('No se pudo anotar el ingreso', e));
+  const c = estadoAsis.cache.get(p.sede + '|' + inicioMes(x.fecha)), a = estadoAsis.cache.get(p.sede + '|' + x.fecha.slice(0, 4));
+  [c, a].forEach(l => Array.isArray(l) && l.push({ ...x, id }));
+}
+const estadoAsis = { mes: '', cache: new Map(), q: '' };
+/** Trae de la nube los ingresos de un mes (AAAA-MM-01) o de un año (AAAA). */
+function ingresosDe(sede, per) {
+  const k = sede + '|' + per, c = estadoAsis.cache.get(k); if (c) return c === 'cargando' ? null : c;
+  estadoAsis.cache.set(k, 'cargando');
+  const desde = esAnio(per) ? per + '-01-01' : per, hasta = finMes(per);
+  FB.getDocs(FB.query(FB.collection(fbDb, 'sedes', sede, 'ingresos'), FB.where('fecha', '>=', desde), FB.where('fecha', '<=', hasta)))
+    .then(s => { estadoAsis.cache.set(k, s.docs.map(x => ({ ...x.data(), id: x.id }))); })
+    .catch(e => { console.warn(e); estadoAsis.cache.set(k, []); avisar(e.code === 'permission-denied' ? 'No tenés permiso para ver las asistencias.' : 'No se pudieron traer las asistencias.'); })
+    .finally(() => { if (vista.n === 'asistencias') render(); });
+  return null;
+}
+Object.assign(ICONOS, { asistencias: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><polyline points="8 15 11 18 16 12"/>' });
+VISTAS.asistencias = {
+  html: () => {
+    const yo = staffActual(), d = obtenerDatos(), s = sedeInfo(sedeActual);
+    if (!veUsuarios(yo)) return `<section class="wrap">${volver('menu', 'Inicio')}<p class="vacio">Las asistencias del GYM pass las ve solo el head coach.</p></section>`;
+    if (!estadoAsis.mes) estadoAsis.mes = inicioMes();
+    const per = estadoAsis.mes, l = ingresosDe(sedeActual, per), cab = `<section class="wrap">${volver('menu', 'Inicio')}
+      <div class="cab"><div><p class="eyebrow">${esc(s.nombre)} · solo lo ve el head coach</p><h1>Asistencias</h1></div><button class="btn btn-sec" data-act="asis-recargar">${ic('reloj')}Actualizar</button></div>
+      <p class="muted" style="margin:0">Cada vez que un socio pone su DNI en el GYM pass queda anotado. Así ves quién viene y quién no.</p>
+      ${pestanasMes(per, 'asis-mes', d)}`;
+    if (!l) return cab + `<p class="vacio">Cargando las asistencias…</p></section>`;
+    const socio = id => d.socios.find(x => x.id === id), nom = x => { const so = socio(x.socioId) || d.socios.find(y => soloDigitos(y.dni) === x.dni); return so ? `${so.nombre} ${so.apellido}` : 'DNI ' + fDNI(x.dni); };
+    const ord = [...l].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.hora.localeCompare(a.hora)), entraron = ord.filter(x => x.ok);
+    const por = new Map(); ord.forEach(x => { const k = x.socioId || x.dni, v = por.get(k) || { x, ok: [], no: 0 }; x.ok ? v.ok.push(x) : v.no++; por.set(k, v); });
+    por.forEach(v => { v.dias = [...new Set(v.ok.map(x => x.fecha))].sort(); });
+    const filas = [...por.values()].sort((a, b) => b.dias.length - a.dias.length || b.ok.length - a.ok.length || b.no - a.no || sinTildes(nom(a.x)).localeCompare(sinTildes(nom(b.x))));
+    const vinieron = filas.filter(f => f.ok.length).length, negados = ord.length - entraron.length, nombreP = esAnio(per) ? 'el año ' + per : nombrePeriodo(per);
+    const activosSin = d.socios.filter(so => so.situacion !== 'baja' && estadoSocio(so, d).activo && !por.get(so.id)?.ok.length && !por.get(soloDigitos(so.dni))?.ok.length)
+      .sort((a, b) => sinTildes(a.apellido).localeCompare(sinTildes(b.apellido)));
+    const q = sinTildes(estadoAsis.q || ''), ver = f => !q || sinTildes(nom(f.x) + ' ' + f.x.dni).includes(q.replace(/\./g, ''));
+    const dias = {}; ord.forEach(x => (dias[x.fecha] ||= []).push(x));
+    return cab + `<div class="resumen-mes">
+        <div class="kpi"><p class="eyebrow">Ingresos en ${esc(nombreP)}</p><span class="grande">${entraron.length}</span><span class="muted">Veces que alguien pasó</span></div>
+        <div class="kpi"><p class="eyebrow">Socios que vinieron</p><span class="grande">${vinieron}</span><span class="muted">${vinieron ? `Promedio: ${(entraron.length / vinieron).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ingresos por socio` : 'Todavía nadie'}</span></div>
+        <div class="kpi"><p class="eyebrow">Ingresos denegados</p><span class="grande${negados ? ' t-vencido' : ''}">${negados}</span><span class="muted">Cuota no al día, vetado o pausado</span></div>
+        <div class="kpi"><p class="eyebrow">Activos que no vinieron</p><span class="grande">${activosSin.length}</span><span class="muted">Cuota al día y ningún ingreso</span></div></div>
+      <h2 class="seccion">Asistencias por socio</h2>
+      <div class="campo" style="max-width:420px"><input id="asis-buscar" type="search" placeholder="Buscar por nombre o DNI" value="${esc(estadoAsis.q || '')}" aria-label="Buscar socio"></div>
+      ${filas.length ? `<div class="tabla-scroll"><table class="tabla-est"><thead><tr><th>Socio</th><th>Cuota hoy</th><th>Días que vino</th><th>Ingresos</th><th>Denegados</th><th>Fechas</th></tr></thead><tbody>${filas.filter(ver).map(f => { const so = socio(f.x.socioId);
+        return `<tr><td><span class="con-av">${avatar(f.x.dni, nom(f.x), 'xs')}<span style="display:flex;flex-direction:column">${so ? `<button class="link" data-socio="${so.id}">${esc(nom(f.x))}</button>` : `<b>${esc(nom(f.x))}</b>`}<small class="muted">DNI ${fDNI(f.x.dni)}</small></span></span></td>
+          <td>${so ? insignia(estadoSocio(so, d).clave) : '—'}</td><td><b>${f.dias.length}</b></td><td>${f.ok.length}</td><td class="${f.no ? 't-vencido' : 'muted'}">${f.no}</td>
+          <td class="muted">${f.dias.map(x => fFecha(x).slice(0, 5)).join(', ') || '—'}</td></tr>`; }).join('')}</tbody></table></div>`
+        : `<p class="vacio">No hubo ingresos por GYM pass en ${esAnio(per) ? 'este año' : 'este mes'}.</p>`}
+      ${activosSin.length ? `<h2 class="seccion">Activos que no vinieron en ${esc(nombreP)}</h2><div class="renglones">${activosSin.map(so => `<button class="renglon" data-socio="${so.id}"><span class="izq con-av" style="flex-direction:row;align-items:center;gap:10px">${avatar(so.dni, so.nombre + ' ' + so.apellido, 'xs')}<b>${esc(so.apellido)}, ${esc(so.nombre)}</b></span><span class="der">${insignia(estadoSocio(so, d).clave)}</span></button>`).join('')}</div>` : ''}
+      ${ord.length ? `<h2 class="seccion">Detalle de ingresos</h2>${Object.entries(dias).map(([f, xs]) => `<div class="dia-grupo"><div class="dia-cab"><b>${DIAS[diaSemana(f)]} ${fFecha(f)}</b><span class="muted">${(n => n + (n === 1 ? ' ingreso' : ' ingresos'))(xs.filter(x => x.ok).length)}</span></div>
+        <div class="renglones">${xs.map(x => `<div class="renglon${x.ok ? '' : ' anulado'}"><span class="izq con-av" style="flex-direction:row;align-items:center;gap:10px">${avatar(x.dni, nom(x), 'xs')}<b class="num">${x.hora} · ${esc(nom(x))}</b></span><span class="der">${x.ok ? `<span class="tag">${x.estado === 'amarillo' ? 'Entró · por vencer' : 'Entró'}</span>` : '<span class="tag">Denegado</span>'}</span></div>`).join('')}</div></div>`).join('')}` : ''}
+    </section>`;
+  }
+};
+Object.assign(ACCIONES, {
+  'asis-mes': b => { estadoAsis.mes = b.dataset.m; render(); },
+  'asis-recargar': () => { estadoAsis.cache.clear(); render(); }
+});
+document.addEventListener('input', e => { if (e.target.id !== 'asis-buscar') return; estadoAsis.q = e.target.value; const pos = e.target.selectionStart; render();
+  const i = document.getElementById('asis-buscar'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } });
 // Teclado físico: números, Borrar y Enter; Escape cierra el resultado
 document.addEventListener('keydown', e => {
   if (vista.n !== 'pase' || !paseActivo() || document.querySelector('.capa') || e.ctrlKey || e.metaKey || e.altKey) return;
